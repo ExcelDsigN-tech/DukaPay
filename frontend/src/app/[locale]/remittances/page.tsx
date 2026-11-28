@@ -1,26 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  SendHorizontal,
-  Filter,
-  CheckCircle2,
-  Clock,
-  XCircle,
-  ArrowUpRight,
-  TrendingUp,
-  Calendar,
-  DollarSign,
-  Search,
-} from "lucide-react";
-import { useLocale } from "next-intl";
+import { SendHorizontal, ArrowUpRight, Search } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   useWalletStore,
   selectIsWalletConnected,
   selectWalletAddress,
 } from "../../stores/useWalletStore";
 import { useMyCashPickupClaims, useRemittancesPage, type Remittance } from "../../hooks/useApi";
-import { Card, CardHeader, CardTitle, CardContent } from "../../components/ui/Card";
+import { StatusIndicator } from "../../components/ui/StatusIndicator";
 import { ErrorBoundary } from "../../components/global_ui/ErrorBoundary";
 import { Spinner } from "../../components/global_ui/Spinner";
 import { PaginationControls } from "../../components/ui/PaginationControls";
@@ -28,30 +17,11 @@ import Link from "next/link";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { formatCurrency, formatDate } from "../../utils/formatLocale";
 
-const STATUS_CONFIG: Record<
-  Remittance["status"],
-  { label: string; icon: React.ElementType; className: string }
-> = {
-  completed: {
-    label: "Completed",
-    icon: CheckCircle2,
-    className: "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400",
-  },
-  pending: {
-    label: "Pending",
-    icon: Clock,
-    className: "bg-yellow-50 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400",
-  },
-  processing: {
-    label: "Processing",
-    icon: Clock,
-    className: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
-  },
-  failed: {
-    label: "Failed",
-    icon: XCircle,
-    className: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400",
-  },
+const STATUS_TONE: Record<Remittance["status"], "success" | "warning" | "info" | "danger"> = {
+  completed: "success",
+  pending: "warning",
+  processing: "info",
+  failed: "danger",
 };
 
 type StatusFilter = "all" | Remittance["status"];
@@ -59,25 +29,20 @@ type StatusFilter = "all" | Remittance["status"];
 const PAGE_SIZE = 20;
 
 function ConnectWalletPrompt() {
+  const t = useTranslations("RemittanceHistory");
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-6 p-8">
-      <div className="rounded-2xl bg-zinc-50 p-6 dark:bg-zinc-900">
-        <SendHorizontal className="h-12 w-12 text-indigo-600 dark:text-indigo-400" />
-      </div>
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-          Remittance History
-        </h1>
-        <p className="mt-2 max-w-md text-zinc-500 dark:text-zinc-400">
-          Connect your wallet to view your cross-border transfer history.
-        </p>
-      </div>
+    <div className="mx-auto max-w-7xl p-8 lg:p-12">
+      <section className="rounded-2xl border border-line bg-surface p-8">
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+        <p className="mt-2 max-w-md text-sm text-fg-muted">{t("connectPrompt")}</p>
+      </section>
     </div>
   );
 }
 
 export default function RemittancesPage() {
   const locale = useLocale();
+  const t = useTranslations("RemittanceHistory");
   const isConnected = useWalletStore(selectIsWalletConnected);
   const address = useWalletStore(selectWalletAddress);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -142,107 +107,88 @@ export default function RemittancesPage() {
     return <ConnectWalletPrompt />;
   }
 
+  const panel = "rounded-2xl border border-line bg-surface";
+  const fieldClass =
+    "h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-fg placeholder:text-fg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring";
+
   return (
-    <div className="mx-auto min-h-screen max-w-7xl space-y-8 p-8 lg:p-12">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="mx-auto min-h-screen max-w-7xl space-y-6 p-8 lg:p-12">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-indigo-600">Transfers</p>
-          <h1 className="mt-1 text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
-            Remittance History
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {address ? `${address.slice(0, 6)}...${address.slice(-4)}` : ""}
-          </p>
+          <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+          {address && (
+            <p className="mt-1 font-mono text-xs text-fg-muted">
+              {address.slice(0, 6)}…{address.slice(-4)}
+            </p>
+          )}
         </div>
         <Link
           href={`/${locale}/send-remittance`}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-700"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
         >
-          <ArrowUpRight className="h-4 w-4" />
-          New Remittance
+          <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+          {t("newRemittance")}
         </Link>
       </header>
 
       <ErrorBoundary scope="remittance stats" variant="section">
-        <section
-          aria-label="Summary Statistics"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {[
-            {
-              label: "Total Remitted",
-              value: stats ? formatCurrency(stats.totalRemitted, locale) : "—",
-              icon: DollarSign,
-              sub: `${stats?.count ?? 0} completed transfers on this page`,
-            },
-            {
-              label: "Average Amount",
-              value: stats ? formatCurrency(stats.avgAmount, locale) : "—",
-              icon: TrendingUp,
-              sub: "per completed transfer on this page",
-            },
-            {
-              label: "Transfer Frequency",
-              value: stats ? `${stats.frequency.toFixed(1)}/mo` : "—",
-              icon: Calendar,
-              sub: "average per month on this page",
-            },
-            {
-              label: "Credit Score Impact",
-              value: stats ? `+${stats.count * 5} pts` : "—",
-              icon: ArrowUpRight,
-              sub: "from visible remittance history",
-            },
-          ].map((item) => (
-            <article
-              key={item.label}
-              className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
-            >
-              <div className="mb-4 w-fit rounded-lg bg-zinc-50 p-2 dark:bg-zinc-900">
-                <item.icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+        <section aria-label={t("summaryLabel")} className={`${panel} p-6`}>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+            {[
+              {
+                label: t("totalRemitted"),
+                value: stats ? formatCurrency(stats.totalRemitted, locale) : "—",
+                sub: t("completedCount", { count: stats?.count ?? 0 }),
+              },
+              {
+                label: t("averageAmount"),
+                value: stats ? formatCurrency(stats.avgAmount, locale) : "—",
+                sub: t("perTransfer"),
+              },
+              {
+                label: t("frequency"),
+                value: stats ? t("perMonth", { value: stats.frequency.toFixed(1) }) : "—",
+                sub: t("averagePerMonth"),
+              },
+            ].map((item) => (
+              <div key={item.label}>
+                <p className="text-xs text-fg-muted">{item.label}</p>
+                <p className="mt-1 text-2xl font-medium tabular-nums text-fg">{item.value}</p>
+                <p className="mt-0.5 text-xs text-fg-muted">{item.sub}</p>
               </div>
-              <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">{item.label}</p>
-              <p className="mt-1 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-                {item.value}
-              </p>
-              <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">{item.sub}</p>
-            </article>
-          ))}
+            ))}
+          </div>
+          <p className="mt-5 border-t border-line pt-3 text-xs text-fg-muted">{t("pageScope")}</p>
         </section>
       </ErrorBoundary>
 
       {cashPickupClaims.length > 0 && (
-        <section
-          aria-label="Cash Pickup Claims"
-          className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
-        >
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-            Cash Pickup Claims
-          </h2>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Present your one-time code to the assigned agent to collect cash.
-          </p>
-          <div className="mt-4 space-y-3">
+        <section aria-label={t("pickupTitle")} className={panel}>
+          <div className="px-6 pt-5 pb-3">
+            <h2 className="text-sm font-medium text-fg">{t("pickupTitle")}</h2>
+            <p className="mt-1 text-sm text-fg-muted">{t("pickupDescription")}</p>
+          </div>
+          <div className="divide-y divide-line border-t border-line">
             {cashPickupClaims.map((claim) => (
               <div
                 key={claim.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+                className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"
               >
                 <div>
-                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                    Credited Balance: {formatCurrency(claim.amount, locale)}
+                  <p className="text-sm font-medium tabular-nums text-fg">
+                    {t("pickupCredited", { amount: formatCurrency(claim.amount, locale) })}
                   </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Agent: {claim.agentAddress.slice(0, 8)}…{claim.agentAddress.slice(-6)} · Status:{" "}
-                    {claim.status}
+                  <p className="text-xs text-fg-muted">
+                    {t("pickupAgent", {
+                      agent: `${claim.agentAddress.slice(0, 8)}…${claim.agentAddress.slice(-6)}`,
+                      status: claim.status,
+                    })}
                   </p>
                 </div>
                 {claim.status === "credited" && claim.redeemCode && (
-                  <div className="rounded-lg bg-indigo-50 px-3 py-2 text-right dark:bg-indigo-950/40">
-                    <p className="text-[11px] text-indigo-600 dark:text-indigo-400">
-                      One-time code
-                    </p>
-                    <p className="font-mono text-base font-semibold text-indigo-900 dark:text-indigo-200">
+                  <div className="rounded-lg border border-line bg-subtle px-3 py-2 text-right">
+                    <p className="text-xs text-fg-muted">{t("pickupCode")}</p>
+                    <p className="font-mono text-base font-medium tracking-[0.2em] text-fg">
                       {claim.redeemCode}
                     </p>
                   </div>
@@ -253,223 +199,136 @@ export default function RemittancesPage() {
         </section>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Filter className="h-4 w-4" />
-            Status
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Search + Status */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-              <input
-                type="text"
-                placeholder="Search by recipient or currency..."
-                aria-label="Search remittances"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-lg border border-zinc-200 bg-white pl-10 pr-4 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
-              />
-            </div>
-
-            <div className="flex gap-2 flex-wrap">
-              {(["all", "completed", "pending", "processing", "failed"] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setStatusFilter(s)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                    statusFilter === s
-                      ? "bg-indigo-600 text-white"
-                      : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700"
-                  }`}
-                  aria-pressed={statusFilter === s}
-                >
-                  {s === "all" ? "All" : STATUS_CONFIG[s].label}
-                </button>
-              ))}
-            </div>
+      <section className={`${panel} space-y-4 p-6`} aria-label={t("filtersLabel")}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search
+              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              placeholder={t("search")}
+              aria-label={t("searchLabel")}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={`${fieldClass} pl-9`}
+            />
           </div>
-
-          {/* Date + Amount range */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label
-                htmlFor="filter-date-from"
-                className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1 block"
+          <div className="flex flex-wrap gap-1 rounded-lg bg-subtle p-1">
+            {(["all", "completed", "pending", "processing", "failed"] as const).map((s) => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                  statusFilter === s
+                    ? "bg-surface text-fg shadow-sm"
+                    : "text-fg-muted hover:text-fg"
+                }`}
+                aria-pressed={statusFilter === s}
               >
-                From Date
-              </label>
-              <input
-                id="filter-date-from"
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                aria-describedby="filter-date-from-hint"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
-              />
-              <span id="filter-date-from-hint" className="sr-only">
-                Filter remittances from this date
-              </span>
-            </div>
-            <div>
-              <label
-                htmlFor="filter-date-to"
-                className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1 block"
-              >
-                To Date
-              </label>
-              <input
-                id="filter-date-to"
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                aria-describedby="filter-date-to-hint"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
-              />
-              <span id="filter-date-to-hint" className="sr-only">
-                Filter remittances up to this date
-              </span>
-            </div>
-            <div>
-              <label
-                htmlFor="filter-min-amount"
-                className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1 block"
-              >
-                Min Amount
-              </label>
-              <input
-                id="filter-min-amount"
-                type="number"
-                placeholder="0.00"
-                value={minAmount}
-                onChange={(e) => setMinAmount(e.target.value)}
-                aria-describedby="filter-min-amount-hint"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
-              />
-              <span id="filter-min-amount-hint" className="sr-only">
-                Minimum transfer amount in USD
-              </span>
-            </div>
-            <div>
-              <label
-                htmlFor="filter-max-amount"
-                className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1 block"
-              >
-                Max Amount
-              </label>
-              <input
-                id="filter-max-amount"
-                type="number"
-                placeholder="0.00"
-                value={maxAmount}
-                onChange={(e) => setMaxAmount(e.target.value)}
-                aria-describedby="filter-max-amount-hint"
-                className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50"
-              />
-              <span id="filter-max-amount-hint" className="sr-only">
-                Maximum transfer amount in USD
-              </span>
-            </div>
+                {t(`status.${s}`)}
+              </button>
+            ))}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(
+            [
+              ["filter-date-from", "dateFrom", "date", dateFrom, setDateFrom],
+              ["filter-date-to", "dateTo", "date", dateTo, setDateTo],
+              ["filter-min-amount", "minAmount", "number", minAmount, setMinAmount],
+              ["filter-max-amount", "maxAmount", "number", maxAmount, setMaxAmount],
+            ] as const
+          ).map(([id, key, type, value, setValue]) => (
+            <div key={id}>
+              <label htmlFor={id} className="mb-1 block text-xs font-medium text-fg-muted">
+                {t(`filters.${key}`)}
+              </label>
+              <input
+                id={id}
+                type={type}
+                placeholder={type === "number" ? "0.00" : undefined}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                aria-describedby={`${id}-hint`}
+                className={`${fieldClass} tabular-nums`}
+              />
+              <span id={`${id}-hint`} className="sr-only">
+                {t(`filters.${key}Hint`)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <ErrorBoundary scope="remittances table" variant="section">
-        <section aria-label="Remittance history">
+        <section aria-label={t("listLabel")}>
           {isLoading ? (
             <div className="flex justify-center py-20">
               <Spinner type="spin" size={32} />
             </div>
           ) : isError ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-900/50 dark:bg-red-950/20">
-              <p className="text-sm font-medium text-red-700 dark:text-red-400">
-                Failed to load remittances. Please try again.
-              </p>
-            </div>
+            <div className={`${panel} p-8 text-center text-sm text-danger`}>{t("loadError")}</div>
           ) : remittances.length === 0 ? (
             <EmptyState
               icon={SendHorizontal}
-              title={
-                statusFilter !== "all" ? "No remittances match this status" : "No remittances yet"
-              }
+              title={statusFilter !== "all" ? t("emptyFilteredTitle") : t("emptyTitle")}
               description={
-                statusFilter !== "all"
-                  ? "Try a different filter to see more transfer history."
-                  : "Your cross-border transfers will appear here once you send your first remittance."
+                statusFilter !== "all" ? t("emptyFilteredDescription") : t("emptyDescription")
               }
-              actionLabel={statusFilter !== "all" ? undefined : "Send your first remittance"}
+              actionLabel={statusFilter !== "all" ? undefined : t("emptyAction")}
               actionHref={statusFilter !== "all" ? undefined : `/${locale}/send-remittance`}
               actionIcon={<ArrowUpRight className="h-4 w-4" />}
             />
           ) : (
-            <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden dark:border-zinc-800 dark:bg-zinc-950">
-              <div className="grid grid-cols-12 gap-4 border-b border-zinc-100 bg-zinc-50 px-6 py-3 dark:border-zinc-800 dark:bg-zinc-900/50">
-                <span className="col-span-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Recipient
-                </span>
-                <span className="col-span-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Amount
-                </span>
-                <span className="col-span-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Currency
-                </span>
-                <span className="col-span-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Date
-                </span>
-                <span className="col-span-2 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  Status
-                </span>
-              </div>
-
-              <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {remittances.map((remittance) => {
-                  const config = STATUS_CONFIG[remittance.status];
-                  const Icon = config.icon;
-
-                  return (
-                    <div
-                      key={remittance.id}
-                      className="grid grid-cols-12 items-center gap-4 px-6 py-4 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/30"
-                    >
-                      <div className="col-span-4 flex min-w-0 items-center gap-3">
-                        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-indigo-50 dark:bg-indigo-500/10">
-                          <SendHorizontal className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                        </div>
-                        <span className="truncate font-mono text-sm font-medium text-zinc-900 dark:text-zinc-50">
-                          {remittance.recipientAddress.slice(0, 8)}...
-                          {remittance.recipientAddress.slice(-6)}
-                        </span>
-                      </div>
-                      <div className="col-span-2">
-                        <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                          {formatCurrency(remittance.amount, locale)}
-                        </span>
-                      </div>
-                      <div className="col-span-2">
-                        <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                          {remittance.fromCurrency} → {remittance.toCurrency}
-                        </span>
-                      </div>
-                      <div className="col-span-2">
-                        <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                          {formatDate(remittance.createdAt, locale)}
-                        </span>
-                      </div>
-                      <div className="col-span-2">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${config.className}`}
-                        >
-                          <Icon className="h-3 w-3" />
-                          {config.label}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className={`${panel} overflow-hidden`}>
+              <table className="w-full text-sm">
+                <thead className="border-b border-line text-left text-xs text-fg-muted">
+                  <tr>
+                    <th className="px-6 py-3 font-medium">{t("columns.recipient")}</th>
+                    <th className="px-6 py-3 text-right font-medium">{t("columns.amount")}</th>
+                    <th className="px-6 py-3 font-medium">{t("columns.currency")}</th>
+                    <th className="px-6 py-3 font-medium">{t("columns.delivery")}</th>
+                    <th className="px-6 py-3 font-medium">{t("columns.date")}</th>
+                    <th className="px-6 py-3 font-medium">{t("columns.status")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {remittances.map((remittance) => (
+                    <tr key={remittance.id}>
+                      <td className="px-6 py-4 font-mono text-xs text-fg">
+                        {remittance.recipientAddress.slice(0, 8)}…
+                        {remittance.recipientAddress.slice(-6)}
+                      </td>
+                      <td className="px-6 py-4 text-right tabular-nums text-fg">
+                        {formatCurrency(remittance.amount, locale)}
+                      </td>
+                      <td className="px-6 py-4 text-fg-muted">
+                        {remittance.fromCurrency} → {remittance.toCurrency}
+                      </td>
+                      <td className="px-6 py-4 text-fg-muted">
+                        {remittance.deliveryMethod === "cash_pickup"
+                          ? remittance.recipientRegion
+                            ? t("deliveryPickupIn", { region: remittance.recipientRegion })
+                            : t("deliveryPickup")
+                          : t("deliveryWallet")}
+                      </td>
+                      <td className="px-6 py-4 text-fg-muted">
+                        {formatDate(remittance.createdAt, locale)}
+                      </td>
+                      <td className="px-6 py-4">
+                        <StatusIndicator
+                          label={t(`status.${remittance.status}`)}
+                          tone={STATUS_TONE[remittance.status]}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
@@ -505,7 +364,7 @@ export default function RemittancesPage() {
               setPage(page + 1);
             }
           }}
-          summary={`Showing ${remittances.length} remittances on page ${page}`}
+          summary={t("summary", { count: remittances.length, page })}
         />
       )}
     </div>

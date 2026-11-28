@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card, CardHeader, CardTitle, CardContent } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { TransactionPreviewModal } from "../transaction/TransactionPreviewModal";
@@ -158,203 +157,147 @@ export function RemittanceForm({ onSuccess }: RemittanceFormProps) {
   return (
     <>
       <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Send className="h-5 w-5" />
-              {t("title")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <Input
-              id="recipientAddress"
-              label={t("recipient.label")}
-              placeholder={t("recipient.placeholder")}
-              value={recipientAddress}
-              onChange={(e) => handleAddressChange(e.target.value)}
+        <section className="space-y-6 rounded-2xl border border-line bg-surface p-6">
+          <h2 className="sr-only">{t("title")}</h2>
+          <Input
+            id="recipientAddress"
+            label={t("recipient.label")}
+            placeholder={t("recipient.placeholder")}
+            value={recipientAddress}
+            onChange={(e) => handleAddressChange(e.target.value)}
+            disabled={mutation.isPending}
+            aria-required="true"
+            error={errors.recipientAddress || undefined}
+            helperText={t("recipient.helper")}
+          />
+
+          {/* Delivery Method Selection */}
+          <div className="space-y-2">
+            <label htmlFor="deliveryMethod" className="block text-sm font-medium text-fg">
+              {t("deliveryMethod.label")}
+            </label>
+            <select
+              id="deliveryMethod"
+              value={deliveryMethod}
+              onChange={(e) => setDeliveryMethod(e.target.value as "wallet" | "cash_pickup")}
               disabled={mutation.isPending}
-              required
-              error={errors.recipientAddress || undefined}
-              helperText={t("recipient.helper")}
-            />
+              className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
+            >
+              <option value="wallet">{t("deliveryMethod.wallet")}</option>
+              <option value="cash_pickup">{t("deliveryMethod.cashPickup")}</option>
+            </select>
+            <p className="text-xs text-fg-muted">{t("deliveryMethod.helper")}</p>
+          </div>
 
-            {/* Delivery Method Selection */}
-            <div className="space-y-2">
-              <label
-                htmlFor="deliveryMethod"
-                className="block text-sm font-semibold text-zinc-900 dark:text-zinc-50"
-              >
-                {t("deliveryMethod.label")} <span className="text-red-600">*</span>
-              </label>
-              <select
-                id="deliveryMethod"
-                value={deliveryMethod}
-                onChange={(e) => setDeliveryMethod(e.target.value as "wallet" | "cash_pickup")}
-                disabled={mutation.isPending}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white dark:bg-zinc-900 dark:border-zinc-700 text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-400"
-              >
-                <option value="wallet">{t("deliveryMethod.wallet")}</option>
-                <option value="cash_pickup">{t("deliveryMethod.cashPickup")}</option>
-              </select>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {t("deliveryMethod.helper")}
-              </p>
-            </div>
-
-            {deliveryMethod === "cash_pickup" && (
-              <Input
-                id="recipientRegion"
-                label={t("recipientRegion.label")}
-                placeholder={t("recipientRegion.placeholder")}
-                value={recipientRegion}
-                onChange={(e) => {
-                  setRecipientRegion(e.target.value);
-                  if (errors.recipientRegion) {
-                    setErrors({ ...errors, recipientRegion: "" });
-                  }
-                }}
-                disabled={mutation.isPending}
-                required
-                error={errors.recipientRegion || undefined}
-                helperText={t("recipientRegion.helper")}
-              />
-            )}
-
-            {/* Token Selection */}
-            <div className="space-y-2">
-              <label
-                htmlFor="token"
-                className="block text-sm font-semibold text-zinc-900 dark:text-zinc-50"
-              >
-                {t("token.label")} <span className="text-red-600">*</span>
-              </label>
-              <select
-                id="token"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                disabled={mutation.isPending}
-                className="w-full px-3 py-2 border border-zinc-300 rounded-lg bg-white dark:bg-zinc-900 dark:border-zinc-700 text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-400"
-              >
-                <option value="USDC">USDC</option>
-                <option value="EURC">EURC</option>
-                <option value="PHP">PHP</option>
-              </select>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("token.helper")}</p>
-            </div>
-
+          {deliveryMethod === "cash_pickup" && (
             <Input
-              id="amount"
-              label={t("amount.label")}
-              type="text"
-              inputMode="decimal"
-              placeholder="0.00"
-              step={Math.pow(10, -decimals)}
-              value={amount}
-              onChange={(e) => handleAmountChange(e.target.value)}
-              onBlur={(e) => handleAmountBlur(e.target.value)}
+              id="recipientRegion"
+              label={t("recipientRegion.label")}
+              placeholder={t("recipientRegion.placeholder")}
+              value={recipientRegion}
+              onChange={(e) => {
+                setRecipientRegion(e.target.value);
+                if (errors.recipientRegion) {
+                  setErrors({ ...errors, recipientRegion: "" });
+                }
+              }}
               disabled={mutation.isPending}
-              required
-              min="0"
-              error={errors.amount || undefined}
-              helperText={helperText ?? t("amount.decimalsHelper", { decimals })}
-              className={errors.amount ? "border-red-600" : ""}
+              aria-required="true"
+              error={errors.recipientRegion || undefined}
+              helperText={t("recipientRegion.helper")}
             />
+          )}
 
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2">
-              <span className="text-red-600">*</span> {t("requiredField")}
-            </p>
+          {/* Token Selection */}
+          <div className="space-y-2">
+            <label htmlFor="token" className="block text-sm font-medium text-fg">
+              {t("token.label")}
+            </label>
+            <select
+              id="token"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              disabled={mutation.isPending}
+              className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
+            >
+              <option value="USDC">USDC</option>
+              <option value="EURC">EURC</option>
+              <option value="PHP">PHP</option>
+            </select>
+            <p className="text-xs text-fg-muted">{t("token.helper")}</p>
+          </div>
 
-            {/* Memo (Optional) */}
-            <div className="space-y-2">
-              <label
-                htmlFor="memo"
-                className="block text-sm font-semibold text-zinc-900 dark:text-zinc-50"
-              >
-                {t("memo.label")} <span className="text-zinc-400">{t("memo.optional")}</span>
-              </label>
-              <textarea
-                id="memo"
-                placeholder={t("memo.placeholder")}
-                value={memo}
-                onChange={(e) => handleMemoChange(e.target.value)}
-                disabled={mutation.isPending}
-                maxLength={28}
-                rows={2}
-                className={`w-full px-3 py-2 border rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-400 resize-none dark:border-zinc-700 ${
-                  errors.memo ? "border-red-600" : "border-zinc-300"
-                }`}
-              />
-              {errors.memo && (
-                <div className="flex items-start gap-2 text-sm text-red-600">
-                  <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-                  <span>{errors.memo}</span>
-                </div>
-              )}
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {t("memo.counter", { count: memo.length })}
-              </p>
-            </div>
+          <Input
+            id="amount"
+            label={t("amount.label")}
+            type="text"
+            inputMode="decimal"
+            placeholder="0.00"
+            step={Math.pow(10, -decimals)}
+            value={amount}
+            onChange={(e) => handleAmountChange(e.target.value)}
+            onBlur={(e) => handleAmountBlur(e.target.value)}
+            disabled={mutation.isPending}
+            aria-required="true"
+            min="0"
+            error={errors.amount || undefined}
+            helperText={helperText ?? t("amount.decimalsHelper", { decimals })}
+            className="tabular-nums"
+          />
 
-            {/* Warning Box */}
-            <div className="mt-6 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
-              <div className="flex gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-amber-800 dark:text-amber-300">
-                  <p className="font-semibold mb-1">{t("warning.title")}</p>
-                  <ul className="list-disc list-inside space-y-1 text-xs">
-                    <li>{t("warning.checkAddress")}</li>
-                    <li>{t("warning.reviewPreview")}</li>
-                    <li>{t("warning.checkBalance")}</li>
-                  </ul>
-                </div>
+          {/* Memo (Optional) */}
+          <div className="space-y-2">
+            <label htmlFor="memo" className="block text-sm font-medium text-fg">
+              {t("memo.label")}{" "}
+              <span className="font-normal text-fg-muted">{t("memo.optional")}</span>
+            </label>
+            <textarea
+              id="memo"
+              placeholder={t("memo.placeholder")}
+              value={memo}
+              onChange={(e) => handleMemoChange(e.target.value)}
+              disabled={mutation.isPending}
+              maxLength={28}
+              rows={2}
+              className={`w-full resize-none rounded-lg border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                errors.memo ? "border-danger" : "border-line"
+              }`}
+            />
+            {errors.memo && (
+              <div className="flex items-start gap-2 text-sm text-danger">
+                <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                <span>{errors.memo}</span>
               </div>
-            </div>
+            )}
+            <p className="text-xs text-fg-muted">{t("memo.counter", { count: memo.length })}</p>
+          </div>
 
-            {/* Action Buttons */}
-            <div className="flex gap-3 pt-4">
-              <Button
-                onClick={handleReviewTransaction}
-                disabled={mutation.isPending || !recipientAddress || !amount || !!precisionError}
-                className="flex-1"
-              >
-                {mutation.isPending ? (
-                  <div role="status" className="flex items-center">
-                    <Loader className="h-4 w-4 mr-2 animate-spin" />
-                    {t("processing")}
-                  </div>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4 mr-2" />
-                    {t("reviewAndSend")}
-                  </>
-                )}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+          <p className="flex items-start gap-2 border-t border-line pt-4 text-xs text-fg-muted">
+            <AlertCircle className="mt-px h-4 w-4 shrink-0 text-warning" strokeWidth={1.5} />
+            {t("warning.summary")}
+          </p>
 
-        {/* Information Card */}
-        <Card className="bg-indigo-50 dark:bg-indigo-950/30 border-indigo-200 dark:border-indigo-800">
-          <CardContent className="pt-6">
-            <h3 className="font-semibold text-indigo-900 dark:text-indigo-300 mb-3">
-              {t("about.title")}
-            </h3>
-            <ul className="space-y-2 text-sm text-indigo-800 dark:text-indigo-400">
-              <li className="flex gap-2">
-                <span className="font-semibold">•</span>
-                <span>{t("about.creditScore")}</span>
-              </li>
-              <li className="flex gap-2">
-                <span className="font-semibold">•</span>
-                <span>{t("about.secured")}</span>
-              </li>
-              <li className="flex gap-2">
-                <span className="font-semibold">•</span>
-                <span>{t("about.fast")}</span>
-              </li>
-            </ul>
-          </CardContent>
-        </Card>
+          {/* Action Buttons */}
+          <div className="flex gap-3">
+            <Button
+              onClick={handleReviewTransaction}
+              disabled={mutation.isPending || !recipientAddress || !amount || !!precisionError}
+              className="flex-1"
+            >
+              {mutation.isPending ? (
+                <div role="status" className="flex items-center">
+                  <Loader className="h-4 w-4 mr-2 animate-spin" />
+                  {t("processing")}
+                </div>
+              ) : (
+                <>
+                  <Send className="h-4 w-4 mr-2" />
+                  {t("reviewAndSend")}
+                </>
+              )}
+            </Button>
+          </div>
+        </section>
       </div>
 
       <TransactionPreviewModal
