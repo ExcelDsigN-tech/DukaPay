@@ -441,18 +441,11 @@
       "description": "Loan #{id} could not be located. It may have been removed or the ID is incorrect.",
       "back": "Back to loans"
     },
-    "breadcrumb": {
-      "label": "Breadcrumb",
-      "home": "Home",
-      "loans": "Loans"
-    },
     "loanNumber": "Loan #{id}",
-    "eyebrow": "Borrower Portal",
-    "description": "Track repayment timing, lender terms, and the current outstanding balance for this loan.",
     "realtime": {
-      "connected": "Live loan updates",
+      "connected": "Live updates",
       "polling": "Polling while reconnecting",
-      "disconnected": "Realtime temporarily unavailable",
+      "disconnected": "Live updates unavailable",
       "connecting": "Connecting to live updates"
     },
     "exportCsv": "Export CSV",
@@ -474,7 +467,7 @@
       "empty": "No loan events recorded yet."
     },
     "amortization": {
-      "title": "Amortization Schedule",
+      "title": "Amortization schedule",
       "description": "See the principal, interest, and remaining balance for each repayment period.",
       "unavailable": "Amortization schedule is unavailable for this loan right now."
     },
@@ -484,19 +477,15 @@
       "tomorrow": "Due tomorrow",
       "days": "{days} days"
     },
-    "nextAction": {
-      "title": "Next action",
-      "description": "Make a repayment before the next due date to keep your score trending upward.",
-      "makePayment": "Make Payment",
-      "latestTransaction": "Latest transaction"
-    },
     "collateral": {
       "title": "Collateral status",
       "liquidated": "Collateral was liquidated after the position fell below the collateral threshold.",
       "defaulted": "Collateral has been seized.",
       "repaid": "Collateral released, loan fully repaid.",
       "held": "Collateral is held in escrow for the duration of this loan."
-    }
+    },
+    "makePayment": "Make payment",
+    "latestTransaction": "Latest transaction"
   },
   "Lend": {
     "cooldownActive": "Withdrawals open in about {minutes} min while the cooldown runs",
@@ -1020,21 +1009,19 @@
     }
   },
   "RepayLoan": {
-    "eyebrow": "Borrower Portal",
     "wallet": {
-      "connectedTitle": "Wallet connected",
       "disconnectedTitle": "Wallet required",
-      "disconnectedDescription": "Connect your Stellar wallet to approve this repayment with Freighter."
+      "disconnectedDescription": "Connect your Stellar wallet to approve this repayment with Freighter.",
+      "payingFrom": "Paying from"
     },
-    "title": "Repay Loan #{id}",
-    "description": "Real-time blockchain settlement for your loan repayments.",
+    "title": "Repay loan #{id}",
     "amountLabel": "Repayment amount",
     "decimalsHelper": "Up to {decimals} decimal places supported.",
     "owed": "Outstanding balance: {amount}",
     "exceedsOwed": "Amount is more than the outstanding balance of {amount}.",
-    "submit": "Review & Repay",
+    "submit": "Review & repay",
     "preview": {
-      "operation": "Repay Loan",
+      "operation": "Repay loan",
       "description": "Repaying {amount} for loan #{id}"
     },
     "toast": {

@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Clock, Wallet, Wifi, WifiOff } from "lucide-react";
 import { LoanDetailSkeleton } from "../../../components/skeletons/LoanDetailSkeleton";
 import { useLoan, useLoanAmortizationSchedule, useLoanEvents } from "../../../hooks/useApi";
 import { useLoanStream } from "../../../hooks/useLoanStream";
@@ -26,6 +25,15 @@ function formatDate(iso: string | undefined, locale: string) {
     day: "numeric",
   });
 }
+
+const REALTIME_DOT: Record<string, string> = {
+  connected: "bg-ok",
+  polling: "bg-warning",
+  disconnected: "bg-danger",
+};
+
+const secondaryAction =
+  "inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-medium text-fg transition-colors hover:bg-subtle";
 
 function getDaysRemaining(deadline: string | undefined): number | null {
   if (!deadline) return null;
@@ -53,7 +61,7 @@ export function LoanDetailsPageClient() {
 
   if (isError) {
     return (
-      <section className="rounded-3xl border border-red-200 bg-red-50 p-6 text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
+      <section className="rounded-2xl border border-line bg-surface p-6 text-sm text-danger">
         {t("loadError")}
       </section>
     );
@@ -61,17 +69,10 @@ export function LoanDetailsPageClient() {
 
   if (!loan) {
     return (
-      <section className="rounded-3xl border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-950">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-          {t("notFound.title")}
-        </h1>
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-          {t("notFound.description", { id: loanId })}
-        </p>
-        <Link
-          href={`/${locale}/loans`}
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900"
-        >
+      <section className="rounded-2xl border border-line bg-surface p-8 text-center">
+        <h1 className="font-display text-2xl font-medium text-fg">{t("notFound.title")}</h1>
+        <p className="mt-2 text-sm text-fg-muted">{t("notFound.description", { id: loanId })}</p>
+        <Link href={`/${locale}/loans`} className={`${secondaryAction} mt-6`}>
           {t("notFound.back")}
         </Link>
       </section>
@@ -85,6 +86,8 @@ export function LoanDetailsPageClient() {
   const daysRemaining = getDaysRemaining(nextDeadline);
   const normalizedStatus = String(loan.status).toLowerCase();
   const canManageApprovedLoan = normalizedStatus === "approved" || normalizedStatus === "active";
+  const canRepay =
+    loan.status !== "repaid" && loan.status !== "defaulted" && loan.status !== "liquidated";
 
   function exportCsv() {
     const sourceEvents = events ?? loanData.events;
@@ -100,54 +103,21 @@ export function LoanDetailsPageClient() {
     downloadCsv(`loan-${loanId}.csv`, rowsToCsv(rows));
   }
 
+  const panel = "rounded-2xl border border-line bg-surface";
+
   return (
     <section className="space-y-6">
-      <nav
-        aria-label={t("breadcrumb.label")}
-        className="flex items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400"
-      >
-        <Link href="/" className="hover:text-zinc-900 dark:hover:text-zinc-100 transition">
-          {t("breadcrumb.home")}
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <Link
-          href={`/${locale}/loans`}
-          className="hover:text-zinc-900 dark:hover:text-zinc-100 transition"
-        >
-          {t("breadcrumb.loans")}
-        </Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="font-medium text-zinc-900 dark:text-zinc-50">
-          {t("loanNumber", { id: loanId })}
-        </span>
-      </nav>
-
-      <header className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-none">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold tracking-[0.2em] text-indigo-600">{t("eyebrow")}</p>
-            <h1 className="mt-3 text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
-              {t("loanNumber", { id: loanId })}
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
-              {t("description")}
-            </p>
-            <div
-              className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
-                realtimeStatus === "connected"
-                  ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400"
-                  : realtimeStatus === "polling"
-                    ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
-                    : realtimeStatus === "disconnected"
-                      ? "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"
-                      : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
-              }`}
-            >
-              {realtimeStatus === "connected" ? (
-                <Wifi className="h-3.5 w-3.5" />
-              ) : (
-                <WifiOff className="h-3.5 w-3.5" />
-              )}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-medium text-fg">
+            {t("loanNumber", { id: loanId })}
+          </h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${REALTIME_DOT[realtimeStatus] ?? "bg-fg-muted"}`}
+              />
               {realtimeStatus === "connected"
                 ? t("realtime.connected")
                 : realtimeStatus === "polling"
@@ -155,121 +125,127 @@ export function LoanDetailsPageClient() {
                   : realtimeStatus === "disconnected"
                     ? t("realtime.disconnected")
                     : t("realtime.connecting")}
-            </div>
-          </div>
+            </span>
+            {loan.interestRate > 0 && (
+              <span>
+                {t("meta.interestRate")}{" "}
+                <span className="tabular-nums text-fg">{loan.interestRate.toFixed(2)}%</span>
+              </span>
+            )}
+            {loan.requestedAt && (
+              <span>
+                {t("meta.requested")}{" "}
+                <span className="text-fg">{formatDate(loan.requestedAt, locale)}</span>
+              </span>
+            )}
+            {loan.approvedAt && (
+              <span>
+                {t("meta.approved")}{" "}
+                <span className="text-fg">{formatDate(loan.approvedAt, locale)}</span>
+              </span>
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={exportCsv}
             disabled={!events || events.length === 0}
-            className="inline-flex items-center justify-center rounded-full border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
+            className={`${secondaryAction} disabled:cursor-not-allowed disabled:opacity-50`}
           >
             {t("exportCsv")}
           </button>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-500 dark:text-zinc-400">
-          {loan.interestRate > 0 && (
-            <span>
-              {t("meta.interestRate")}{" "}
-              <strong className="text-zinc-900 dark:text-zinc-50">
-                {loan.interestRate.toFixed(2)}%
-              </strong>
-            </span>
+          {canManageApprovedLoan && (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsRefinanceOpen(true)}
+                className={secondaryAction}
+              >
+                {t("actions.refinance")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsExtensionOpen(true)}
+                className={secondaryAction}
+              >
+                {t("actions.requestExtension")}
+              </button>
+            </>
           )}
-          {loan.requestedAt && (
-            <span>
-              {t("meta.requested")}{" "}
-              <strong className="text-zinc-900 dark:text-zinc-50">
-                {formatDate(loan.requestedAt, locale)}
-              </strong>
-            </span>
-          )}
-          {loan.approvedAt && (
-            <span>
-              {t("meta.approved")}{" "}
-              <strong className="text-zinc-900 dark:text-zinc-50">
-                {formatDate(loan.approvedAt, locale)}
-              </strong>
-            </span>
+          {canRepay && (
+            <Link
+              href={`/${locale}/repay/${loanId}`}
+              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
+            >
+              {t("makePayment")}
+            </Link>
           )}
         </div>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[1.3fr_0.7fr]">
-        <article className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-none">
-          <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-            {t("plan.title")}
-          </h2>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <article className={`${panel} space-y-8 p-6`}>
+          <div>
+            <h2 className="sr-only">{t("plan.title")}</h2>
+            <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+              {[
+                [t("plan.principal"), formatCurrency(loan.principal, locale)],
+                [t("plan.interestAccrued"), formatCurrency(loan.accruedInterest, locale)],
+                [t("plan.totalRepaid"), formatCurrency(loan.totalRepaid, locale)],
+                [t("plan.totalOwed"), formatCurrency(loan.totalOwed, locale)],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <p className="text-xs text-fg-muted">{label}</p>
+                  <p className="mt-1 text-xl font-medium tabular-nums text-fg">{value}</p>
+                </div>
+              ))}
+            </div>
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            {[
-              [t("plan.principal"), formatCurrency(loan.principal, locale)],
-              [t("plan.interestAccrued"), formatCurrency(loan.accruedInterest, locale)],
-              [t("plan.totalRepaid"), formatCurrency(loan.totalRepaid, locale)],
-              [t("plan.totalOwed"), formatCurrency(loan.totalOwed, locale)],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-900">
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">{label}</p>
-                <p className="mt-2 text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-                  {value}
-                </p>
-              </div>
-            ))}
+            <div className="mt-6">
+              <RepaymentProgress
+                totalRepaid={loan.totalRepaid}
+                totalOwed={loan.totalOwed}
+                status={loan.status}
+              />
+            </div>
           </div>
 
-          <div className="mt-6">
-            <RepaymentProgress
-              totalRepaid={loan.totalRepaid}
-              totalOwed={loan.totalOwed}
-              status={loan.status}
-            />
-          </div>
-
-          <div className="mt-6">
-            <h3 className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">
-              {t("timeline.title")}
-            </h3>
+          <div>
+            <h2 className="text-sm font-medium text-fg">{t("timeline.title")}</h2>
             <div className="mt-3">
               {eventsLoading ? (
                 <div className="animate-pulse space-y-3">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="flex gap-3">
-                      <div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700" />
-                      <div className="flex-1 rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                        <div className="h-4 w-24 rounded bg-zinc-200 dark:bg-zinc-700" />
-                      </div>
-                    </div>
+                    <div key={i} className="h-4 w-48 rounded bg-subtle" />
                   ))}
                 </div>
               ) : eventsError ? (
-                <p className="text-sm text-red-500 dark:text-red-400">{t("timeline.error")}</p>
+                <p className="text-sm text-danger">{t("timeline.error")}</p>
               ) : events && events.length > 0 ? (
                 <LoanTimeline events={events} />
               ) : (
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("timeline.empty")}</p>
+                <p className="text-sm text-fg-muted">{t("timeline.empty")}</p>
               )}
             </div>
           </div>
 
           {amortizationQuery.data && (
-            <div className="mt-6">
-              <RepaymentScheduleTable
-                amortization={amortizationQuery.data}
-                title={t("amortization.title")}
-                description={t("amortization.description")}
-                compact
-              />
-            </div>
+            <RepaymentScheduleTable
+              amortization={amortizationQuery.data}
+              title={t("amortization.title")}
+              description={t("amortization.description")}
+              compact
+            />
           )}
 
           {amortizationQuery.isError && (
-            <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-              {t("amortization.unavailable")}
-            </div>
+            <p className="text-sm text-fg-muted">{t("amortization.unavailable")}</p>
           )}
         </article>
 
-        <aside className="space-y-4">
+        <aside className="space-y-6">
           <LoanHealth
             loan={loan}
             isLoading={isLoading}
@@ -300,103 +276,57 @@ export function LoanDetailsPageClient() {
             }}
           />
 
-          {loan.status === "active" && daysRemaining !== null && (
-            <div className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-none">
-              <div className="flex items-center gap-2 text-zinc-700 dark:text-zinc-300">
-                <Clock className="h-4 w-4" />
-                <h2 className="text-sm font-semibold">{t("nextPayment.title")}</h2>
+          <dl className={`${panel} space-y-4 p-5 text-sm`}>
+            {loan.status === "active" && daysRemaining !== null && (
+              <div>
+                <dt className="text-xs text-fg-muted">{t("nextPayment.title")}</dt>
+                <dd
+                  className={`mt-1 font-medium ${
+                    daysRemaining <= 3
+                      ? "text-danger"
+                      : daysRemaining <= 7
+                        ? "text-warning"
+                        : "text-fg"
+                  }`}
+                >
+                  {daysRemaining <= 0
+                    ? t("nextPayment.overdue")
+                    : daysRemaining === 1
+                      ? t("nextPayment.tomorrow")
+                      : t("nextPayment.days", { days: daysRemaining })}
+                  {nextDeadline && (
+                    <span className="ml-2 font-normal text-fg-muted">
+                      {new Date(nextDeadline).toLocaleDateString(locale, {
+                        weekday: "short",
+                        month: "short",
+                        day: "numeric",
+                      })}
+                    </span>
+                  )}
+                </dd>
               </div>
-              <p
-                className={`mt-2 text-2xl font-semibold ${
-                  daysRemaining <= 3
-                    ? "text-red-600 dark:text-red-400"
-                    : daysRemaining <= 7
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-zinc-900 dark:text-zinc-50"
-                }`}
-              >
-                {daysRemaining <= 0
-                  ? t("nextPayment.overdue")
-                  : daysRemaining === 1
-                    ? t("nextPayment.tomorrow")
-                    : t("nextPayment.days", { days: daysRemaining })}
-              </p>
-              {nextDeadline && (
-                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  {new Date(nextDeadline).toLocaleDateString(locale, {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                  })}
-                </p>
-              )}
+            )}
+            <div>
+              <dt className="text-xs text-fg-muted">{t("collateral.title")}</dt>
+              <dd className="mt-1 text-fg">
+                {loan.status === "liquidated"
+                  ? t("collateral.liquidated")
+                  : loan.status === "defaulted"
+                    ? t("collateral.defaulted")
+                    : loan.status === "repaid"
+                      ? t("collateral.repaid")
+                      : t("collateral.held")}
+              </dd>
             </div>
-          )}
-
-          <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-none">
-            <div className="rounded-2xl bg-indigo-50 p-5 dark:bg-indigo-500/10">
-              <div className="flex items-center gap-3 text-indigo-700 dark:text-indigo-300">
-                <Wallet className="h-5 w-5" />
-                <h2 className="text-lg font-semibold">{t("nextAction.title")}</h2>
-              </div>
-              <p className="mt-3 text-sm leading-6 text-indigo-700/80 dark:text-indigo-200">
-                {t("nextAction.description")}
-              </p>
-              {loan.status !== "repaid" &&
-                loan.status !== "defaulted" &&
-                loan.status !== "liquidated" && (
-                  <Link
-                    href={`/${locale}/repay/${loanId}`}
-                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500"
-                  >
-                    {t("nextAction.makePayment")}
-                    <ChevronRight className="h-4 w-4" />
-                  </Link>
-                )}
-              {canManageApprovedLoan && (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsRefinanceOpen(true)}
-                    className="inline-flex items-center rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:bg-zinc-950 dark:text-indigo-300 dark:hover:bg-zinc-900"
-                  >
-                    {t("actions.refinance")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsExtensionOpen(true)}
-                    className="inline-flex items-center rounded-full border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-800 dark:bg-zinc-950 dark:text-indigo-300 dark:hover:bg-zinc-900"
-                  >
-                    {t("actions.requestExtension")}
-                  </button>
-                </div>
-              )}
-
-              {latestTxHash && (
-                <div className="mt-3">
-                  <p className="mb-1 text-xs font-medium text-indigo-700/70 dark:text-indigo-300/70">
-                    {t("nextAction.latestTransaction")}
-                  </p>
+            {latestTxHash && (
+              <div>
+                <dt className="text-xs text-fg-muted">{t("latestTransaction")}</dt>
+                <dd className="mt-1">
                   <TxHashLink txHash={latestTxHash} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-none">
-            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-              {t("collateral.title")}
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              {loan.status === "liquidated"
-                ? t("collateral.liquidated")
-                : loan.status === "defaulted"
-                  ? t("collateral.defaulted")
-                  : loan.status === "repaid"
-                    ? t("collateral.repaid")
-                    : t("collateral.held")}
-            </p>
-          </div>
+                </dd>
+              </div>
+            )}
+          </dl>
         </aside>
       </div>
 
