@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { CheckCircle2, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { buildRepaymentTx, submitLoanTransaction, useLoan } from "../../../hooks/useApi";
 import { useWallet } from "../../../components/providers/WalletProvider";
 import { formatCurrency } from "../../../utils/formatLocale";
@@ -26,7 +26,6 @@ import { useContractToast } from "../../../hooks/useContractToast";
 import { TransactionPreviewModal } from "../../../components/transaction/TransactionPreviewModal";
 import { useTransactionPreview } from "../../../hooks/useTransactionPreview";
 import {
-  buildAmountHelperText,
   getPrecisionError,
   sanitizeAmountInput,
   formatAmountOnBlur,
@@ -47,7 +46,7 @@ export default function RepayLoanPage() {
   const toast = useContractToast();
   const txPreview = useTransactionPreview();
 
-  const [amount, setAmount] = useState("250");
+  const [amount, setAmount] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [trackerState, setTrackerState] = useState<TransactionStatusState>("idle");
@@ -60,7 +59,6 @@ export default function RepayLoanPage() {
   const amountNumber = useMemo(() => Number(amount || "0"), [amount]);
   const decimals = getAssetDecimals("USDC");
   const precisionError = getPrecisionError(amount, "USDC");
-  const helperText = buildAmountHelperText(amount, "USDC", decimals);
   const owed = loan?.totalOwed;
   const exceedsOwed = owed !== undefined && amountNumber > owed;
   const amountError =
@@ -190,26 +188,19 @@ export default function RepayLoanPage() {
   };
 
   return (
-    <section className="mx-auto max-w-3xl space-y-6">
+    <section className="mx-auto max-w-xl space-y-6">
       <header>
-        <p className="text-sm font-semibold tracking-[0.2em] text-indigo-600">{t("eyebrow")}</p>
-        <h1 className="mt-3 text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
-          {t("title", { id: loanId })}
-        </h1>
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{t("description")}</p>
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title", { id: loanId })}</h1>
       </header>
 
       <form
         onSubmit={handleRepayClick}
-        className="space-y-4 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-200/50 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-none"
+        className="space-y-5 rounded-2xl border border-line bg-surface p-6"
       >
         <WalletConnectionIndicator isConnected={isWalletConnected} address={walletAddress} />
 
         <div>
-          <label
-            htmlFor="repayment-amount"
-            className="text-sm font-medium text-zinc-700 dark:text-zinc-300"
-          >
+          <label htmlFor="repayment-amount" className="text-sm font-medium text-fg">
             {t("amountLabel")}
           </label>
           <input
@@ -225,22 +216,21 @@ export default function RepayLoanPage() {
                 setAmount(formatted);
               }
             }}
-            className={`mt-2 w-full rounded-2xl border bg-zinc-50 px-4 py-3 text-zinc-900 outline-none transition focus:border-indigo-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-50 ${
-              amountError ? "border-red-500" : "border-zinc-200"
+            placeholder="0.00"
+            aria-invalid={amountError ? true : undefined}
+            aria-describedby="repayment-amount-help"
+            className={`mt-2 w-full rounded-lg border bg-surface px-3 py-2.5 text-lg tabular-nums text-fg outline-none transition-colors placeholder:text-fg-muted focus:border-line-strong ${
+              amountError ? "border-danger" : "border-line"
             }`}
           />
-          <p
-            className={`mt-2 text-xs ${
-              amountError ? "text-red-600 dark:text-red-400" : "text-zinc-500 dark:text-zinc-400"
-            }`}
-          >
-            {amountError ?? helperText ?? t("decimalsHelper", { decimals })}
-          </p>
-          {owed !== undefined && (
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              {t("owed", { amount: formatCurrency(owed, locale) })}
-            </p>
-          )}
+          <div id="repayment-amount-help" className="mt-2 space-y-1 text-xs">
+            {amountError && <p className="text-danger">{amountError}</p>}
+            {owed !== undefined ? (
+              <p className="text-fg-muted">{t("owed", { amount: formatCurrency(owed, locale) })}</p>
+            ) : (
+              !amountError && <p className="text-fg-muted">{t("decimalsHelper", { decimals })}</p>
+            )}
+          </div>
         </div>
 
         <Button
@@ -278,12 +268,9 @@ export default function RepayLoanPage() {
   );
 }
 
-// ─── Wallet connection indicator ──────────────────────────────────────────────
-
 /**
- * Shows which wallet the repayment will be signed with, or (when nothing is
- * connected yet) a `Connect Wallet` CTA so the user can fix the blocker inline
- * instead of only discovering it after pressing submit.
+ * Shows which wallet signs the repayment, or a connect prompt when none is
+ * connected, so the blocker shows before the user presses submit.
  */
 function WalletConnectionIndicator({
   isConnected,
@@ -296,43 +283,25 @@ function WalletConnectionIndicator({
 
   if (isConnected && address) {
     return (
-      <div
-        role="status"
-        className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/20"
-      >
-        <CheckCircle2
-          className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400"
-          aria-hidden="true"
-        />
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-emerald-900 dark:text-emerald-100">
-            {t("connectedTitle")}
-          </p>
-          <p className="truncate font-mono text-xs text-emerald-700 dark:text-emerald-300">
-            {address}
-          </p>
-        </div>
-      </div>
+      <p role="status" className="text-sm text-fg-muted">
+        {t("payingFrom")}{" "}
+        <span className="font-mono text-xs text-fg" title={address}>
+          {address.slice(0, 6)}…{address.slice(-4)}
+        </span>
+      </p>
     );
   }
 
   return (
     <div
       role="status"
-      className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/50 dark:bg-amber-950/20"
+      className="flex flex-col gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex items-center gap-3">
-        <Wallet
-          className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400"
-          aria-hidden="true"
-        />
+        <Wallet className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
         <div>
-          <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
-            {t("disconnectedTitle")}
-          </p>
-          <p className="text-xs text-amber-700 dark:text-amber-300">
-            {t("disconnectedDescription")}
-          </p>
+          <p className="text-sm font-medium text-fg">{t("disconnectedTitle")}</p>
+          <p className="text-xs text-fg-muted">{t("disconnectedDescription")}</p>
         </div>
       </div>
       <ConnectWalletButton
