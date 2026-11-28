@@ -44,60 +44,37 @@ interface FinancialPerformanceDashboardProps {
 
 // ─── Mock data generators ──────────────────────────────────────────────────────
 
-const generateMockCreditScoreData = (): CreditScoreDataPoint[] => {
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-  const events = [
-    "On-time payment",
-    "Loan repaid",
-    "New loan approved",
-    "Payment received",
-    "",
-    "",
-  ];
+// Fixed values, not Math.random: the page is server-rendered, so demo data must
+// be identical on server and client or hydration fails.
+const MOCK_CREDIT_SCORE_DATA: CreditScoreDataPoint[] = [
+  { date: "Jan", score: 655, event: "New loan approved" },
+  { date: "Feb", score: 662, event: "On-time payment" },
+  { date: "Mar", score: 670, event: "" },
+  { date: "Apr", score: 668, event: "" },
+  { date: "May", score: 681, event: "On-time payment" },
+  { date: "Jun", score: 690, event: "Payment received" },
+  { date: "Jul", score: 702, event: "Loan repaid" },
+  { date: "Aug", score: 698, event: "" },
+  { date: "Sep", score: 710, event: "New loan approved" },
+  { date: "Oct", score: 718, event: "On-time payment" },
+  { date: "Nov", score: 726, event: "" },
+  { date: "Dec", score: 735, event: "Payment received" },
+];
 
-  return months.map((month, index) => ({
-    date: month,
-    score: 650 + Math.floor(Math.random() * 150) + index * 5,
-    event: events[Math.floor(Math.random() * events.length)],
-  }));
-};
-
-const generateMockYieldData = (): YieldDataPoint[] => {
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-
-  return months.map((month, index) => ({
-    date: month,
-    earnings: 100 + Math.random() * 200 + index * 10,
-    apy: 8 + Math.random() * 6,
-    principal: 5000 + index * 500,
-  }));
-};
+const MOCK_YIELD_DATA: YieldDataPoint[] = [
+  { date: "Jan", earnings: 182.4, apy: 9.6, principal: 5000 },
+  { date: "Feb", earnings: 205.1, apy: 10.2, principal: 5500 },
+  { date: "Mar", earnings: 168.9, apy: 8.8, principal: 6000 },
+  { date: "Apr", earnings: 241.3, apy: 11.4, principal: 6500 },
+  { date: "May", earnings: 226.7, apy: 10.9, principal: 7000 },
+  { date: "Jun", earnings: 259.5, apy: 12.1, principal: 7500 },
+  { date: "Jul", earnings: 233.8, apy: 10.5, principal: 8000 },
+  { date: "Aug", earnings: 278.2, apy: 12.6, principal: 8500 },
+  { date: "Sep", earnings: 264.0, apy: 11.8, principal: 9000 },
+  { date: "Oct", earnings: 301.6, apy: 13.2, principal: 9500 },
+  { date: "Nov", earnings: 287.9, apy: 12.4, principal: 10000 },
+  { date: "Dec", earnings: 318.3, apy: 13.5, principal: 10500 },
+];
 
 const generateMockLoanStats = () => ({
   total: 8,
@@ -201,10 +178,8 @@ export function FinancialPerformanceDashboard({
   });
 
   // ── Derived display data ──
-  const displayCreditScoreData = useMockData
-    ? generateMockCreditScoreData()
-    : (creditScoreData ?? []);
-  const displayYieldData = useMockData ? generateMockYieldData() : (yieldData ?? []);
+  const displayCreditScoreData = useMockData ? MOCK_CREDIT_SCORE_DATA : (creditScoreData ?? []);
+  const displayYieldData = useMockData ? MOCK_YIELD_DATA : (yieldData ?? []);
 
   const displayLoanStats = useMemo(() => {
     if (useMockData) return generateMockLoanStats();
