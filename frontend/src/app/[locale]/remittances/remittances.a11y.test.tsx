@@ -35,7 +35,7 @@ jest.mock("../../stores/useWalletStore", () => ({
 // Lazy import to allow mocks to settle
 const getPage = () => import("./page").then((m) => m.default);
 
-const FILTER_LABELS = ["From Date", "To Date", "Min Amount", "Max Amount"] as const;
+const FILTER_LABELS = ["From date", "To date", "Min amount", "Max amount"] as const;
 const FILTER_IDS = [
   "filter-date-from",
   "filter-date-to",
@@ -63,10 +63,10 @@ describe("Remittances page: filter input accessibility (#537)", () => {
   });
 
   it.each([
-    ["From Date", "filter-date-from"],
-    ["To Date", "filter-date-to"],
-    ["Min Amount", "filter-min-amount"],
-    ["Max Amount", "filter-max-amount"],
+    ["From date", "filter-date-from"],
+    ["To date", "filter-date-to"],
+    ["Min amount", "filter-min-amount"],
+    ["Max amount", "filter-max-amount"],
   ] as const)('label "%s" is associated with input id="%s"', (labelText, inputId) => {
     const label = screen.getByText(labelText);
     expect(label.tagName).toBe("LABEL");

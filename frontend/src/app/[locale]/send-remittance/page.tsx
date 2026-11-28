@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { RemittanceForm } from "../../components/remittance/RemittanceForm";
 import { useWalletStore, selectIsWalletConnected } from "../../stores/useWalletStore";
 import { ErrorBoundary } from "../../components/global_ui/ErrorBoundary";
@@ -26,74 +26,59 @@ export default function SendRemittancePage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-zinc-950">
-      <div className="max-w-2xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        {/* Header and Back Button */}
-        <div className="mb-8">
-          <button
-            onClick={() => router.back()}
-            className="inline-flex items-center gap-2 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 mb-4 focus-visible:ring-2 focus-visible:ring-focus-ring rounded px-1"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t("back")}
-          </button>
-          <div className="mb-4">
-            <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">{t("title")}</h1>
-            <p className="text-zinc-600 dark:text-zinc-400 mt-2">{t("subtitle")}</p>
-          </div>
-        </div>
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
+      <header className="mb-6">
+        <button
+          onClick={() => router.back()}
+          className="mb-4 inline-flex items-center gap-1.5 rounded px-1 text-sm text-fg-muted transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+          {t("back")}
+        </button>
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+        <p className="mt-1 text-sm text-fg-muted">{t("subtitle")}</p>
+      </header>
 
-        {/* Error if wallet not connected */}
-        {!isConnected && (
-          <ErrorBoundary scope="wallet connection warning" variant="section">
-            <div className="mb-6 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg">
-              <p className="text-sm text-amber-800 dark:text-amber-300">{t("connectWallet")}</p>
-            </div>
-          </ErrorBoundary>
-        )}
-
-        {/* Success Message */}
-        {isSubmitted && (
-          <ErrorBoundary scope="success message" variant="section">
-            <div className="mb-6 p-4 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg">
-              <p className="text-sm text-green-800 dark:text-green-300">{t("success")}</p>
-            </div>
-          </ErrorBoundary>
-        )}
-
-        {/* Main Form */}
-        <ErrorBoundary scope="remittance form" variant="section">
-          <RemittanceForm onSuccess={handleSuccess} />
-        </ErrorBoundary>
-
-        {/* FAQ Section */}
-        <ErrorBoundary scope="faq section" variant="section">
-          <div className="mt-12 space-y-6">
-            <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-              {t("faq.title")}
-            </h2>
-
-            <div className="space-y-4">
-              {FAQ_KEYS.map((key) => (
-                <details
-                  key={key}
-                  className="group rounded-lg border border-zinc-200 dark:border-zinc-800 p-4"
-                >
-                  <summary className="flex cursor-pointer items-center justify-between font-medium text-zinc-900 dark:text-zinc-50">
-                    <span>{t(`faq.${key}.q`)}</span>
-                    <span className="text-zinc-500 group-open:rotate-180 transition-transform">
-                      ▼
-                    </span>
-                  </summary>
-                  <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-                    {t(`faq.${key}.a`)}
-                  </p>
-                </details>
-              ))}
-            </div>
+      {!isConnected && (
+        <ErrorBoundary scope="wallet connection warning" variant="section">
+          <div className="mb-6 rounded-2xl border border-warning-border bg-warning-bg px-5 py-4">
+            <p className="text-sm text-fg">{t("connectWallet")}</p>
           </div>
         </ErrorBoundary>
-      </div>
+      )}
+
+      {isSubmitted && (
+        <ErrorBoundary scope="success message" variant="section">
+          <div className="mb-6 rounded-2xl border border-line bg-surface px-5 py-4">
+            <p className="text-sm text-ok">{t("success")}</p>
+          </div>
+        </ErrorBoundary>
+      )}
+
+      <ErrorBoundary scope="remittance form" variant="section">
+        <RemittanceForm onSuccess={handleSuccess} />
+      </ErrorBoundary>
+
+      <ErrorBoundary scope="faq section" variant="section">
+        <section className="mt-10">
+          <h2 className="mb-3 text-sm font-medium text-fg">{t("faq.title")}</h2>
+          <div className="divide-y divide-line rounded-2xl border border-line bg-surface">
+            {FAQ_KEYS.map((key) => (
+              <details key={key} className="group px-5 py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-medium text-fg">
+                  <span>{t(`faq.${key}.q`)}</span>
+                  <ChevronDown
+                    className="h-4 w-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </summary>
+                <p className="mt-3 text-sm text-fg-muted">{t(`faq.${key}.a`)}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </ErrorBoundary>
     </div>
   );
 }

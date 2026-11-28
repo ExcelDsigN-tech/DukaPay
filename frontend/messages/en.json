@@ -938,30 +938,29 @@
   "RemittanceForm": {
     "title": "Send Remittance",
     "recipient": {
-      "label": "Recipient Address",
+      "label": "Recipient address",
       "placeholder": "G... (Stellar public key)",
-      "helper": "Enter the recipient's Stellar public key (56 characters starting with G)"
+      "helper": "56-character Stellar public key starting with G"
     },
     "token": {
       "label": "Token",
-      "helper": "Select the currency for remittance"
+      "helper": "Currency the recipient gets"
     },
     "deliveryMethod": {
-      "label": "Delivery Method",
+      "label": "Delivery method",
       "wallet": "Wallet (direct transfer)",
       "cashPickup": "Cash pickup (via local agent)",
-      "helper": "Choose direct wallet transfer or agent cash pickup"
+      "helper": "Straight to their wallet, or as cash from a local agent"
     },
     "recipientRegion": {
-      "label": "Recipient Region",
+      "label": "Recipient region",
       "placeholder": "e.g. LAGOS",
       "helper": "Region used to match an eligible cash pickup agent"
     },
     "amount": {
       "label": "Amount",
-      "decimalsHelper": "Up to {decimals} decimal places supported."
+      "decimalsHelper": "Up to {decimals} decimal places"
     },
-    "requiredField": "Required field",
     "memo": {
       "label": "Memo",
       "optional": "(optional)",
@@ -977,36 +976,27 @@
       "regionRequired": "Recipient region is required for cash pickup"
     },
     "warning": {
-      "title": "Before sending:",
-      "checkAddress": "Double-check the recipient address",
-      "reviewPreview": "Review the transaction preview",
-      "checkBalance": "Confirm you have sufficient balance"
+      "summary": "Check the recipient, amount and your balance in the preview before you sign"
     },
-    "processing": "Processing...",
-    "reviewAndSend": "Review & Send",
-    "about": {
-      "title": "About Remittances",
-      "creditScore": "Remittances help build your credit score",
-      "secured": "Funds are secured on the Stellar blockchain",
-      "fast": "Transactions are typically confirmed within seconds"
-    },
+    "processing": "Processing…",
+    "reviewAndSend": "Review & send",
     "toast": {
-      "validationTitle": "Validation Error",
-      "validationDescription": "Please fix the errors in the form",
+      "validationTitle": "Check the form",
+      "validationDescription": "Fix the highlighted fields",
       "successTitle": "Remittance sent",
       "successDescription": "It now shows in your remittances",
-      "errorTitle": "Error",
-      "errorFallback": "Failed to send remittance"
+      "errorTitle": "Remittance failed",
+      "errorFallback": "Could not send the remittance"
     }
   },
   "SendRemittance": {
     "back": "Back",
-    "title": "Send Remittance",
-    "subtitle": "Transfer funds globally using the Stellar blockchain",
+    "title": "Send remittance",
+    "subtitle": "Send USDC to a Stellar wallet, or for cash pickup at an agent",
     "connectWallet": "Connect your Stellar wallet to send remittances",
     "success": "Remittance sent. Opening your remittances",
     "faq": {
-      "title": "Frequently Asked Questions",
+      "title": "Questions",
       "address": {
         "q": "What is a Stellar address?",
         "a": "A Stellar address is a 56-character public key that uniquely identifies a Stellar account. It always starts with the letter 'G' and is used to receive payments on the Stellar network."
@@ -1122,5 +1112,63 @@
       "loans": "View Loans",
       "loansDesc": "Manage active loans and repayments"
     }
+  },
+  "RemittanceHistory": {
+    "title": "Remittance history",
+    "connectPrompt": "Connect your wallet to see the remittances you have sent",
+    "newRemittance": "Send money",
+    "summaryLabel": "Summary",
+    "totalRemitted": "Total remitted",
+    "completedCount": "{count, plural, one {# completed transfer} other {# completed transfers}}",
+    "averageAmount": "Average amount",
+    "perTransfer": "Per completed transfer",
+    "frequency": "Frequency",
+    "perMonth": "{value} per month",
+    "averagePerMonth": "Completed transfers per month",
+    "pageScope": "Figures cover the remittances on this page",
+    "pickupTitle": "Cash pickups",
+    "pickupDescription": "Show the one-time code to the assigned agent to collect the cash",
+    "pickupCredited": "Credited {amount}",
+    "pickupAgent": "Agent {agent} · {status}",
+    "pickupCode": "One-time code",
+    "filtersLabel": "Filters",
+    "search": "Search",
+    "searchLabel": "Search remittances",
+    "status": {
+      "all": "All",
+      "completed": "Completed",
+      "pending": "Pending",
+      "processing": "Processing",
+      "failed": "Failed"
+    },
+    "filters": {
+      "dateFrom": "From date",
+      "dateFromHint": "Filter remittances from this date",
+      "dateTo": "To date",
+      "dateToHint": "Filter remittances up to this date",
+      "minAmount": "Min amount",
+      "minAmountHint": "Minimum transfer amount in USD",
+      "maxAmount": "Max amount",
+      "maxAmountHint": "Maximum transfer amount in USD"
+    },
+    "listLabel": "Remittance history",
+    "loadError": "Could not load remittances. Try again",
+    "emptyTitle": "No remittances yet",
+    "emptyDescription": "Remittances you send show here",
+    "emptyAction": "Send your first remittance",
+    "emptyFilteredTitle": "No remittances with this status",
+    "emptyFilteredDescription": "Try another status",
+    "columns": {
+      "recipient": "Recipient",
+      "amount": "Amount",
+      "currency": "Currency",
+      "delivery": "Delivery",
+      "date": "Date",
+      "status": "Status"
+    },
+    "deliveryWallet": "Wallet",
+    "deliveryPickup": "Cash pickup",
+    "deliveryPickupIn": "Cash pickup · {region}",
+    "summary": "Showing {count} remittances on page {page}"
   }
 }
