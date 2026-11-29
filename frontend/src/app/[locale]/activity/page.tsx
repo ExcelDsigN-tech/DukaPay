@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Clock, ArrowUpRight, ArrowDownLeft, ExternalLink } from "lucide-react";
+import { Clock, ExternalLink } from "lucide-react";
 import {
   useWalletStore,
   selectIsWalletConnected,
@@ -12,6 +12,7 @@ import { useBorrowerLoans, useRemittances } from "../../hooks/useApi";
 import { ErrorBoundary } from "../../components/global_ui/ErrorBoundary";
 import { StatusIndicator } from "../../components/ui/StatusIndicator";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { PaginationControls } from "../../components/ui/PaginationControls";
 import { downloadCsv, rowsToCsv } from "../../utils/csv";
 import { formatCurrency, formatDate } from "../../utils/formatLocale";
 
@@ -20,13 +21,13 @@ type FilterType = "all" | "loan" | "remittance";
 interface ActivityItem {
   id: string;
   type:
-    | "Loan Request"
-    | "Loan Active"
-    | "Loan Repaid"
-    | "Loan Defaulted"
-    | "Loan Liquidated"
-    | "Loan Extended"
-    | "Loan Refinanced"
+    | "Loan request"
+    | "Loan active"
+    | "Loan repaid"
+    | "Loan defaulted"
+    | "Loan liquidated"
+    | "Loan extended"
+    | "Loan refinanced"
     | "Remittance";
   description: string;
   amount: string;
@@ -70,20 +71,21 @@ export default function ActivityPage() {
       id: `loan-${loan.id}`,
       type:
         loan.latestEventType === "LoanExtended"
-          ? "Loan Extended"
+          ? "Loan extended"
           : loan.latestEventType === "LoanRefinanced"
-            ? "Loan Refinanced"
+            ? "Loan refinanced"
             : loan.status === "repaid"
-              ? "Loan Repaid"
+              ? "Loan repaid"
               : loan.status === "liquidated"
-                ? "Loan Liquidated"
+                ? "Loan liquidated"
                 : loan.status === "defaulted"
-                  ? "Loan Defaulted"
+                  ? "Loan defaulted"
                   : loan.status === "active"
-                    ? "Loan Active"
-                    : "Loan Request",
+                    ? "Loan active"
+                    : "Loan request",
       description: `Loan #${loan.id}`,
-      amount: `${loan.status === "repaid" ? "+" : "-"}${formatCurrency(loan.principal, locale)}`,
+      // One row per loan, not a cash flow, so the principal carries no sign.
+      amount: formatCurrency(loan.principal, locale),
       timestamp: loan.approvedAt ?? "",
       status: loan.status === "pending_indexing" ? "pending" : loan.status,
       txHash: undefined,
@@ -137,219 +139,130 @@ export default function ActivityPage() {
 
   if (!isConnected) {
     return (
-      <div className="space-y-8 min-h-screen p-8 lg:p-12 max-w-4xl mx-auto animate-in fade-in duration-500">
-        <div className="rounded-2xl bg-zinc-50 p-12 text-center dark:bg-zinc-900/50 border border-dashed border-zinc-200 dark:border-zinc-800">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 mb-6">
-            <Clock className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
-          </div>
-          <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {t("notConnected")}
-          </h2>
-          <p className="mt-2 text-zinc-500 dark:text-zinc-400">
-            {t("connectWalletToViewActivity")}
-          </p>
-        </div>
-      </div>
+      <section className="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-8 text-center">
+        <h1 className="font-display text-xl font-medium text-fg">{t("notConnected")}</h1>
+        <p className="mt-2 text-sm text-fg-muted">{t("connectWalletToViewActivity")}</p>
+      </section>
     );
   }
 
   return (
-    <div className="space-y-8 min-h-screen p-8 lg:p-12 max-w-4xl mx-auto">
-      <header className="flex items-start justify-between gap-4 flex-wrap">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50 flex items-center gap-2">
-            <Clock className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
-            {t("title")}
-          </h1>
-          <p className="text-zinc-500 dark:text-zinc-400 mt-2">{t("description")}</p>
+          <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+          <p className="mt-1 text-sm text-fg-muted">{t("description")}</p>
         </div>
         <button
           type="button"
           onClick={handleExportCsv}
           disabled={allActivity.length === 0 || isLoading}
-          className="inline-flex items-center justify-center rounded-full border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
+          className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-medium text-fg transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
         >
           Export CSV
         </button>
       </header>
 
-      <ErrorBoundary scope="activity filters" variant="section">
-        <div className="flex flex-wrap gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800">
-          {(["all", "loan", "remittance"] as const).map((filter) => (
-            <button
-              key={filter}
-              onClick={() => {
-                setFilterType(filter);
-                setCurrentPage(1);
-              }}
-              className={`px-4 py-2 rounded-full font-medium transition-colors ${
-                filterType === filter
-                  ? "bg-indigo-600 text-white shadow-lg shadow-indigo-500/30"
-                  : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              }`}
-              aria-pressed={filterType === filter}
-            >
-              {t(`filters.${filter}`)}
-            </button>
-          ))}
-        </div>
-      </ErrorBoundary>
+      <div className="rounded-2xl border border-line bg-surface">
+        <ErrorBoundary scope="activity filters" variant="section">
+          <div className="flex gap-1 border-b border-line px-4 pt-3">
+            {(["all", "loan", "remittance"] as const).map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => {
+                  setFilterType(filter);
+                  setCurrentPage(1);
+                }}
+                className={`-mb-px border-b-2 px-3 pb-3 pt-1 text-sm font-medium transition-colors ${
+                  filterType === filter
+                    ? "border-fg text-fg"
+                    : "border-transparent text-fg-muted hover:text-fg"
+                }`}
+                aria-pressed={filterType === filter}
+              >
+                {t(`filters.${filter}`)}
+              </button>
+            ))}
+          </div>
+        </ErrorBoundary>
 
-      <ErrorBoundary scope="activity list" variant="section">
-        <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden dark:border-zinc-800 dark:bg-zinc-950">
+        <ErrorBoundary scope="activity list" variant="section">
           {isLoading ? (
-            <div className="space-y-4 p-6">
+            <div className="space-y-3 p-6">
               {Array.from({ length: 5 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-16 bg-gradient-to-r from-zinc-100 to-zinc-50 dark:from-zinc-900 dark:to-zinc-800 rounded animate-pulse"
-                />
+                <div key={i} className="h-10 animate-pulse rounded bg-subtle" />
               ))}
             </div>
           ) : paginatedActivity.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                icon={Clock}
-                title={
-                  isFilteredView
-                    ? "No matching activity"
-                    : t("emptyState.title") || "No activity yet"
-                }
-                description={
-                  isFilteredView
-                    ? "Try a different filter to see more loan and remittance history."
-                    : t("emptyState.description") ||
-                      "Your transaction history will appear here once you start using DukaPay."
-                }
-                actionLabel={isFilteredView ? undefined : "Send your first remittance"}
-                actionHref={isFilteredView ? undefined : `/${locale}/send-remittance`}
-              />
-            </div>
+            <EmptyState
+              icon={Clock}
+              title={isFilteredView ? "No matching activity" : t("emptyState.title")}
+              description={
+                isFilteredView
+                  ? "Try another filter to see more loan and remittance history."
+                  : t("emptyState.description")
+              }
+              actionLabel={isFilteredView ? undefined : "Send your first remittance"}
+              actionHref={isFilteredView ? undefined : `/${locale}/send-remittance`}
+            />
           ) : (
-            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            <ul className="divide-y divide-line">
               {paginatedActivity.map((item) => (
-                <div
+                <li
                   key={item.id}
-                  className="flex items-center justify-between p-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-6 py-4"
                 >
-                  <div className="flex items-center gap-4 flex-1">
-                    <div
-                      className={`h-10 w-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                        item.status === "completed" || item.status === "repaid"
-                          ? "bg-green-50 dark:bg-green-500/10"
-                          : item.status === "failed" ||
-                              item.status === "defaulted" ||
-                              item.status === "liquidated"
-                            ? "bg-red-50 dark:bg-red-500/10"
-                            : "bg-indigo-50 dark:bg-indigo-500/10"
-                      }`}
-                      aria-hidden="true"
-                    >
-                      {item.amount.startsWith("+") ? (
-                        <ArrowDownLeft
-                          className={`h-5 w-5 ${
-                            item.status === "failed" ||
-                            item.status === "defaulted" ||
-                            item.status === "liquidated"
-                              ? "text-red-600 dark:text-red-400"
-                              : "text-green-600 dark:text-green-400"
-                          }`}
-                        />
-                      ) : (
-                        <ArrowUpRight className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-fg">{item.type}</p>
+                    <p className="flex items-center gap-1.5 text-xs text-fg-muted">
+                      {item.description}
+                      {item.txHash && (
+                        <a
+                          href={`https://stellar.expert/explorer/public/tx/${item.txHash}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-link"
+                          aria-label={`View transaction ${item.txHash} on Stellar Explorer`}
+                        >
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
                       )}
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                        {item.type}
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                          {item.description}
-                        </p>
-                        {item.txHash && (
-                          <a
-                            href={`https://stellar.expert/explorer/public/tx/${item.txHash}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
-                            aria-label={`View transaction ${item.txHash} on Stellar Explorer`}
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
+                    </p>
                   </div>
-                  <div className="text-right flex-shrink-0 ml-4">
-                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                      {item.amount}
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {formatDate(item.timestamp, locale)}
-                    </p>
+                  <div className="text-right">
+                    <p className="text-sm tabular-nums text-fg">{item.amount}</p>
+                    <p className="text-xs text-fg-muted">{formatDate(item.timestamp, locale)}</p>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1 sm:col-start-1">
                     <StatusIndicator
                       label={t(`status.${item.status}`)}
                       tone={getStatusTone(item.status)}
-                      className="mt-1"
                       title={`Transaction status: ${t(`status.${item.status}`)}`}
                     />
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
-        </div>
-      </ErrorBoundary>
 
-      {totalPages > 1 && (
-        <ErrorBoundary scope="pagination" variant="section">
-          <div className="flex items-center justify-between py-4">
-            <div className="text-sm text-zinc-500 dark:text-zinc-400">
-              {t("pagination.showing", {
-                start: startIdx + 1,
-                end: Math.min(startIdx + ITEMS_PER_PAGE, allActivity.length),
-                total: allActivity.length,
-              })}
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-4 py-2 rounded-lg bg-zinc-100 text-zinc-700 hover:bg-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                {t("pagination.previous")}
-              </button>
-              <div className="flex items-center gap-2">
-                {Array.from({ length: Math.min(5, totalPages) }).map((_, i) => {
-                  const pageNum = i + 1;
-                  return (
-                    <button
-                      key={pageNum}
-                      onClick={() => setCurrentPage(pageNum)}
-                      className={`w-10 h-10 rounded-lg font-medium transition-colors ${
-                        currentPage === pageNum
-                          ? "bg-indigo-600 text-white"
-                          : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                      }`}
-                      aria-current={currentPage === pageNum ? "page" : undefined}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-                className="px-4 py-2 rounded-lg bg-zinc-100 text-zinc-700 hover:bg-zinc-200 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-              >
-                {t("pagination.next")}
-              </button>
-            </div>
-          </div>
+          <PaginationControls
+            currentPage={currentPage}
+            totalPages={totalPages}
+            hasPrevious={currentPage > 1}
+            hasNext={currentPage < totalPages}
+            onPageChange={setCurrentPage}
+            onPrevious={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            onNext={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+            summary={t("pagination.showing", {
+              start: startIdx + 1,
+              end: Math.min(startIdx + ITEMS_PER_PAGE, allActivity.length),
+              total: allActivity.length,
+            })}
+            className="px-6 pb-4"
+          />
         </ErrorBoundary>
-      )}
+      </div>
     </div>
   );
 }
