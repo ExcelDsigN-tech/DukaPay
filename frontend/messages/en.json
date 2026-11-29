@@ -283,10 +283,8 @@
     }
   },
   "Settings": {
-    "eyebrow": "Account",
     "title": "Settings",
-    "description": "Manage your profile, wallet, notifications, and preferences.",
-    "logout": "Log out",
+    "description": "Profile, wallet, notifications and display.",
     "sectionsLabel": "Settings sections",
     "sections": {
       "profile": "Profile",
@@ -302,31 +300,28 @@
     },
     "common": {
       "saved": "Saved",
-      "saving": "Saving...",
-      "requiredField": "Required field"
+      "saving": "Saving…"
     },
     "profile": {
       "title": "Profile",
-      "description": "Manage your public display name and contact info.",
-      "picture": "Profile Picture",
-      "pictureSoon": "Avatars are not supported yet, coming soon.",
-      "displayName": "Display Name",
+      "description": "Your display name and contact email.",
+      "displayName": "Display name",
       "displayNamePlaceholder": "e.g. Alice",
       "email": "Email (optional)",
-      "emailHelper": "Used for email notifications only. Never shared publicly.",
-      "save": "Save Profile",
+      "emailHelper": "Used for email notifications only. Never shown to others.",
+      "save": "Save profile",
       "emailPlaceholder": "you@example.com"
     },
     "wallet": {
       "title": "Wallet",
-      "description": "Your connected Stellar wallet and network settings.",
-      "connectedAddress": "Connected Address",
+      "description": "The Stellar wallet connected to DukaPay.",
+      "connectedAddress": "Connected address",
       "network": "Network",
       "unknownNetwork": "Unknown",
       "supported": "Supported",
       "unsupported": "Unsupported",
-      "disconnect": "Disconnect Wallet",
-      "signOut": "Sign Out",
+      "disconnect": "Disconnect wallet",
+      "signOut": "Sign out",
       "notConnected": "No wallet connected."
     },
     "notifications": {
@@ -334,49 +329,43 @@
       "description": "Choose which events you want to be notified about and how.",
       "delivery": "Delivery",
       "events": "Events",
-      "inApp": "In-App Notifications",
+      "inApp": "In-app notifications",
       "inAppDescription": "Show notifications inside DukaPay",
-      "email": "Email Notifications",
+      "email": "Email notifications",
       "emailDescription": "Requires a verified email address",
-      "sms": "SMS Notifications",
+      "sms": "SMS notifications",
       "smsDescription": "Requires a verified phone number",
       "phone": "Phone number",
       "phoneRequired": "A phone number is required for SMS notifications.",
       "phoneOptional": "Optional unless SMS notifications are enabled.",
       "phoneInvalid": "Please enter a valid phone number.",
-      "loanApproved": "Loan Approved",
+      "loanApproved": "Loan approved",
       "loanApprovedDescription": "When your loan application is approved",
-      "repaymentDue": "Repayment Due",
+      "repaymentDue": "Repayment due",
       "repaymentDueDescription": "Reminder before a payment is due",
-      "repaymentConfirmed": "Repayment Confirmed",
+      "repaymentConfirmed": "Repayment confirmed",
       "repaymentConfirmedDescription": "When a repayment is recorded on-chain",
-      "loanDefaulted": "Loan Defaulted",
+      "loanDefaulted": "Loan defaulted",
       "loanDefaultedDescription": "When a loan is marked as defaulted",
-      "scoreChanged": "Credit Score Changed",
+      "scoreChanged": "Credit score changed",
       "scoreChangedDescription": "When your score goes up or down",
       "loadError": "Unable to load notification settings.",
-      "save": "Save Preferences"
+      "save": "Save preferences"
     },
     "security": {
       "title": "Security",
-      "description": "Session management and developer API access.",
-      "activeSession": "Active Session",
+      "description": "Your current session.",
+      "activeSession": "Active session",
       "started": "Started",
-      "kycStatus": "KYC Status",
+      "kycStatus": "KYC status",
       "verified": "Verified",
-      "notVerified": "Not Verified",
-      "token": "JWT Session Token",
-      "showToken": "Show session token",
-      "hideToken": "Hide session token",
-      "show": "Show",
-      "hide": "Hide",
-      "tokenHelper": "Valid for 24 hours. Keep this secret, it grants full API access."
+      "notVerified": "Not verified"
     },
     "display": {
       "title": "Display",
       "description": "Appearance preferences.",
       "theme": "Theme",
-      "themeHelper": "Choose a preference: Light / Dark / System",
+      "themeHelper": "Light, dark, or follow your system.",
       "themes": {
         "light": "Light",
         "dark": "Dark",
@@ -1050,50 +1039,40 @@
     "errorMessage": "Unable to connect to Freighter. Make sure the extension is installed and unlocked."
   },
   "WalletPage": {
-    "eyebrow": "My Wallet",
     "title": "Wallet",
     "connectPrompt": "Connect your Stellar wallet to view your balances and transaction history.",
     "qr": {
-      "show": "Show QR Code",
-      "hide": "Hide QR Code"
+      "show": "Show QR code",
+      "hide": "Hide QR code"
     },
     "address": {
-      "title": "Stellar Address",
-      "unknownNetwork": "Unknown Network",
-      "viewOnExplorer": "View on Explorer"
+      "title": "Address",
+      "unknownNetwork": "Unknown network",
+      "viewOnExplorer": "View on explorer"
     },
     "balances": {
-      "title": "Token Balances",
+      "title": "Balances",
       "refresh": "Refresh",
       "refreshLabel": "Refresh token balances",
-      "source": "Live from Stellar Horizon",
-      "error": "Failed to load balances from Horizon.",
+      "error": "Could not load balances from Horizon.",
       "empty": "No balances found for this account.",
-      "unknownAsset": "Unknown"
+      "unknownAsset": "Unknown",
+      "issuer": "Issuer"
     },
     "history": {
-      "title": "Transaction History",
-      "description": "Recent payments from Stellar Horizon",
+      "title": "Payments",
+      "description": "Recent payments on Stellar",
       "exportCsv": "Export CSV",
-      "error": "Failed to load transaction history from Horizon.",
-      "empty": "No transactions found.",
+      "error": "Could not load payments from Horizon.",
+      "empty": "No payments yet.",
       "viewOnExplorer": "View on Stellar Explorer",
-      "summary": "Showing {count} transactions on page {page}",
+      "summary": "{count} payments on page {page}",
       "types": {
         "received": "Received",
         "sent": "Sent",
-        "accountCreated": "Account Created",
-        "pathPayment": "Path Payment"
+        "accountCreated": "Account created",
+        "pathPayment": "Path payment"
       }
-    },
-    "quickActions": {
-      "title": "Quick Actions",
-      "deposit": "Deposit to Pool",
-      "depositDesc": "Earn yield by supplying liquidity",
-      "withdraw": "Withdraw from Pool",
-      "withdrawDesc": "Withdraw your deposits + yield",
-      "loans": "View Loans",
-      "loansDesc": "Manage active loans and repayments"
     }
   },
   "RemittanceHistory": {
