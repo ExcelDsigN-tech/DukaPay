@@ -61,40 +61,28 @@ export function TransactionStatusTracker({
   const progress = getProgress(state);
 
   return (
-    <section
-      aria-live="polite"
-      className={[
-        "rounded-xl border p-4",
-        isPending && "border-blue-200 bg-blue-50 dark:border-blue-900/40 dark:bg-blue-950/20",
-        isSuccess &&
-          "border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/20",
-        isError && "border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-950/20",
-        isCancelled && "border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/20",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
+    <section aria-live="polite" className="rounded-xl border border-line bg-surface p-4">
       <div className="flex items-start gap-3">
         {isPending && (
           <div role="status">
-            <Loader2 className="mt-0.5 h-5 w-5 animate-spin text-blue-600" />
+            <Loader2 className="mt-0.5 h-5 w-5 animate-spin text-link" />
             <span className="sr-only">Loading...</span>
           </div>
         )}
-        {isSuccess && <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600" />}
-        {isError && <XCircle className="mt-0.5 h-5 w-5 text-red-600" />}
-        {isCancelled && <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600" />}
+        {isSuccess && <CheckCircle2 className="mt-0.5 h-5 w-5 text-ok" />}
+        {isError && <XCircle className="mt-0.5 h-5 w-5 text-danger" />}
+        {isCancelled && <AlertTriangle className="mt-0.5 h-5 w-5 text-warning" />}
 
         <div className="min-w-0 flex-1 space-y-2">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{title}</h3>
-            <p className="text-sm text-zinc-700 dark:text-zinc-300">{message}</p>
+            <h3 className="text-sm font-semibold text-fg">{title}</h3>
+            <p className="text-sm text-fg-muted">{message}</p>
           </div>
 
           {isPending && (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
               <div
-                className="h-full bg-blue-600 transition-[width] duration-300"
+                className="h-full bg-primary transition-[width] duration-300"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -105,13 +93,13 @@ export function TransactionStatusTracker({
               href={`https://stellar.expert/explorer/testnet/tx/${txHash}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block text-xs text-indigo-600 underline underline-offset-2"
+              className="inline-block text-xs text-link underline underline-offset-2"
             >
               View on-chain transaction
             </a>
           )}
 
-          {guidance && <p className="text-xs text-zinc-600 dark:text-zinc-400">{guidance}</p>}
+          {guidance && <p className="text-xs text-fg-muted">{guidance}</p>}
 
           <div className="flex flex-wrap gap-2 pt-1">
             {isPending && onCancel && (

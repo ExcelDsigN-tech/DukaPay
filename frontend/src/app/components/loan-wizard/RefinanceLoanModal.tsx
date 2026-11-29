@@ -163,7 +163,7 @@ export function RefinanceLoanModal({
         </div>
 
         <div className="space-y-2">
-          <p className="text-sm font-medium text-gray-700 dark:text-zinc-300">{termLabel}</p>
+          <p className="text-sm font-medium text-fg-muted">{termLabel}</p>
           <div className="grid grid-cols-3 gap-2">
             {TERM_OPTIONS.map((option) => (
               <button
@@ -173,8 +173,8 @@ export function RefinanceLoanModal({
                 disabled={disabled}
                 className={`h-10 rounded-lg border text-sm font-medium transition ${
                   termDays === option
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+                    ? "border-fg font-medium text-fg"
+                    : "border-line bg-surface text-fg-muted hover:bg-subtle"
                 }`}
               >
                 {option}d
@@ -184,9 +184,9 @@ export function RefinanceLoanModal({
         </div>
 
         {isSubmitting ? (
-          <div className="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-            <div className="h-4 w-40 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-            <div className="h-20 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
+          <div className="space-y-3 rounded-xl border border-line p-4">
+            <div className="h-4 w-40 animate-pulse rounded bg-subtle" />
+            <div className="h-20 animate-pulse rounded bg-subtle" />
           </div>
         ) : previewQuery.data ? (
           <RepaymentScheduleTable
@@ -198,9 +198,7 @@ export function RefinanceLoanModal({
         ) : null}
 
         {previewQuery.isError && (
-          <p className="text-sm text-amber-600 dark:text-amber-400">
-            Unable to load refinance preview right now.
-          </p>
+          <p className="text-sm text-warning">Unable to load refinance preview right now.</p>
         )}
 
         <div className="flex justify-end gap-3">

@@ -62,7 +62,6 @@ export function formatLoanRequest(params: LoanRequestParams): TransactionPreview
   return {
     operations,
     balanceChanges,
-    estimatedGasFee: "0.00001",
     network: "Stellar Testnet",
   };
 }
@@ -95,7 +94,6 @@ export function formatLoanRepayment(params: LoanRepaymentParams): TransactionPre
   return {
     operations,
     balanceChanges,
-    estimatedGasFee: "0.00001",
     network: "Stellar Testnet",
   };
 }
@@ -133,7 +131,6 @@ export function formatDeposit(params: DepositParams): TransactionPreviewData {
   return {
     operations,
     balanceChanges,
-    estimatedGasFee: "0.00001",
     network: "Stellar Testnet",
   };
 }
@@ -171,7 +168,6 @@ export function formatWithdraw(params: WithdrawParams): TransactionPreviewData {
   return {
     operations,
     balanceChanges,
-    estimatedGasFee: "0.00001",
     network: "Stellar Testnet",
   };
 }
@@ -209,7 +205,6 @@ export function formatRemittanceSend(params: {
   return {
     operations,
     balanceChanges,
-    estimatedGasFee: "0.00001",
     network: "Stellar Testnet",
   };
 }
@@ -233,7 +228,6 @@ export function formatGenericTransaction(params: {
   return {
     operations,
     balanceChanges: [],
-    estimatedGasFee: "0.00001",
     network: "Stellar Testnet",
   };
 }
