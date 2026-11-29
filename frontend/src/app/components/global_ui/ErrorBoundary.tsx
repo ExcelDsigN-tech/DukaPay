@@ -45,7 +45,7 @@ export function ErrorFallback({
       <div
         className={
           isPage
-            ? "mx-auto max-w-xl rounded-[2rem] border border-zinc-200 bg-white p-8 text-center shadow-lg shadow-zinc-200/60 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-none"
+            ? "mx-auto max-w-xl rounded-2xl border border-line bg-surface p-8 text-center"
             : "flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"
         }
       >
@@ -61,14 +61,12 @@ export function ErrorFallback({
             {isPage ? <Siren className="h-8 w-8" /> : <TriangleAlert className="h-6 w-6" />}
           </div>
           <div className={isPage ? "space-y-3" : "space-y-2"}>
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              Something went wrong
-            </h1>
-            <p className="max-w-lg text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+            <h1 className="font-display text-2xl font-medium text-fg">Something went wrong</h1>
+            <p className="max-w-lg text-sm leading-6 text-fg-muted">
               {`The ${scope} hit an unexpected runtime error. You can reset this area and keep using the rest of DukaPay.`}
             </p>
             {error?.message ? (
-              <p className="rounded-2xl border border-zinc-200 bg-zinc-100 px-4 py-3 font-mono text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+              <p className="rounded-2xl border border-line bg-subtle px-4 py-3 font-mono text-xs text-fg-muted">
                 {error.message}
               </p>
             ) : null}
@@ -84,7 +82,7 @@ export function ErrorFallback({
         >
           <button
             onClick={onRetry}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover"
           >
             <RefreshCcw className="h-4 w-4" />
             Try Again
@@ -93,7 +91,7 @@ export function ErrorFallback({
             href={REPORT_ISSUE_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center justify-center rounded-full border border-zinc-300 px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:border-zinc-400 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:border-zinc-500 dark:hover:bg-zinc-900"
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-line px-4 text-sm font-medium text-fg transition-colors hover:bg-subtle"
           >
             Report this issue
           </Link>

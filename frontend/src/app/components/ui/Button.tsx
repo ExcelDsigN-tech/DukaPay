@@ -30,14 +30,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const Component = "button";
 
     const variants = {
-      primary: "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm",
-      secondary:
-        "bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700",
-      outline:
-        "border border-gray-300 bg-transparent hover:bg-gray-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800",
-      ghost:
-        "bg-transparent hover:bg-gray-100 dark:hover:bg-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100",
-      danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
+      primary: "bg-primary text-on-primary hover:bg-primary-hover",
+      secondary: "bg-subtle text-fg hover:bg-line",
+      outline: "border border-line bg-transparent text-fg hover:bg-subtle",
+      ghost: "bg-transparent text-fg-muted hover:bg-subtle hover:text-fg",
+      danger: "bg-danger text-surface hover:opacity-90",
     };
 
     const sizes = {

@@ -3,7 +3,7 @@
 import { type HTMLAttributes } from "react";
 import { clsx } from "clsx";
 
-const baseClasses = "animate-pulse rounded bg-zinc-200 dark:bg-zinc-800";
+const baseClasses = "animate-pulse rounded bg-subtle";
 
 export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div aria-hidden="true" className={clsx(baseClasses, className)} {...props} />;
@@ -27,10 +27,7 @@ export function SkeletonCard({ className }: { className?: string }) {
     <div
       role="status"
       aria-label="Loading card content"
-      className={clsx(
-        "rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950",
-        className,
-      )}
+      className={clsx("rounded-xl border border-line bg-surface p-6", className)}
     >
       <div className="flex items-center justify-between">
         <Skeleton className="h-9 w-9 rounded-lg" />
@@ -49,10 +46,7 @@ export function SkeletonChart({ className }: { className?: string }) {
     <div
       role="status"
       aria-label="Loading chart"
-      className={clsx(
-        "rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950",
-        className,
-      )}
+      className={clsx("rounded-xl border border-line bg-surface p-6", className)}
     >
       <Skeleton className="mb-4 h-5 w-40" />
       <Skeleton className="h-64 w-full rounded-lg" />

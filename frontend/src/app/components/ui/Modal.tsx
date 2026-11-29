@@ -70,14 +70,14 @@ const Modal: React.FC<ModalProps> = ({
             aria-label={!title ? ariaLabel : undefined}
             tabIndex={-1}
             className={cn(
-              "relative flex max-h-full w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-950 dark:border dark:border-zinc-800 focus:outline-none",
+              "relative flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl focus:outline-none",
               sizeClasses[size],
               className,
             )}
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-gray-100 p-6 dark:border-zinc-800">
+            <div className="flex shrink-0 items-center justify-between border-b border-line p-6">
               {title && (
-                <h3 id={titleId} className="text-xl font-semibold text-gray-900 dark:text-zinc-100">
+                <h3 id={titleId} className="text-base font-medium text-fg">
                   {title}
                 </h3>
               )}
@@ -85,7 +85,7 @@ const Modal: React.FC<ModalProps> = ({
                 ref={closeButtonRef}
                 onClick={onClose}
                 aria-label="Close modal"
-                className="rounded-full p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-900 dark:text-zinc-500"
+                className="rounded-lg p-2 text-fg-muted transition-colors hover:bg-subtle hover:text-fg"
               >
                 <X size={20} />
               </button>

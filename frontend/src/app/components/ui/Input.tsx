@@ -22,19 +22,13 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label
-            htmlFor={inputId}
-            className="text-sm font-medium leading-none text-gray-700 dark:text-zinc-300"
-          >
+          <label htmlFor={inputId} className="text-sm font-medium leading-none text-fg">
             {label}
-            {props.required && <span className="ml-1 text-red-500">*</span>}
           </label>
         )}
         <div className="relative flex items-center">
           {leftIcon && (
-            <div className="absolute left-3 flex h-full items-center text-gray-400 dark:text-zinc-500">
-              {leftIcon}
-            </div>
+            <div className="absolute left-3 flex h-full items-center text-fg-muted">{leftIcon}</div>
           )}
           <input
             id={inputId}
@@ -42,27 +36,27 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : helperText ? helperId : undefined}
             className={cn(
-              "flex h-10 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-500 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:ring-offset-zinc-950 dark:placeholder:text-zinc-500 dark:text-zinc-100",
+              "flex h-10 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-fg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:placeholder:text-fg-muted",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
-              error && "border-red-500 focus-visible:ring-red-500",
+              error && "border-danger focus-visible:ring-focus-ring",
               className,
             )}
             ref={ref}
             {...props}
           />
           {rightIcon && (
-            <div className="absolute right-3 flex h-full items-center text-gray-400 dark:text-zinc-500">
+            <div className="absolute right-3 flex h-full items-center text-fg-muted">
               {rightIcon}
             </div>
           )}
         </div>
         {error ? (
-          <p id={errorId} role="alert" className="text-xs font-medium text-red-500">
+          <p id={errorId} role="alert" className="text-xs font-medium text-danger">
             {error}
           </p>
         ) : helperText ? (
-          <p id={helperId} className="text-xs text-gray-500 dark:text-zinc-500">
+          <p id={helperId} className="text-xs text-fg-muted">
             {helperText}
           </p>
         ) : null}

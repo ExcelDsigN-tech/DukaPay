@@ -3,19 +3,19 @@ import { CheckCircle2, AlertTriangle, Clock3, HelpCircle, type LucideIcon } from
 type StatusTone = "success" | "danger" | "warning" | "info" | "neutral";
 
 const TONE_STYLES: Record<StatusTone, string> = {
-  success: "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400",
-  danger: "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400",
-  warning: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400",
-  info: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
-  neutral: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  success: "text-ok",
+  danger: "text-danger",
+  warning: "text-warning",
+  info: "text-link",
+  neutral: "text-fg-muted",
 };
 
 const DOT_STYLES: Record<StatusTone, string> = {
-  success: "bg-green-500",
-  danger: "bg-red-500",
-  warning: "bg-amber-500",
-  info: "bg-blue-500",
-  neutral: "bg-zinc-500",
+  success: "bg-ok",
+  danger: "bg-danger",
+  warning: "bg-warning",
+  info: "bg-link",
+  neutral: "bg-fg-muted",
 };
 
 const DEFAULT_ICONS: Record<StatusTone, LucideIcon> = {
@@ -50,12 +50,12 @@ export function StatusIndicator({
       role="status"
       aria-label={title ?? label}
       title={title ?? label}
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${TONE_STYLES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 text-xs font-medium ${TONE_STYLES[tone]} ${className}`}
     >
       {iconOnly ? (
         <Icon aria-hidden="true" className="h-3.5 w-3.5" />
       ) : (
-        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${DOT_STYLES[tone]}`} />
+        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT_STYLES[tone]}`} />
       )}
       <span>{label}</span>
     </span>
