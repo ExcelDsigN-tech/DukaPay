@@ -7,16 +7,16 @@ import { useToastStore, type ToastItem, type ToastType } from "../../stores/useT
 
 const MAX_VISIBLE_TOASTS = 3;
 
-function getToastStyles(type: ToastType): string {
+function getIconTone(type: ToastType): string {
   switch (type) {
     case "success":
-      return "border-green-200 bg-green-50 text-green-900 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-200";
+      return "text-ok";
     case "error":
-      return "border-red-200 bg-red-50 text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200";
+      return "text-danger";
     case "warning":
-      return "border-yellow-200 bg-yellow-50 text-yellow-900 dark:border-yellow-900/50 dark:bg-yellow-950/30 dark:text-yellow-200";
+      return "text-warning";
     default:
-      return "border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200";
+      return "text-fg-muted";
   }
 }
 
@@ -57,24 +57,24 @@ function ToastCard({ toast }: { toast: ToastItem }) {
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 20, scale: 0.96 }}
       transition={{ duration: 0.2, ease: "easeOut" }}
-      className={`w-full rounded-xl border p-4 shadow-lg shadow-zinc-900/5 ${getToastStyles(
-        toast.type,
-      )}`}
+      className="w-full rounded-xl border border-line bg-surface p-4 text-fg shadow-lg"
       role="alert"
     >
       <div className="flex items-start gap-3">
-        <div className="mt-0.5 shrink-0">{getToastIcon(toast.type)}</div>
+        <div className={`mt-0.5 shrink-0 ${getIconTone(toast.type)}`}>
+          {getToastIcon(toast.type)}
+        </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">{toast.title}</p>
-          {toast.description && <p className="mt-1 text-sm opacity-90">{toast.description}</p>}
+          <p className="text-sm font-medium">{toast.title}</p>
+          {toast.description && <p className="mt-1 text-sm text-fg-muted">{toast.description}</p>}
 
           {toast.txHash && toast.explorerUrl && (
             <a
               href={toast.explorerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-2"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link underline underline-offset-2"
             >
               View transaction {toast.txHash.slice(0, 8)}...{toast.txHash.slice(-6)}
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -85,7 +85,7 @@ function ToastCard({ toast }: { toast: ToastItem }) {
             <button
               type="button"
               onClick={toast.action.onClick}
-              className="mt-3 inline-flex rounded-lg border border-current px-2.5 py-1 text-xs font-semibold"
+              className="mt-3 inline-flex h-7 items-center rounded-lg border border-line px-2.5 text-xs font-medium text-fg transition-colors hover:bg-subtle"
             >
               {toast.action.label}
             </button>

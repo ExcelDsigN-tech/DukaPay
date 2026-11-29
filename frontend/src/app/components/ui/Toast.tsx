@@ -25,18 +25,16 @@ export function Toaster() {
       duration={4000}
       toastOptions={{
         classNames: {
-          toast:
-            "rounded-xl border border-gray-200 bg-white shadow-lg dark:border-zinc-800 dark:bg-zinc-950",
-          title: "text-sm font-medium text-gray-900 dark:text-zinc-100",
-          description: "text-sm text-gray-600 dark:text-zinc-400",
-          actionButton: "bg-blue-600 text-white hover:bg-blue-700",
-          cancelButton:
-            "bg-gray-100 text-gray-900 hover:bg-gray-200 dark:bg-zinc-800 dark:text-zinc-100",
-          closeButton: "bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700",
-          success: "border-green-200 dark:border-green-900",
-          error: "border-red-200 dark:border-red-900",
-          warning: "border-yellow-200 dark:border-yellow-900",
-          info: "border-blue-200 dark:border-blue-900",
+          toast: "rounded-xl border border-line bg-surface shadow-lg",
+          title: "text-sm font-medium text-fg",
+          description: "text-sm text-fg-muted",
+          actionButton: "bg-primary text-on-primary hover:bg-primary-hover",
+          cancelButton: "bg-subtle text-fg",
+          closeButton: "bg-surface border-line text-fg-muted",
+          success: "[&_[data-icon]]:text-ok",
+          error: "[&_[data-icon]]:text-danger",
+          warning: "[&_[data-icon]]:text-warning",
+          info: "[&_[data-icon]]:text-fg-muted",
         },
       }}
     />

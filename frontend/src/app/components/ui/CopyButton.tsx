@@ -22,11 +22,11 @@ export function CopyButton({ value }: CopyButtonProps) {
   return (
     <button
       onClick={handleCopy}
-      className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 transition-colors"
+      className="p-1.5 rounded-md text-fg-muted hover:text-fg hover:bg-subtle transition-colors"
       title="Copy to clipboard"
       aria-label={copied ? "Copied to clipboard" : "Copy to clipboard"}
     >
-      {copied ? <CheckCheck className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+      {copied ? <CheckCheck className="h-4 w-4 text-ok" /> : <Copy className="h-4 w-4" />}
     </button>
   );
 }
