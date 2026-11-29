@@ -3,7 +3,6 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { User, Wallet, Bell, Shield, Monitor, Crown, LogOut, CheckCheck, Copy } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "../../components/ui/Card";
 import { Button } from "../../components/ui/Button";
 import { ConnectWalletButton } from "../../components/ui/ConnectWalletButton";
 import { Input } from "../../components/ui/Input";
@@ -36,6 +35,10 @@ interface NotificationPrefs {
   inApp: boolean;
   phone: string;
 }
+
+const panel = "rounded-2xl border border-line bg-surface";
+const quietButton =
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-fg transition-colors hover:bg-subtle";
 
 // ─── Section navigation ───────────────────────────────────────────────────────
 
@@ -74,11 +77,11 @@ function CopyButton({ value }: { value: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="p-1.5 rounded-md text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:text-zinc-200 dark:hover:bg-zinc-800 transition-colors"
+      className="rounded-md p-1.5 text-fg-muted transition-colors hover:bg-subtle hover:text-fg"
       title={t("title")}
       aria-label={copied ? t("copied") : t("title")}
     >
-      {copied ? <CheckCheck className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+      {copied ? <CheckCheck className="h-4 w-4 text-ok" /> : <Copy className="h-4 w-4" />}
     </button>
   );
 }
@@ -99,23 +102,22 @@ function Toggle({
   return (
     <div className="flex items-center justify-between py-3">
       <div>
-        <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{label}</p>
-        {description && (
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{description}</p>
-        )}
+        <p className="text-sm font-medium text-fg">{label}</p>
+        {description && <p className="mt-0.5 text-xs text-fg-muted">{description}</p>}
       </div>
       <button
+        type="button"
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-          checked ? "bg-indigo-600" : "bg-zinc-300 dark:bg-zinc-700"
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+          checked ? "bg-primary" : "bg-line-strong"
         }`}
         role="switch"
         aria-checked={checked}
         aria-label={label}
       >
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-            checked ? "translate-x-6" : "translate-x-1"
+          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+            checked ? "translate-x-[1.125rem]" : "translate-x-0.5"
           }`}
         />
       </button>
@@ -147,33 +149,18 @@ function ProfileSection() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("profile.title")}</CardTitle>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{t("profile.description")}</p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Avatar */}
-        <div className="flex items-center gap-4">
-          <div className="h-16 w-16 rounded-full bg-indigo-100 dark:bg-indigo-500/20 flex items-center justify-center">
-            <User className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              {t("profile.picture")}
-            </p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              {t("profile.pictureSoon")}
-            </p>
-          </div>
-        </div>
-
+    <section className={`${panel} p-6`}>
+      <div>
+        <h2 className="text-sm font-medium text-fg">{t("profile.title")}</h2>
+        <p className="mt-1 text-sm text-fg-muted">{t("profile.description")}</p>
+      </div>
+      <div className="mt-5 space-y-4">
         <Input
           label={t("profile.displayName")}
           placeholder={t("profile.displayNamePlaceholder")}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          required
+          aria-required="true"
         />
         <Input
           label={t("profile.email")}
@@ -183,10 +170,6 @@ function ProfileSection() {
           onChange={(e) => setEmail(e.target.value)}
           helperText={t("profile.emailHelper")}
         />
-
-        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-2">
-          <span className="text-red-600">*</span> {t("common.requiredField")}
-        </p>
 
         <Button
           variant="primary"
@@ -201,8 +184,8 @@ function ProfileSection() {
               ? t("common.saved")
               : t("profile.save")}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -217,40 +200,30 @@ function WalletSection() {
   const { logout } = useLogout();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{t("description")}</p>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <section className={`${panel} p-6`}>
+      <div>
+        <h2 className="text-sm font-medium text-fg">{t("title")}</h2>
+        <p className="mt-1 text-sm text-fg-muted">{t("description")}</p>
+      </div>
+      <div className="mt-5 space-y-6">
         {address ? (
           <>
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">
-                {t("connectedAddress")}
-              </p>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-mono text-zinc-900 dark:text-zinc-50 break-all">
-                  {address}
-                </span>
+            <div>
+              <p className="text-xs text-fg-muted">{t("connectedAddress")}</p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <span className="break-all font-mono text-sm text-fg">{address}</span>
                 <CopyButton value={address} />
               </div>
             </div>
 
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                  {t("network")}
-                </p>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {network?.name ?? t("unknownNetwork")}
-                </p>
+                <p className="text-xs text-fg-muted">{t("network")}</p>
+                <p className="mt-1 text-sm text-fg">{network?.name ?? t("unknownNetwork")}</p>
               </div>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-                  network?.isSupported
-                    ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400"
-                    : "bg-yellow-50 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400"
+                className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                  network?.isSupported ? "text-ok" : "text-warning"
                 }`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -258,34 +231,28 @@ function WalletSection() {
               </span>
             </div>
 
-            <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 flex flex-col gap-2 sm:flex-row">
-              <Button
-                variant="outline"
-                onClick={() => disconnectWallet()}
-                leftIcon={<LogOut className="h-4 w-4" />}
-                className="text-amber-600 border-amber-200 hover:bg-amber-50 dark:text-amber-400 dark:border-amber-900/50 dark:hover:bg-amber-950/20"
-              >
+            <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+              <button type="button" onClick={() => disconnectWallet()} className={quietButton}>
                 {t("disconnect")}
-              </Button>
-              <Button
-                variant="outline"
+              </button>
+              <button
+                type="button"
                 onClick={() => logout()}
-                leftIcon={<LogOut className="h-4 w-4" />}
-                className="text-red-600 border-red-200 hover:bg-red-50 dark:text-red-400 dark:border-red-900/50 dark:hover:bg-red-950/20"
+                className={`${quietButton} text-danger`}
               >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("signOut")}
-              </Button>
+              </button>
             </div>
           </>
         ) : (
-          <div className="text-center py-6">
-            <Wallet className="h-10 w-10 text-zinc-300 dark:text-zinc-600 mx-auto mb-3" />
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("notConnected")}</p>
+          <div>
+            <p className="text-sm text-fg-muted">{t("notConnected")}</p>
             <ConnectWalletButton className="mt-4 w-full sm:w-auto" />
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -379,19 +346,15 @@ function NotificationsSection() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("notifications.title")}</CardTitle>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-          {t("notifications.description")}
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <section className={`${panel} p-6`}>
+      <div>
+        <h2 className="text-sm font-medium text-fg">{t("notifications.title")}</h2>
+        <p className="mt-1 text-sm text-fg-muted">{t("notifications.description")}</p>
+      </div>
+      <div className="mt-5 space-y-4">
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500 pb-2">
-            {t("notifications.delivery")}
-          </p>
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <h3 className="text-xs text-fg-muted">{t("notifications.delivery")}</h3>
+          <div className="divide-y divide-line">
             <Toggle
               checked={prefs.inApp}
               onChange={() => toggle("inApp")}
@@ -426,16 +389,12 @@ function NotificationsSection() {
               prefs.sms ? t("notifications.phoneRequired") : t("notifications.phoneOptional")
             }
           />
-          {phoneError && (
-            <p className="mt-1 text-sm text-red-600 dark:text-red-400">{phoneError}</p>
-          )}
+          {phoneError && <p className="mt-1 text-sm text-danger">{phoneError}</p>}
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500 pb-2 pt-4">
-            {t("notifications.events")}
-          </p>
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <h3 className="pt-4 text-xs text-fg-muted">{t("notifications.events")}</h3>
+          <div className="divide-y divide-line">
             <Toggle
               checked={prefs.loanApproved}
               onChange={() => toggle("loanApproved")}
@@ -469,10 +428,8 @@ function NotificationsSection() {
           </div>
         </div>
 
-        {error && (
-          <p className="text-sm text-red-600 dark:text-red-400">{t("notifications.loadError")}</p>
-        )}
-        {saveError && <p className="text-sm text-red-600 dark:text-red-400">{saveError}</p>}
+        {error && <p className="text-sm text-danger">{t("notifications.loadError")}</p>}
+        {saveError && <p className="text-sm text-danger">{saveError}</p>}
         <Button
           variant="primary"
           onClick={handleSave}
@@ -485,8 +442,8 @@ function NotificationsSection() {
               ? t("common.saved")
               : t("notifications.save")}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -497,40 +454,31 @@ function SecuritySection() {
   const user = useUserStore(selectUser);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{t("description")}</p>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Session */}
+    <section className={`${panel} p-6`}>
+      <div>
+        <h2 className="text-sm font-medium text-fg">{t("title")}</h2>
+        <p className="mt-1 text-sm text-fg-muted">{t("description")}</p>
+      </div>
+      <div className="mt-5 space-y-6">
         <div>
-          <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-2">
-            {t("activeSession")}
-          </p>
-          <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900 space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-zinc-500 dark:text-zinc-400">{t("started")}</span>
-              <span className="text-zinc-900 dark:text-zinc-100 font-medium">
+          <h3 className="text-xs text-fg-muted">{t("activeSession")}</h3>
+          <dl className="mt-2 divide-y divide-line text-sm">
+            <div className="flex justify-between py-2.5">
+              <dt className="text-fg-muted">{t("started")}</dt>
+              <dd className="text-fg">
                 {user?.sessionStartedAt ? new Date(user.sessionStartedAt).toLocaleString() : "—"}
-              </span>
+              </dd>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-zinc-500 dark:text-zinc-400">{t("kycStatus")}</span>
-              <span
-                className={`font-medium ${
-                  user?.kycVerified
-                    ? "text-green-600 dark:text-green-400"
-                    : "text-yellow-600 dark:text-yellow-400"
-                }`}
-              >
+            <div className="flex justify-between py-2.5">
+              <dt className="text-fg-muted">{t("kycStatus")}</dt>
+              <dd className={user?.kycVerified ? "text-ok" : "text-warning"}>
                 {user?.kycVerified ? t("verified") : t("notVerified")}
-              </span>
+              </dd>
             </div>
-          </div>
+          </dl>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -550,32 +498,28 @@ function DisplaySection() {
   }, [hydrated, initializeTheme]);
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("display.title")}</CardTitle>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{t("display.description")}</p>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <section className={`${panel} p-6`}>
+      <div>
+        <h2 className="text-sm font-medium text-fg">{t("display.title")}</h2>
+        <p className="mt-1 text-sm text-fg-muted">{t("display.description")}</p>
+      </div>
+      <div className="mt-5 space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              {t("display.theme")}
-            </p>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-              {t("display.themeHelper")}
-            </p>
+            <p className="text-sm font-medium text-fg">{t("display.theme")}</p>
+            <p className="mt-0.5 text-xs text-fg-muted">{t("display.themeHelper")}</p>
           </div>
-          <div className="inline-flex items-center gap-2">
+          <div className="inline-flex items-center gap-1 rounded-lg border border-line p-0.5">
             {(["light", "dark", "system"] as const).map((opt) => {
               const active = theme === opt;
               return (
                 <button
                   key={opt}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() => setTheme(opt)}
-                  className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-indigo-600 text-white"
-                      : "bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200"
+                  className={`h-7 rounded-md px-3 text-sm transition-colors ${
+                    active ? "bg-subtle font-medium text-fg" : "text-fg-muted hover:text-fg"
                   }`}
                 >
                   {t(`display.themes.${opt}`)}
@@ -584,8 +528,8 @@ function DisplaySection() {
             })}
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -593,9 +537,7 @@ function DisplaySection() {
 
 export default function SettingsPage() {
   const t = useTranslations("Settings");
-  const { logout } = useLogout();
   const [activeSection, setActiveSection] = useState<SectionId>("profile");
-  const handleLogout = () => logout();
 
   const activateSection = (id: SectionId) => {
     setActiveSection(id);
@@ -641,26 +583,13 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-8 min-h-screen p-8 lg:p-12 max-w-5xl mx-auto">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-indigo-600">{t("eyebrow")}</p>
-          <h1 className="mt-1 text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {t("title")}
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t("description")}</p>
-        </div>
-        <Button
-          variant="danger"
-          onClick={handleLogout}
-          leftIcon={<LogOut className="h-4 w-4" />}
-          className="sm:mt-1"
-        >
-          {t("logout")}
-        </Button>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header>
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+        <p className="mt-1 text-sm text-fg-muted">{t("description")}</p>
       </header>
 
-      <div className="flex flex-col lg:flex-row gap-8">
+      <div className="flex flex-col gap-6 lg:flex-row">
         {/* Side nav */}
         <nav aria-label={t("sectionsLabel")} className="lg:w-52 flex-shrink-0">
           <ul
@@ -682,10 +611,10 @@ export default function SettingsPage() {
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => activateSection(id)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
-                    className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium w-full transition-colors whitespace-nowrap ${
+                    className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors ${
                       isActive
-                        ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400"
-                        : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-50"
+                        ? "bg-subtle font-medium text-fg"
+                        : "text-fg-muted hover:bg-subtle hover:text-fg"
                     }`}
                   >
                     <Icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />

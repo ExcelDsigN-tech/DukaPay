@@ -102,7 +102,7 @@ describe("SettingsPage profile saving", () => {
     const user = userEvent.setup();
     renderWithIntl(<SettingsPage />);
 
-    await user.click(screen.getByRole("button", { name: "Save Profile" }));
+    await user.click(screen.getByRole("button", { name: "Save profile" }));
 
     expect(mockUpdateUserProfile).toHaveBeenCalledWith(
       { displayName: "user1", email: "test@example.com" },

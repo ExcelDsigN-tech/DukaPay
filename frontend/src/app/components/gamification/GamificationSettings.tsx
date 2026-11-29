@@ -3,7 +3,6 @@
 import { Volume2, VolumeX, Sparkles } from "lucide-react";
 import { useGamificationStore } from "@/app/stores/useGamificationStore";
 import { useSoundEffect } from "@/app/utils/soundManager";
-import { Card, CardHeader, CardTitle, CardContent } from "../ui/Card";
 import { useEffect } from "react";
 
 interface GamificationSettingsProps {
@@ -50,130 +49,126 @@ export function GamificationSettings({ className }: GamificationSettingsProps) {
     }
   };
 
+  const switchClass = (on: boolean) =>
+    `relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+      on ? "bg-primary" : "bg-line-strong"
+    }`;
+  const knobClass = (on: boolean) =>
+    `inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+      on ? "translate-x-[1.125rem]" : "translate-x-0.5"
+    }`;
+  const testButton =
+    "h-8 rounded-lg border border-line px-3 text-xs font-medium text-fg transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50";
+
   return (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle>Gamification Settings</CardTitle>
-        <p className="text-sm text-gray-600 dark:text-zinc-400 mt-1">
-          Customize your Kingdom experience
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Sound toggle */}
-        <div className="flex items-center justify-between">
+    <section className={`rounded-2xl border border-line bg-surface p-6 ${className ?? ""}`}>
+      <h2 className="text-sm font-medium text-fg">Kingdom effects</h2>
+      <p className="mt-1 text-sm text-fg-muted">Sounds and animations on the Kingdom page.</p>
+
+      <div className="mt-5 divide-y divide-line">
+        <div className="flex items-center justify-between gap-4 py-3">
           <div className="flex items-center gap-3">
             {soundEnabled ? (
-              <Volume2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <Volume2 className="h-4 w-4 text-fg-muted" aria-hidden="true" />
             ) : (
-              <VolumeX className="h-5 w-5 text-gray-400" />
+              <VolumeX className="h-4 w-4 text-fg-muted" aria-hidden="true" />
             )}
             <div>
-              <p className="text-sm font-medium text-gray-900 dark:text-zinc-100">Sound Effects</p>
-              <p className="text-xs text-gray-600 dark:text-zinc-400">
+              <p className="text-sm font-medium text-fg">Sound effects</p>
+              <p className="mt-0.5 text-xs text-fg-muted">
                 Play sounds for achievements and actions
               </p>
             </div>
           </div>
           <button
+            type="button"
+            role="switch"
+            aria-checked={soundEnabled}
+            aria-label="Sound effects"
             onClick={handleToggleSound}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              soundEnabled ? "bg-primary" : "bg-line-strong"
-            }`}
+            className={switchClass(soundEnabled)}
           >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                soundEnabled ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
+            <span className={knobClass(soundEnabled)} />
           </button>
         </div>
 
-        {/* Volume slider */}
         {soundEnabled && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-900 dark:text-zinc-100">
-              Volume: {Math.round(soundVolume * 100)}%
+          <div className="space-y-2 py-3">
+            <label htmlFor="gamification-volume" className="text-sm font-medium text-fg">
+              Volume{" "}
+              <span className="tabular-nums text-fg-muted">{Math.round(soundVolume * 100)}%</span>
             </label>
             <input
+              id="gamification-volume"
               type="range"
               min="0"
               max="1"
               step="0.1"
               value={soundVolume}
               onChange={handleVolumeChange}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-zinc-700 accent-blue-600"
+              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-subtle accent-[var(--color-primary)]"
             />
           </div>
         )}
 
-        {/* Animations toggle */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4 py-3">
           <div className="flex items-center gap-3">
-            <Sparkles className={`h-5 w-5 ${animationsEnabled ? "text-fg" : "text-fg-muted"}`} />
+            <Sparkles className="h-4 w-4 text-fg-muted" aria-hidden="true" />
             <div>
-              <p className="text-sm font-medium text-gray-900 dark:text-zinc-100">Animations</p>
-              <p className="text-xs text-gray-600 dark:text-zinc-400">
-                Enable micro-animations and effects
-              </p>
+              <p className="text-sm font-medium text-fg">Animations</p>
+              <p className="mt-0.5 text-xs text-fg-muted">Motion for achievements and level-ups</p>
             </div>
           </div>
           <button
+            type="button"
+            role="switch"
+            aria-checked={animationsEnabled}
+            aria-label="Animations"
             onClick={handleToggleAnimations}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              animationsEnabled ? "bg-primary" : "bg-line-strong"
-            }`}
+            className={switchClass(animationsEnabled)}
           >
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                animationsEnabled ? "translate-x-6" : "translate-x-1"
-              }`}
-            />
+            <span className={knobClass(animationsEnabled)} />
           </button>
         </div>
 
-        {/* Test buttons */}
-        <div className="rounded-lg bg-gray-50 p-4 dark:bg-zinc-900">
-          <p className="mb-3 text-sm font-medium text-gray-900 dark:text-zinc-100">Test Effects</p>
-          <div className="flex flex-wrap gap-2">
+        <div className="py-3">
+          <p className="text-xs text-fg-muted">Try a sound</p>
+          <div className="mt-2 flex flex-wrap gap-2">
             <button
+              type="button"
               onClick={() => sound.play("success")}
               disabled={!soundEnabled}
-              className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-subtle disabled:opacity-50 disabled:cursor-not-allowed"
+              className={testButton}
             >
               Success
             </button>
             <button
+              type="button"
               onClick={() => sound.play("achievement")}
               disabled={!soundEnabled}
-              className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-subtle disabled:opacity-50 disabled:cursor-not-allowed"
+              className={testButton}
             >
               Achievement
             </button>
             <button
+              type="button"
               onClick={() => sound.play("levelUp")}
               disabled={!soundEnabled}
-              className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-subtle disabled:opacity-50 disabled:cursor-not-allowed"
+              className={testButton}
             >
-              Level Up
+              Level up
             </button>
             <button
+              type="button"
               onClick={() => sound.play("xpGain")}
               disabled={!soundEnabled}
-              className="rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-fg transition-colors hover:bg-subtle disabled:opacity-50 disabled:cursor-not-allowed"
+              className={testButton}
             >
-              XP Gain
+              XP gain
             </button>
           </div>
         </div>
-
-        {/* Info */}
-        <div className="rounded-lg bg-blue-50 p-3 dark:bg-blue-950/30">
-          <p className="text-xs text-blue-900 dark:text-blue-300">
-            <strong>Tip:</strong> Animations and sounds enhance your experience but can be disabled
-            for better performance or accessibility.
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

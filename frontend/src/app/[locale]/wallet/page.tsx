@@ -3,17 +3,7 @@
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  Wallet,
-  ArrowDownLeft,
-  ArrowUpRight,
-  RefreshCw,
-  QrCode,
-  ExternalLink,
-  Globe,
-} from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "../../components/ui/Card";
-import { Button } from "../../components/ui/Button";
+import { RefreshCw, QrCode, ExternalLink } from "lucide-react";
 import { CopyButton } from "../../components/ui/CopyButton";
 import { PaginationControls } from "../../components/ui/PaginationControls";
 import { Spinner } from "../../components/global_ui/Spinner";
@@ -26,7 +16,6 @@ import {
   selectWalletNetwork,
   selectIsWalletConnected,
 } from "../../stores/useWalletStore";
-import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -132,55 +121,82 @@ function useHorizonPayments(address: string, horizonUrl: string, cursor: string 
   });
 }
 
-// ─── QR Code display ──────────────────────────────────────────────────────────
+// ─── Page sections ─────────────────────────────────────────────────────────────
 
-function QRDisplay({ address }: { address: string }) {
-  const t = useTranslations("WalletPage.qr");
-  const [show, setShow] = useState(false);
-  return (
-    <div>
-      <Button
-        variant="outline"
-        size="sm"
-        leftIcon={<QrCode className="h-4 w-4" />}
-        onClick={() => setShow((v) => !v)}
-      >
-        {show ? t("hide") : t("show")}
-      </Button>
-      {show && (
-        <div className="mt-4 flex flex-col items-center gap-3 p-6 rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
-          <div className="p-2 rounded-lg bg-white border border-zinc-200 dark:border-zinc-800 shadow-sm">
-            <QRCodeSVG value={address} size={200} marginSize={2} />
-          </div>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono text-center break-all max-w-xs">
-            {address}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Connect wallet prompt ─────────────────────────────────────────────────────
+const panel = "rounded-2xl border border-line bg-surface";
+const quietButton =
+  "inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-fg transition-colors hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50";
 
 function ConnectWalletPrompt() {
   const t = useTranslations("WalletPage");
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-6 p-8">
-      <div className="rounded-2xl bg-zinc-50 p-6 dark:bg-zinc-900">
-        <Wallet className="h-12 w-12 text-indigo-600 dark:text-indigo-400" />
-      </div>
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">{t("title")}</h1>
-        <p className="mt-2 max-w-md text-zinc-500 dark:text-zinc-400">{t("connectPrompt")}</p>
-      </div>
-    </div>
+    <section className={`${panel} mx-auto max-w-3xl p-8 text-center`}>
+      <h1 className="font-display text-xl font-medium text-fg">{t("title")}</h1>
+      <p className="mt-2 text-sm text-fg-muted">{t("connectPrompt")}</p>
+    </section>
   );
 }
 
-// ─── Balances card ─────────────────────────────────────────────────────────────
+function AddressPanel({
+  address,
+  networkName,
+  isSupported,
+  explorerBase,
+}: {
+  address: string;
+  networkName?: string;
+  isSupported: boolean;
+  explorerBase: string;
+}) {
+  const t = useTranslations("WalletPage");
+  const [showQr, setShowQr] = useState(false);
 
-function BalancesCard({ address, horizonUrl }: { address: string; horizonUrl: string }) {
+  return (
+    <section className={`${panel} p-6`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-medium text-fg">{t("address.title")}</h2>
+        <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full ${isSupported ? "bg-ok" : "bg-warning"}`}
+          />
+          {networkName ?? t("address.unknownNetwork")}
+        </span>
+      </div>
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <p className="break-all font-mono text-sm text-fg">{address}</p>
+        <CopyButton value={address} />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <a
+          href={`${explorerBase}/account/${address}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={quietButton}
+        >
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          {t("address.viewOnExplorer")}
+        </a>
+        <button
+          type="button"
+          onClick={() => setShowQr((v) => !v)}
+          aria-expanded={showQr}
+          className={quietButton}
+        >
+          <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+          {showQr ? t("qr.hide") : t("qr.show")}
+        </button>
+      </div>
+      {showQr && (
+        <div className="mt-4 inline-block rounded-lg bg-white p-2">
+          <QRCodeSVG value={address} size={176} marginSize={2} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BalancesPanel({ address, horizonUrl }: { address: string; horizonUrl: string }) {
   const t = useTranslations("WalletPage.balances");
   const locale = useLocale();
   const {
@@ -201,70 +217,53 @@ function BalancesCard({ address, horizonUrl }: { address: string; horizonUrl: st
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>{t("title")}</CardTitle>
-          <Button
-            variant="ghost"
-            size="sm"
-            leftIcon={<RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />}
-            onClick={() => refetch()}
-            disabled={isFetching}
-            aria-label={t("refreshLabel")}
-          >
-            {t("refresh")}
-          </Button>
+    <section className={`${panel} p-6`}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium text-fg">{t("title")}</h2>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isFetching}
+          aria-label={t("refreshLabel")}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-fg-muted transition-colors hover:bg-subtle hover:text-fg disabled:opacity-50"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          {t("refresh")}
+        </button>
+      </div>
+      {isLoading ? (
+        <div className="flex justify-center py-8">
+          <Spinner type="spin" size={20} />
         </div>
-        <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">{t("source")}</p>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
-          <div className="flex justify-center py-8">
-            <Spinner type="spin" size={24} />
-          </div>
-        ) : isError ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/20">
-            <p className="text-sm text-red-700 dark:text-red-400">{t("error")}</p>
-          </div>
-        ) : !balances || balances.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 text-center py-8">{t("empty")}</p>
-        ) : (
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {balances.map((b, i) => (
-              <div key={i} className="flex items-center justify-between py-3">
-                <div className="flex items-center gap-3">
-                  <div className="h-9 w-9 rounded-full bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center">
-                    <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                      {assetLabel(b).slice(0, 3)}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                      {assetLabel(b)}
-                    </p>
-                    {b.asset_issuer && (
-                      <p className="text-xs text-zinc-400 dark:text-zinc-500 font-mono">
-                        {b.asset_issuer.slice(0, 8)}…
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                  {formatBalance(b)}
-                </p>
+      ) : isError ? (
+        <p className="mt-3 text-sm text-danger">{t("error")}</p>
+      ) : !balances || balances.length === 0 ? (
+        <p className="mt-3 text-sm text-fg-muted">{t("empty")}</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-line">
+          {balances.map((b, i) => (
+            <li key={i} className="flex items-baseline justify-between gap-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-fg">{assetLabel(b)}</p>
+                {b.asset_issuer && (
+                  <p className="font-mono text-xs text-fg-muted">
+                    {t("issuer")} {b.asset_issuer.slice(0, 6)}…{b.asset_issuer.slice(-4)}
+                  </p>
+                )}
               </div>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              <p className="text-sm tabular-nums text-fg">{formatBalance(b)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
-// ─── Transaction history (Horizon payments) ────────────────────────────────────
-
-function TransactionHistoryCard({
+function HistoryPanel({
   address,
   horizonUrl,
   explorerBase,
@@ -309,7 +308,7 @@ function TransactionHistoryCard({
   function counterparty(p: HorizonPayment): string {
     const addr = isInflow(p) ? p.from : p.to;
     if (!addr) return "—";
-    return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+    return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
   }
 
   function paymentAmount(p: HorizonPayment): string {
@@ -337,125 +336,98 @@ function TransactionHistoryCard({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <CardTitle>{t("title")}</CardTitle>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">{t("description")}</p>
-          </div>
-          <button
-            type="button"
-            onClick={exportCsv}
-            disabled={payments.length === 0 || isLoading || isError}
-            className="inline-flex items-center justify-center rounded-full border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900"
-          >
-            {t("exportCsv")}
-          </button>
+    <section className={panel}>
+      <div className="flex items-start justify-between gap-3 px-6 pt-6">
+        <div>
+          <h2 className="text-sm font-medium text-fg">{t("title")}</h2>
+          <p className="mt-1 text-sm text-fg-muted">{t("description")}</p>
         </div>
-      </CardHeader>
-      <CardContent>
-        {isLoading ? (
+        <button
+          type="button"
+          onClick={exportCsv}
+          disabled={payments.length === 0 || isLoading || isError}
+          className={quietButton}
+        >
+          {t("exportCsv")}
+        </button>
+      </div>
+      {isLoading ? (
+        <div className="px-6 py-4">
           <TransactionsSkeleton />
-        ) : isError ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/20">
-            <p className="text-sm text-red-700 dark:text-red-400">{t("error")}</p>
-          </div>
-        ) : !payments || payments.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 text-center py-8">{t("empty")}</p>
-        ) : (
-          <div className="space-y-4">
-            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {payments.map((p) => (
-                <div key={p.id} className="flex items-center justify-between py-3 gap-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`h-9 w-9 rounded-full flex items-center justify-center flex-shrink-0 ${
-                        isInflow(p)
-                          ? "bg-green-50 dark:bg-green-500/10"
-                          : "bg-zinc-50 dark:bg-zinc-900"
-                      }`}
-                    >
-                      {isInflow(p) ? (
-                        <ArrowDownLeft className="h-4 w-4 text-green-600 dark:text-green-400" />
-                      ) : (
-                        <ArrowUpRight className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50 truncate capitalize">
-                        {paymentLabel(p)}
-                      </p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 font-mono truncate">
-                        {counterparty(p)}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right flex-shrink-0 flex items-center gap-2">
-                    <div>
-                      <p
-                        className={`text-sm font-semibold ${
-                          isInflow(p)
-                            ? "text-green-600 dark:text-green-400"
-                            : "text-zinc-900 dark:text-zinc-50"
-                        }`}
-                      >
-                        {isInflow(p) ? "+" : "-"}
-                        {paymentAmount(p)}
-                      </p>
-                      <p className="text-xs text-zinc-400 dark:text-zinc-500">
-                        {formatDate(p.created_at, locale)}
-                      </p>
-                    </div>
-                    <a
-                      href={`${explorerBase}/tx/${p.transaction_hash}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-1 text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-                      title={t("viewOnExplorer")}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  </div>
+        </div>
+      ) : isError ? (
+        <p className="px-6 py-6 text-sm text-danger">{t("error")}</p>
+      ) : payments.length === 0 ? (
+        <p className="px-6 py-6 text-sm text-fg-muted">{t("empty")}</p>
+      ) : (
+        <>
+          <ul className="mt-3 divide-y divide-line border-t border-line">
+            {payments.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-4 px-6 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-fg first-letter:uppercase">
+                    {paymentLabel(p)}
+                  </p>
+                  <p className="truncate font-mono text-xs text-fg-muted">{counterparty(p)}</p>
                 </div>
-              ))}
-            </div>
+                <div className="flex shrink-0 items-center gap-2 text-right">
+                  <div>
+                    <p className="text-sm tabular-nums text-fg">
+                      {isInflow(p) ? "+" : "−"}
+                      {paymentAmount(p)}
+                    </p>
+                    <p className="text-xs text-fg-muted">{formatDate(p.created_at, locale)}</p>
+                  </div>
+                  <a
+                    href={`${explorerBase}/tx/${p.transaction_hash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-1 text-fg-muted transition-colors hover:text-fg"
+                    title={t("viewOnExplorer")}
+                    aria-label={t("viewOnExplorer")}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
 
-            <PaginationControls
-              currentPage={page}
-              totalPages={totalPages}
-              hasPrevious={page > 1}
-              hasNext={Boolean(data?.nextCursor)}
-              onPageChange={(nextPage) => {
-                if (pageCursors[nextPage] !== undefined) {
-                  setPage(nextPage);
-                  return;
-                }
+          <PaginationControls
+            currentPage={page}
+            totalPages={totalPages}
+            hasPrevious={page > 1}
+            hasNext={Boolean(data?.nextCursor)}
+            onPageChange={(nextPage) => {
+              if (pageCursors[nextPage] !== undefined) {
+                setPage(nextPage);
+                return;
+              }
 
-                if (nextPage === page + 1 && data?.nextCursor) {
-                  setPageCursors((current) => ({
-                    ...current,
-                    [nextPage]: data.nextCursor,
-                  }));
-                  setPage(nextPage);
-                }
-              }}
-              onPrevious={() => setPage((previous) => Math.max(1, previous - 1))}
-              onNext={() => {
-                if (data?.nextCursor) {
-                  setPageCursors((current) => ({
-                    ...current,
-                    [page + 1]: data.nextCursor,
-                  }));
-                  setPage(page + 1);
-                }
-              }}
-              summary={t("summary", { count: payments.length, page })}
-            />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              if (nextPage === page + 1 && data?.nextCursor) {
+                setPageCursors((current) => ({
+                  ...current,
+                  [nextPage]: data.nextCursor,
+                }));
+                setPage(nextPage);
+              }
+            }}
+            onPrevious={() => setPage((previous) => Math.max(1, previous - 1))}
+            onNext={() => {
+              if (data?.nextCursor) {
+                setPageCursors((current) => ({
+                  ...current,
+                  [page + 1]: data.nextCursor,
+                }));
+                setPage(page + 1);
+              }
+            }}
+            summary={t("summary", { count: payments.length, page })}
+            className="px-6 pb-4"
+          />
+        </>
+      )}
+    </section>
   );
 }
 
@@ -473,126 +445,26 @@ export default function WalletPage() {
   const explorerBase = getExplorerBase(network?.name);
 
   return (
-    <div className="space-y-8 min-h-screen p-8 lg:p-12 max-w-5xl mx-auto">
+    <div className="mx-auto max-w-3xl space-y-6">
       <header>
-        <p className="text-sm font-semibold text-indigo-600">{t("eyebrow")}</p>
-        <h1 className="mt-1 text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
-          {t("title")}
-        </h1>
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
       </header>
 
-      {/* Address card */}
       <ErrorBoundary scope="wallet address" variant="section">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <CardTitle>{t("address.title")}</CardTitle>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
-                  network?.isSupported
-                    ? "bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400"
-                    : "bg-yellow-50 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400"
-                }`}
-              >
-                <Globe className="h-3 w-3" />
-                {network?.name ?? t("address.unknownNetwork")}
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-mono text-zinc-900 dark:text-zinc-50 break-all leading-relaxed">
-                  {address}
-                </p>
-                <CopyButton value={address} />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <a
-                href={`${explorerBase}/account/${address}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900 transition-colors"
-              >
-                <ExternalLink className="h-4 w-4" />
-                {t("address.viewOnExplorer")}
-              </a>
-              <QRDisplay address={address} />
-            </div>
-          </CardContent>
-        </Card>
-      </ErrorBoundary>
-
-      {/* Balances + quick actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <ErrorBoundary scope="token balances" variant="section">
-          <BalancesCard address={address} horizonUrl={horizonUrl} />
-        </ErrorBoundary>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("quickActions.title")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {[
-              {
-                href: "/lend",
-                icon: ArrowDownLeft,
-                iconClass: "text-indigo-600 dark:text-indigo-400",
-                bg: "bg-indigo-50 dark:bg-indigo-500/10",
-                title: t("quickActions.deposit"),
-                desc: t("quickActions.depositDesc"),
-              },
-              {
-                href: "/lend",
-                icon: ArrowUpRight,
-                iconClass: "text-green-600 dark:text-green-400",
-                bg: "bg-green-50 dark:bg-green-500/10",
-                title: t("quickActions.withdraw"),
-                desc: t("quickActions.withdrawDesc"),
-              },
-              {
-                href: "/loans",
-                icon: ArrowDownLeft,
-                iconClass: "text-amber-600 dark:text-amber-400",
-                bg: "bg-amber-50 dark:bg-amber-500/10",
-                title: t("quickActions.loans"),
-                desc: t("quickActions.loansDesc"),
-              },
-            ].map((action) => (
-              <Link
-                key={action.title}
-                href={action.href}
-                className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 p-4 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 transition-colors group"
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`h-9 w-9 rounded-full ${action.bg} flex items-center justify-center`}
-                  >
-                    <action.icon className={`h-4 w-4 ${action.iconClass}`} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                      {action.title}
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">{action.desc}</p>
-                  </div>
-                </div>
-                <ArrowUpRight className="h-4 w-4 text-zinc-400 group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors" />
-              </Link>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Transaction history from Horizon */}
-      <ErrorBoundary scope="transaction history" variant="section">
-        <TransactionHistoryCard
+        <AddressPanel
           address={address}
-          horizonUrl={horizonUrl}
+          networkName={network?.name}
+          isSupported={Boolean(network?.isSupported)}
           explorerBase={explorerBase}
         />
+      </ErrorBoundary>
+
+      <ErrorBoundary scope="token balances" variant="section">
+        <BalancesPanel address={address} horizonUrl={horizonUrl} />
+      </ErrorBoundary>
+
+      <ErrorBoundary scope="transaction history" variant="section">
+        <HistoryPanel address={address} horizonUrl={horizonUrl} explorerBase={explorerBase} />
       </ErrorBoundary>
     </div>
   );
