@@ -12,7 +12,6 @@
  * txPreview.show({
  *   operations: [{ type: "Deposit", description: "You are depositing 100 USDC", amount: "100", token: "USDC" }],
  *   balanceChanges: [{ token: "USDC", change: "-100", isPositive: false }],
- *   estimatedGasFee: "0.00001",
  *   network: "Stellar Testnet"
  * }, async () => {
  *   // Execute transaction after user confirms

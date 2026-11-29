@@ -118,7 +118,6 @@ export default function RepayLoanPage() {
               isPositive: false,
             },
           ],
-          estimatedGasFee: "0.01",
           network: "Stellar Testnet",
           contractAddress: contractId,
         },

@@ -117,7 +117,6 @@ export function StepFinalSignature({
           },
         ],
         balanceChanges: [{ token: data.asset, change: `${principal}`, isPositive: true }],
-        estimatedGasFee: "0.00001",
         network: "Stellar Testnet",
         contractAddress: process.env.NEXT_PUBLIC_MANAGER_CONTRACT_ID,
       },

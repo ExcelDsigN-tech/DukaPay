@@ -133,19 +133,15 @@ export function ExtensionLoanModal({
           disabled={disabled}
         />
 
-        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-            {newDueDateLabel}
-          </p>
-          <p className="mt-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            {predictedDueDate}
-          </p>
+        <div className="rounded-xl border border-line bg-subtle p-4">
+          <p className="text-xs font-semibold text-fg-muted">{newDueDateLabel}</p>
+          <p className="mt-2 text-sm font-semibold text-fg">{predictedDueDate}</p>
         </div>
 
         {isSubmitting && (
-          <div className="space-y-2 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-            <div className="h-4 w-32 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-            <div className="h-10 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
+          <div className="space-y-2 rounded-xl border border-line p-4">
+            <div className="h-4 w-32 animate-pulse rounded bg-subtle" />
+            <div className="h-10 animate-pulse rounded bg-subtle" />
           </div>
         )}
 

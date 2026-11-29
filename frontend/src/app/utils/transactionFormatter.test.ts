@@ -16,7 +16,7 @@ describe("transaction formatter", () => {
       const result = formatLoanRequest({ amount: 250, borrower: LONG_ADDRESS });
 
       expect(result.network).toBe("Stellar Testnet");
-      expect(result.estimatedGasFee).toBe("0.00001");
+      expect(result).not.toHaveProperty("estimatedGasFee");
       expect(result.operations).toHaveLength(1);
 
       const op = result.operations[0];

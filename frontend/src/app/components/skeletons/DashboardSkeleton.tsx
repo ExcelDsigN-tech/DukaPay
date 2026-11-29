@@ -25,8 +25,8 @@ export function DashboardSkeleton() {
             <Skeleton className="h-6 w-40" />
             <Skeleton className="h-5 w-16" />
           </div>
-          <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden dark:border-zinc-800 dark:bg-zinc-950">
-            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <div className="rounded-xl border border-line bg-surface overflow-hidden">
+            <div className="divide-y divide-line">
               {Array.from({ length: 3 }).map((_, i) => (
                 <SkeletonRow key={i} />
               ))}
