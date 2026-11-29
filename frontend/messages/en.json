@@ -56,16 +56,16 @@
     "landingLabel": "DukaPay landing page"
   },
   "ActivityPage": {
-    "title": "Activity History",
-    "description": "View all your loan requests, remittances, and transactions in one place.",
-    "notConnected": "Wallet Not Connected",
+    "title": "Activity",
+    "description": "Your loans and remittances, newest first.",
+    "notConnected": "Wallet not connected",
     "connectWalletToViewActivity": "Connect your wallet to view your activity history.",
     "emptyState": {
       "title": "No activity yet",
       "description": "Your transaction history will appear here once you start using DukaPay."
     },
     "filters": {
-      "all": "All Activity",
+      "all": "All",
       "loan": "Loans",
       "remittance": "Remittances"
     },
@@ -80,9 +80,7 @@
       "defaulted": "Defaulted"
     },
     "pagination": {
-      "showing": "Showing {start}–{end} of {total} transactions",
-      "previous": "Previous",
-      "next": "Next"
+      "showing": "{start} to {end} of {total}"
     }
   },
   "Navigation": {
@@ -182,15 +180,13 @@
     }
   },
   "Notifications": {
-    "eyebrow": "Inbox",
     "title": "Notifications",
-    "description": "Review repayment reminders, score changes, loan updates, and alerts from one place.",
+    "description": "Repayment reminders, score changes and loan updates.",
     "viewAll": "View all notifications",
     "unread": "Unread",
     "markRead": "Mark read",
-    "markAllVisibleRead": "Mark unread as read",
+    "markAllVisibleRead": "Mark all read",
     "filters": {
-      "title": "Filters",
       "unreadOnly": "Unread only"
     },
     "types": {
@@ -206,7 +202,7 @@
       "description": "New alerts and reminders will appear here.",
       "action": "Back to dashboard"
     },
-    "error": "Unable to load notifications. Please try again.",
+    "error": "Could not load notifications. Try again.",
     "pagination": {
       "summary": "Showing {count} of {total} notifications on page {page}"
     }
