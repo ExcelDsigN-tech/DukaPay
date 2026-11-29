@@ -26,10 +26,10 @@ export interface LoanWizardData {
 // ─── Step definitions ─────────────────────────────────────────────────────────
 
 const WIZARD_STEPS = [
-  { id: 1, label: "Amount & Asset", description: "Select loan amount" },
+  { id: 1, label: "Amount", description: "Choose amount and term" },
   { id: 2, label: "Repayment", description: "Preview schedule" },
   { id: 3, label: "Collateral", description: "Confirm NFT link" },
-  { id: 4, label: "Signature", description: "Sign & submit" },
+  { id: 4, label: "Sign", description: "Sign and submit" },
 ] as const;
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -76,8 +76,7 @@ export function LoanApplicationWizard({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Step progress indicator */}
+    <div className="space-y-6">
       <WizardStepper steps={[...WIZARD_STEPS]} currentStep={currentStep} />
 
       {/* Step panels */}

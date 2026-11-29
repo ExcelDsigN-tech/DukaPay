@@ -3,9 +3,8 @@
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "../../components/ui/Button";
-import { Card, CardContent } from "../../components/ui/Card";
 import { WizardSkeleton } from "../../components/skeletons/WizardSkeleton";
 import { useCreditScore, useMinimumScore } from "../../hooks/useApi";
 import { useToastStore } from "../../stores/useToastStore";
@@ -124,121 +123,78 @@ export default function RequestLoanPage() {
     configError || scoreError || (!isLoadingConfig && interestRatePercent === undefined),
   );
 
+  const panel = "rounded-2xl border border-line bg-surface";
+
   if (successLoanId) {
     return (
-      <div className="mx-auto max-w-3xl space-y-6 p-8">
-        <Card>
-          <CardContent className="space-y-4 p-8 text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-green-500" />
-            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-              Loan Request Submitted
-            </h1>
-            <p className="break-all text-zinc-600 dark:text-zinc-400">
-              Transaction: {successLoanId}
-            </p>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              Next steps: monitor approval status and prepare repayment before the due date.
-            </p>
-            <div className="flex justify-center gap-3 pt-2">
-              <Link href={`/${locale}/loans`}>
-                <Button variant="outline">View Loans</Button>
-              </Link>
-              <Button onClick={() => setSuccessLoanId(null)}>Request Another</Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <section className={`${panel} mx-auto max-w-2xl space-y-3 p-8 text-center`}>
+        <CheckCircle2 className="mx-auto h-8 w-8 text-ok" aria-hidden="true" />
+        <h1 className="font-display text-2xl font-medium text-fg">Loan request submitted</h1>
+        <p className="break-all font-mono text-xs text-fg-muted">Transaction: {successLoanId}</p>
+        <p className="text-sm text-fg-muted">
+          It shows on your loans page as pending until a lender approves it.
+        </p>
+        <div className="flex justify-center gap-3 pt-3">
+          <Link href={`/${locale}/loans`}>
+            <Button variant="outline">View loans</Button>
+          </Link>
+          <Button onClick={() => setSuccessLoanId(null)}>Request another</Button>
+        </div>
+      </section>
     );
   }
 
+  const message = (title: string, body?: string) => (
+    <section className={`${panel} p-6`}>
+      <p className="text-sm text-fg">{title}</p>
+      {body && <p className="mt-1 text-sm text-fg-muted">{body}</p>}
+    </section>
+  );
+
   return (
-    <div className="mx-auto max-w-4xl space-y-8 p-8">
-      <header className="space-y-2">
-        <p className="text-sm font-semibold tracking-[0.2em] text-indigo-600">Borrower Portal</p>
-        <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">Request Loan</h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Complete each step to configure your loan, preview repayment terms, confirm collateral,
-          and sign your Soroban transaction.
-        </p>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          If a transaction fails, you will now see clear guidance, retry actions for temporary
-          issues, and status tracking for submitted transactions.
-        </p>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <header>
+        <h1 className="font-display text-2xl font-medium text-fg">Request a loan</h1>
+        {isWalletConnected && !isCheckingEligibility && !hasEligibilityError && (
+          <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+            {[
+              ["Your score", String(resolvedCreditScore)],
+              ["Minimum score", String(minimumScore)],
+              ["Up to", isIneligible ? "Not eligible" : `$${formatNumber(maxAmount, locale)}`],
+              ["APR", `${interestRatePercent}%`],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <p className="text-xs text-fg-muted">{label}</p>
+                <p className="mt-0.5 text-sm font-medium tabular-nums text-fg">{value}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </header>
 
       {!isWalletConnected ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-zinc-500 dark:text-zinc-400">
-              Connect your Stellar wallet to begin the loan application.
-            </p>
-          </CardContent>
-        </Card>
+        message("Connect your wallet to request a loan.")
       ) : isCheckingEligibility ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-zinc-700 dark:text-zinc-300">Checking eligibility...</p>
-            <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-              Fetching your latest score and loan requirements.
-            </p>
-          </CardContent>
-        </Card>
+        message("Checking eligibility…", "Loading your score and the loan requirements.")
       ) : hasEligibilityError ? (
-        <Card>
-          <CardContent className="py-10 text-center">
-            <p className="text-zinc-700 dark:text-zinc-300">Unable to verify eligibility.</p>
-            <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-              Please refresh and try again. If the issue persists, reconnect your wallet and retry.
-            </p>
-          </CardContent>
-        </Card>
+        message(
+          "Could not check eligibility.",
+          "Refresh and try again. If it keeps failing, reconnect your wallet.",
+        )
       ) : isIneligible ? (
-        <Card>
-          <CardContent className="space-y-4 py-10">
-            <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-              <Info className="mt-0.5 h-5 w-5 shrink-0" />
-              <div className="space-y-2">
-                <p className="font-semibold">Loan eligibility check</p>
-                <p className="text-sm">
-                  Your credit score ({resolvedCreditScore}) is below the minimum ({minimumScore}).
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-              <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                How to improve your score
-              </p>
-              <ul className="mt-2 space-y-1 text-sm text-zinc-600 dark:text-zinc-400">
-                <li>Make repayments on time to gain positive score updates.</li>
-                <li>Keep loan utilization low and avoid late payments.</li>
-                <li>Repay active balances before applying again.</li>
-              </ul>
-            </div>
-          </CardContent>
-        </Card>
+        message(
+          `Your score (${resolvedCreditScore}) is below the minimum of ${minimumScore}.`,
+          "Repaying on time raises your score. You can request a loan once it reaches the minimum.",
+        )
       ) : (
         <div className="space-y-4">
           {isCloseToMinimum && (
-            <div className="flex items-start gap-3 rounded-xl border border-yellow-200 bg-yellow-50 p-4 text-yellow-800 dark:border-yellow-900/50 dark:bg-yellow-950/30 dark:text-yellow-300">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
-                <p className="font-semibold">You are near the minimum score threshold</p>
-                <p className="text-sm">
-                  A score drop below {minimumScore} could make future requests ineligible.
-                </p>
-              </div>
-            </div>
+            <p className="flex items-start gap-2 text-sm text-warning">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              Your score is close to the minimum of {minimumScore}. If it drops below, new requests
+              will be refused.
+            </p>
           )}
-
-          <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <p className="text-zinc-700 dark:text-zinc-300">
-              Eligibility: score {resolvedCreditScore} / minimum {minimumScore}
-            </p>
-            <p className="mt-1 text-zinc-500 dark:text-zinc-400">
-              Maximum loan amount currently available: ${formatNumber(maxAmount, locale)}
-            </p>
-          </div>
 
           <Suspense fallback={<WizardSkeleton />}>
             <LoanApplicationWizard

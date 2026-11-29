@@ -2,7 +2,6 @@
 
 import { useLocale } from "next-intl";
 import { CalendarDays } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import type { LoanAmortization, LoanAmortizationScheduleRow } from "../../hooks/useApi";
 import { EmptyState } from "../ui/EmptyState";
 import { formatCurrency, formatDateObj } from "../../utils/formatLocale";
@@ -37,116 +36,92 @@ interface RepaymentScheduleTableProps {
 
 export function RepaymentScheduleTable({
   amortization,
-  title = "Repayment Schedule",
-  description = "Review how each payment is split across the life of the loan.",
+  title = "Repayment schedule",
+  description = "How each payment splits between principal and interest.",
   compact = false,
   showSummaryCards = true,
 }: RepaymentScheduleTableProps) {
   const locale = useLocale();
   const schedule = mapScheduleRows(amortization.schedule, locale);
+  const th = "px-4 py-2.5 text-xs font-normal text-fg-muted";
 
   return (
-    <Card>
-      <CardHeader className={compact ? "pb-4" : undefined}>
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <CalendarDays className="h-5 w-5 text-indigo-500" />
-          {title}
-        </CardTitle>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
-      </CardHeader>
-      <CardContent className={compact ? "space-y-4" : "space-y-6"}>
-        {showSummaryCards && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">Principal Total</p>
-              <p className="mt-0.5 font-semibold text-zinc-900 dark:text-zinc-50">
-                {formatCurrency(amortization.principal, locale)}
-              </p>
-            </div>
-            <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">Total Interest</p>
-              <p className="mt-0.5 font-semibold text-zinc-900 dark:text-zinc-50">
-                {formatCurrency(amortization.totalInterest, locale)}
-              </p>
-            </div>
-            <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/30">
-              <p className="text-xs text-indigo-600 dark:text-indigo-400">Total Cost of Loan</p>
-              <p className="mt-0.5 font-semibold text-indigo-700 dark:text-indigo-300">
-                {formatCurrency(amortization.totalDue, locale)}
-              </p>
-            </div>
-          </div>
-        )}
+    <section className={compact ? "space-y-3" : "space-y-4"}>
+      <div>
+        <h2 className="text-sm font-medium text-fg">{title}</h2>
+        <p className="mt-1 text-sm text-fg-muted">{description}</p>
+      </div>
 
-        {schedule.length === 0 ? (
-          <EmptyState
-            icon={CalendarDays}
-            title="No repayment schedule available"
-            description="Generate or load a loan preview to see installment dates and balances."
-          />
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900">
-                  <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">
-                    Period
-                  </th>
-                  <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">
-                    Due Date
-                  </th>
-                  <th className="px-4 py-3 text-right font-medium text-zinc-600 dark:text-zinc-400">
-                    Principal
-                  </th>
-                  <th className="px-4 py-3 text-right font-medium text-zinc-600 dark:text-zinc-400">
-                    Interest
-                  </th>
-                  <th className="px-4 py-3 text-right font-medium text-zinc-600 dark:text-zinc-400">
-                    Total
-                  </th>
-                  <th className="px-4 py-3 text-right font-medium text-zinc-600 dark:text-zinc-400">
-                    Balance
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {schedule.map((row) => (
-                  <tr key={row.period} className="border-b border-zinc-100 dark:border-zinc-800/50">
-                    <td className="px-4 py-3 text-zinc-500 dark:text-zinc-400">{row.period}</td>
-                    <td className="px-4 py-3 text-zinc-900 dark:text-zinc-50">{row.dueDate}</td>
-                    <td className="px-4 py-3 text-right text-zinc-900 dark:text-zinc-50">
-                      {formatCurrency(row.principal, locale)}
-                    </td>
-                    <td className="px-4 py-3 text-right text-amber-600 dark:text-amber-400">
-                      {formatCurrency(row.interest, locale)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-semibold text-zinc-900 dark:text-zinc-50">
-                      {formatCurrency(row.total, locale)}
-                    </td>
-                    <td className="px-4 py-3 text-right text-zinc-500 dark:text-zinc-400">
-                      {formatCurrency(row.balance, locale)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="bg-zinc-50 dark:bg-zinc-900">
-                  <td
-                    colSpan={4}
-                    className="px-4 py-3 text-right font-semibold text-zinc-700 dark:text-zinc-300"
-                  >
-                    Total Cost of Loan
+      {showSummaryCards && (
+        <dl className="grid grid-cols-3 gap-6 text-sm">
+          {[
+            ["Principal", amortization.principal],
+            ["Interest", amortization.totalInterest],
+            ["Total cost", amortization.totalDue],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-fg-muted">{label}</dt>
+              <dd className="mt-1 font-medium tabular-nums text-fg">
+                {formatCurrency(value as number, locale)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {schedule.length === 0 ? (
+        <EmptyState
+          icon={CalendarDays}
+          title="No repayment schedule available"
+          description="Generate or load a loan preview to see installment dates and balances."
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="w-full text-sm tabular-nums">
+            <thead>
+              <tr className="border-b border-line">
+                <th className={`${th} text-left`}>Period</th>
+                <th className={`${th} text-left`}>Due date</th>
+                <th className={`${th} text-right`}>Principal</th>
+                <th className={`${th} text-right`}>Interest</th>
+                <th className={`${th} text-right`}>Total</th>
+                <th className={`${th} text-right`}>Balance</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {schedule.map((row) => (
+                <tr key={row.period}>
+                  <td className="px-4 py-3 text-fg-muted">{row.period}</td>
+                  <td className="px-4 py-3 text-fg">{row.dueDate}</td>
+                  <td className="px-4 py-3 text-right text-fg">
+                    {formatCurrency(row.principal, locale)}
                   </td>
-                  <td className="px-4 py-3 text-right font-semibold text-indigo-600 dark:text-indigo-400">
-                    {formatCurrency(amortization.totalDue, locale)}
+                  <td className="px-4 py-3 text-right text-fg">
+                    {formatCurrency(row.interest, locale)}
                   </td>
-                  <td />
+                  <td className="px-4 py-3 text-right font-medium text-fg">
+                    {formatCurrency(row.total, locale)}
+                  </td>
+                  <td className="px-4 py-3 text-right text-fg-muted">
+                    {formatCurrency(row.balance, locale)}
+                  </td>
                 </tr>
-              </tfoot>
-            </table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-line">
+                <td colSpan={4} className="px-4 py-3 text-right text-fg-muted">
+                  Total cost of loan
+                </td>
+                <td className="px-4 py-3 text-right font-medium text-fg">
+                  {formatCurrency(amortization.totalDue, locale)}
+                </td>
+                <td />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

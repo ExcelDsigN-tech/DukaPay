@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 import { useLocale } from "next-intl";
-import { PenLine, CircleAlert, CheckCircle2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "../ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/Card";
 import { TransactionPreviewModal } from "../transaction/TransactionPreviewModal";
 import {
   TransactionStatusTracker,
@@ -41,7 +40,6 @@ export function StepFinalSignature({
   onSuccess,
 }: StepFinalSignatureProps) {
   const locale = useLocale();
-  const [unsignedXdr, setUnsignedXdr] = useState<string>("");
   const [xdrError, setXdrError] = useState<string | null>(null);
   const [isBuildingXdr, setIsBuildingXdr] = useState(false);
   const [trackerState, setTrackerState] = useState<TransactionStatusState>("idle");
@@ -83,7 +81,7 @@ export function StepFinalSignature({
     setIsBuildingXdr(true);
 
     // Built by the backend (POST /loans/request), which checks the wallet and
-    // pool liquidity. The same XDR is shown here and in the review dialog.
+    // pool liquidity. The review dialog shows the transaction before signing.
     let xdr: string;
     try {
       const built = await buildLoanRequestTx(
@@ -92,7 +90,6 @@ export function StepFinalSignature({
         data.termDays * LEDGERS_PER_DAY,
       );
       xdr = built.unsignedTxXdr;
-      setUnsignedXdr(xdr);
     } catch (error) {
       const mapped = mapTransactionError(error);
       setXdrError(mapped.message);
@@ -184,131 +181,91 @@ export function StepFinalSignature({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <PenLine className="h-5 w-5 text-indigo-500" />
-            Final Signature
-          </CardTitle>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            Review the full loan summary, then sign and submit your application.
+      <section className="space-y-6 rounded-2xl border border-line bg-surface p-6">
+        <div>
+          <h2 className="text-sm font-medium text-fg">Review and sign</h2>
+          <p className="mt-1 text-sm text-fg-muted">
+            Check the terms, then sign the request in your wallet.
           </p>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Loan summary recap */}
-          <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-            <div className="bg-zinc-50 px-4 py-3 dark:bg-zinc-900">
-              <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Loan Summary</p>
+        </div>
+
+        <dl className="divide-y divide-line text-sm">
+          {[
+            { label: "Principal", value: formatCurrency(principal, locale) },
+            { label: "Term", value: `${data.termDays} days` },
+            { label: "APR", value: `${data.interestRatePercent}%` },
+            { label: "Estimated interest", value: formatCurrency(estimatedInterest, locale) },
+            {
+              label: "Total repayment",
+              value: formatCurrency(totalRepayment, locale),
+              highlight: true,
+            },
+            {
+              label: "Due date",
+              value: formatDateObj(dueDate, locale, {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              }),
+            },
+            {
+              label: "Borrower",
+              value: `${borrowerAddress.slice(0, 6)}…${borrowerAddress.slice(-4)}`,
+            },
+            { label: "Collateral", value: "RemittanceNFT" },
+          ].map(({ label, value, highlight }) => (
+            <div key={label} className="flex justify-between gap-4 py-2.5">
+              <dt className="text-fg-muted">{label}</dt>
+              <dd className={`tabular-nums text-fg ${highlight ? "font-medium" : ""}`}>{value}</dd>
             </div>
-            <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {[
-                { label: "Asset", value: data.asset },
-                { label: "Principal", value: formatCurrency(principal, locale) },
-                { label: "Term", value: `${data.termDays} days` },
-                { label: "APR", value: `${data.interestRatePercent}%` },
-                { label: "Estimated Interest", value: formatCurrency(estimatedInterest, locale) },
-                {
-                  label: "Total Repayment",
-                  value: formatCurrency(totalRepayment, locale),
-                  highlight: true,
-                },
-                {
-                  label: "Due Date",
-                  value: formatDateObj(dueDate, locale, {
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                  }),
-                },
-                {
-                  label: "Borrower",
-                  value: `${borrowerAddress.slice(0, 8)}…${borrowerAddress.slice(-6)}`,
-                },
-                { label: "Credit Score", value: data.creditScore.toString() },
-                { label: "Collateral", value: "RemittanceNFT (locked on approval)" },
-              ].map(({ label, value, highlight }) => (
-                <div key={label} className="flex justify-between px-4 py-2.5 text-sm">
-                  <span className="text-zinc-500 dark:text-zinc-400">{label}</span>
-                  <span
-                    className={
-                      highlight
-                        ? "font-semibold text-indigo-600 dark:text-indigo-400"
-                        : "font-medium text-zinc-900 dark:text-zinc-50"
-                    }
-                  >
-                    {value}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+          ))}
+        </dl>
 
-          {/* XDR preview */}
-          <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              Unsigned Soroban XDR
-            </p>
-            {isBuildingXdr && (
-              <div
-                role="status"
-                className="mt-2 flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400"
-              >
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Building transaction...
-              </div>
-            )}
-            {xdrError && (
-              <div className="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-                <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" />
-                {xdrError}
-              </div>
-            )}
-            {unsignedXdr && !isBuildingXdr && (
-              <p className="mt-2 break-all font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                {unsignedXdr}
-              </p>
-            )}
-          </div>
+        {isBuildingXdr && (
+          <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Building transaction…
+          </p>
+        )}
+        {xdrError && <p className="text-sm text-warning">{xdrError}</p>}
 
-          <TransactionStatusTracker
-            state={trackerState}
-            title={trackerTitle}
-            message={trackerMessage}
-            guidance={trackerGuidance}
-            txHash={trackerTxHash}
-            onCancel={
-              trackerState === "signing" ||
-              trackerState === "submitting" ||
-              trackerState === "polling"
-                ? cancelTracking
-                : undefined
-            }
-            onRetry={
-              trackerState === "error" || trackerState === "cancelled"
-                ? lastErrorDetails?.retryable === false
-                  ? undefined
-                  : retrySubmission
-                : undefined
-            }
-            disabled={isSubmitting || txPreview.isLoading}
-          />
+        <TransactionStatusTracker
+          state={trackerState}
+          title={trackerTitle}
+          message={trackerMessage}
+          guidance={trackerGuidance}
+          txHash={trackerTxHash}
+          onCancel={
+            trackerState === "signing" ||
+            trackerState === "submitting" ||
+            trackerState === "polling"
+              ? cancelTracking
+              : undefined
+          }
+          onRetry={
+            trackerState === "error" || trackerState === "cancelled"
+              ? lastErrorDetails?.retryable === false
+                ? undefined
+                : retrySubmission
+              : undefined
+          }
+          disabled={isSubmitting || txPreview.isLoading}
+        />
 
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={onBack} className="w-full">
-              Back
-            </Button>
-            <Button
-              onClick={() => void handleSignAndSubmit()}
-              isLoading={isBuildingXdr || isSubmitting}
-              disabled={isBuildingXdr || isSubmitting}
-              className="w-full"
-              leftIcon={<CheckCircle2 className="h-4 w-4" />}
-            >
-              Sign &amp; Submit
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex gap-3">
+          <Button variant="outline" onClick={onBack} className="w-full">
+            Back
+          </Button>
+          <Button
+            onClick={() => void handleSignAndSubmit()}
+            isLoading={isBuildingXdr || isSubmitting}
+            disabled={isBuildingXdr || isSubmitting}
+            className="w-full"
+          >
+            Sign &amp; submit
+          </Button>
+        </div>
+      </section>
 
       {txPreview.data && (
         <TransactionPreviewModal

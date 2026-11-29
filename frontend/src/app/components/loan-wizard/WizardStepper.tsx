@@ -55,7 +55,7 @@ export function WizardStepper({ steps, currentStep, onStepSelect }: WizardSteppe
 
   return (
     <nav aria-label="Loan application progress" className="w-full">
-      <ol className="flex items-center">
+      <ol className="flex items-center gap-3">
         {steps.map((step, index) => {
           const isCompleted = step.id < currentStep;
           const isCurrent = step.id === currentStep;
@@ -63,9 +63,8 @@ export function WizardStepper({ steps, currentStep, onStepSelect }: WizardSteppe
           const reachable = isReachable(step);
 
           return (
-            <li key={step.id} className={cn("flex items-center", !isLast && "flex-1")}>
-              {/* Step circle + label */}
-              <div className="flex flex-col items-center gap-1.5 min-w-0">
+            <li key={step.id} className={cn("flex items-center gap-3", !isLast && "flex-1")}>
+              <div className="flex min-w-0 items-center gap-2">
                 <button
                   ref={(el) => {
                     buttonRefs.current[index] = el;
@@ -78,47 +77,27 @@ export function WizardStepper({ steps, currentStep, onStepSelect }: WizardSteppe
                   onClick={() => reachable && onStepSelect?.(step.id)}
                   onKeyDown={(event) => handleKeyDown(event, index)}
                   className={cn(
-                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold transition-colors",
-                    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600",
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium tabular-nums transition-colors",
+                    "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-focus-ring",
                     !reachable && "cursor-not-allowed",
-                    isCompleted && "border-indigo-600 bg-indigo-600 text-white",
-                    isCurrent &&
-                      "border-indigo-600 bg-white text-indigo-600 dark:bg-zinc-950 dark:text-indigo-400 shadow-sm",
-                    !isCompleted &&
-                      !isCurrent &&
-                      "border-zinc-300 bg-white text-zinc-400 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-500",
+                    isCompleted && "border-fg bg-fg text-surface",
+                    isCurrent && "border-fg text-fg",
+                    !isCompleted && !isCurrent && "border-line text-fg-muted",
                   )}
                 >
-                  {isCompleted ? <Check className="h-4 w-4" /> : <span>{step.id}</span>}
+                  {isCompleted ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : step.id}
                 </button>
-                <div className="hidden sm:block text-center">
-                  <p
-                    className={cn(
-                      "text-xs font-medium leading-tight",
-                      isCurrent
-                        ? "text-indigo-600 dark:text-indigo-400"
-                        : isCompleted
-                          ? "text-zinc-700 dark:text-zinc-300"
-                          : "text-zinc-400 dark:text-zinc-500",
-                    )}
-                  >
-                    {step.label}
-                  </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-tight max-w-[80px]">
-                    {step.description}
-                  </p>
-                </div>
+                <span
+                  className={cn(
+                    "hidden truncate text-sm sm:block",
+                    isCurrent ? "font-medium text-fg" : "text-fg-muted",
+                  )}
+                >
+                  {step.label}
+                </span>
               </div>
 
-              {/* Connector line */}
-              {!isLast && (
-                <div
-                  className={cn(
-                    "mx-2 h-0.5 flex-1 transition-colors",
-                    isCompleted ? "bg-indigo-600" : "bg-zinc-200 dark:bg-zinc-700",
-                  )}
-                />
-              )}
+              {!isLast && <div aria-hidden="true" className="h-px flex-1 bg-line" />}
             </li>
           );
         })}
