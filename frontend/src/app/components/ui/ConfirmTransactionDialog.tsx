@@ -59,9 +59,9 @@ const ConfirmTransactionDialog: React.FC<ConfirmTransactionDialogProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title={title} size="md">
       <div className="space-y-4">
         {/* Warning banner */}
-        <div className="flex items-start gap-3 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-yellow-400" aria-hidden="true" />
-          <p className="text-sm text-yellow-200/90">{description}</p>
+        <div className="flex items-start gap-3 rounded-lg border border-warning-border bg-warning-bg px-4 py-3">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+          <p className="text-sm text-fg">{description}</p>
         </div>
 
         {/* Transaction summary */}

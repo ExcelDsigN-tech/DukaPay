@@ -89,7 +89,7 @@ export function PauseBanner() {
 
   return (
     <div
-      className="border-b border-red-200 bg-red-50 px-4 py-3 text-red-900 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200"
+      className="border-b border-warning-border bg-warning-bg px-4 py-3 text-fg"
       role="alert"
       aria-live="assertive"
     >
@@ -119,7 +119,7 @@ export function PauseBanner() {
           type="button"
           onClick={() => void fetchPauseState()}
           disabled={isLoading}
-          className="flex shrink-0 items-center gap-2 rounded-lg bg-red-900 px-4 py-2 text-sm font-semibold text-red-50 transition hover:bg-red-800 disabled:opacity-50 dark:bg-red-200 dark:text-red-950 dark:hover:bg-red-100"
+          className="flex shrink-0 items-center gap-2 rounded-lg border border-warning-border bg-surface px-3 py-1.5 text-sm font-medium text-fg transition-colors hover:bg-subtle disabled:opacity-50"
         >
           {isLoading ? (
             <>
