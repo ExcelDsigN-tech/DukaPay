@@ -573,6 +573,7 @@ export interface NotificationPreferences {
   emailEnabled: boolean;
   smsEnabled: boolean;
   phone: string | null;
+  inAppEnabled: boolean;
   perTypeOverrides: Record<string, boolean>;
   digestFrequency?: 'off' | 'daily' | 'weekly';
 }
@@ -581,6 +582,7 @@ export interface UpdateNotificationPreferences {
   emailEnabled: boolean;
   smsEnabled: boolean;
   phone?: string | null;
+  inAppEnabled?: boolean;
   perTypeOverrides?: Record<string, boolean>;
 }
 

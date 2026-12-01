@@ -13,6 +13,7 @@ export const updateNotificationPreferencesSchema = z.object({
   emailEnabled: z.boolean(),
   smsEnabled: z.boolean(),
   phone: z.string().trim().max(20).nullable().optional(),
+  inAppEnabled: z.boolean().optional(),
   perTypeOverrides: perTypeOverridesSchema.optional(),
 });
 
@@ -20,6 +21,7 @@ export const notificationPreferencesResponseSchema = z.object({
   emailEnabled: z.boolean(),
   smsEnabled: z.boolean(),
   phone: z.string().nullable(),
+  inAppEnabled: z.boolean(),
   perTypeOverrides: perTypeOverridesSchema,
 });
 

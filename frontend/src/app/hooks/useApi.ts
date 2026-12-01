@@ -1627,6 +1627,7 @@ export interface NotificationPreferences {
   emailEnabled: boolean;
   smsEnabled: boolean;
   phone: string | null;
+  inAppEnabled: boolean;
   perTypeOverrides: Record<string, boolean>;
 }
 

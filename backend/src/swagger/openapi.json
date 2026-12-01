@@ -1383,6 +1383,10 @@
             "nullable": true,
             "example": "+14155552671"
           },
+          "inAppEnabled": {
+            "type": "boolean",
+            "example": true
+          },
           "perTypeOverrides": {
             "type": "object",
             "additionalProperties": {
@@ -1394,6 +1398,7 @@
           "emailEnabled",
           "smsEnabled",
           "phone",
+          "inAppEnabled",
           "perTypeOverrides"
         ]
       },

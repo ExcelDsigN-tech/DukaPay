@@ -62,13 +62,22 @@ describe('notification preferences endpoints', () => {
       emailEnabled: false,
       smsEnabled: false,
       phone: null,
+      inAppEnabled: true,
       perTypeOverrides: {},
     });
   });
 
   it('writes valid preferences and returns updated payload', async () => {
     mockQuery.mockResolvedValueOnce({
-      rows: [{ email_enabled: true, sms_enabled: true, phone: '+14155552671' }],
+      rows: [
+        {
+          email_enabled: true,
+          sms_enabled: true,
+          phone: '+14155552671',
+          in_app_enabled: false,
+          per_type_overrides: { repayment_due: true },
+        },
+      ],
     });
 
     const response = await request(app)
@@ -78,6 +87,7 @@ describe('notification preferences endpoints', () => {
         emailEnabled: true,
         smsEnabled: true,
         phone: '+14155552671',
+        inAppEnabled: false,
         perTypeOverrides: { repayment_due: true },
       });
 
@@ -86,8 +96,20 @@ describe('notification preferences endpoints', () => {
       emailEnabled: true,
       smsEnabled: true,
       phone: '+14155552671',
-      perTypeOverrides: {},
+      inAppEnabled: false,
+      perTypeOverrides: { repayment_due: true },
     });
+    const update = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes('UPDATE user_profiles'),
+    );
+    expect(update?.[1]).toEqual([
+      'GTESTUSER2222222222222222222222222222222222222222222222222',
+      true,
+      true,
+      '+14155552671',
+      false,
+      JSON.stringify({ repayment_due: true }),
+    ]);
   });
 
   it('returns 400 when phone format is invalid', async () => {

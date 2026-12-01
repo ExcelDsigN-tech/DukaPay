@@ -863,6 +863,7 @@ describe('NotificationsResource', () => {
       emailEnabled: true,
       smsEnabled: false,
       phone: null,
+      inAppEnabled: false,
       perTypeOverrides: { repayment_due: true },
     };
     const get = vi.fn().mockResolvedValue(preferences);

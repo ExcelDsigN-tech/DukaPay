@@ -5,6 +5,8 @@ import { renderWithIntl } from "../../../test-utils/intl";
 
 const mockReplace = jest.fn();
 const mockUpdateUserProfile = jest.fn();
+const mockUpdateNotificationPreferences = jest.fn();
+let mockNotificationPreferences: unknown;
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
@@ -52,8 +54,15 @@ jest.mock("../../stores/useThemeStore", () => ({
 }));
 
 jest.mock("../../hooks/useApi", () => ({
-  useNotificationPreferences: () => ({ data: undefined, isLoading: false, error: null }),
-  useUpdateNotificationPreferences: () => ({ mutate: jest.fn(), isPending: false }),
+  useNotificationPreferences: () => ({
+    data: mockNotificationPreferences,
+    isLoading: false,
+    error: null,
+  }),
+  useUpdateNotificationPreferences: () => ({
+    mutate: mockUpdateNotificationPreferences,
+    isPending: false,
+  }),
   useUpdateUserProfile: () => ({ mutate: mockUpdateUserProfile, isPending: false }),
 }));
 
@@ -106,6 +115,69 @@ describe("SettingsPage profile saving", () => {
 
     expect(mockUpdateUserProfile).toHaveBeenCalledWith(
       { displayName: "user1", email: "test@example.com" },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+  });
+});
+
+describe("SettingsPage notification preferences", () => {
+  beforeEach(() => {
+    mockUpdateNotificationPreferences.mockClear();
+    mockNotificationPreferences = {
+      emailEnabled: false,
+      smsEnabled: false,
+      phone: null,
+      inAppEnabled: false,
+      perTypeOverrides: { loan_approved: false, score_changed: true },
+    };
+  });
+
+  afterEach(() => {
+    mockNotificationPreferences = undefined;
+  });
+
+  it("shows the saved in-app and per-event toggles", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<SettingsPage />);
+    await user.click(screen.getByRole("tab", { name: "Notifications" }));
+
+    expect(screen.getByRole("switch", { name: "In-app notifications" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    expect(screen.getByRole("switch", { name: "Loan approved" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    expect(screen.getByRole("switch", { name: "Credit score changed" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  it("saves the in-app and per-event toggles", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<SettingsPage />);
+    await user.click(screen.getByRole("tab", { name: "Notifications" }));
+
+    await user.click(screen.getByRole("switch", { name: "In-app notifications" }));
+    await user.click(screen.getByRole("switch", { name: "Loan approved" }));
+    await user.click(screen.getByRole("button", { name: "Save preferences" }));
+
+    expect(mockUpdateNotificationPreferences).toHaveBeenCalledWith(
+      {
+        emailEnabled: false,
+        smsEnabled: false,
+        phone: null,
+        inAppEnabled: true,
+        perTypeOverrides: {
+          loan_approved: true,
+          repayment_due: true,
+          repayment_confirmed: true,
+          loan_defaulted: true,
+          score_changed: true,
+        },
+      },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
   });

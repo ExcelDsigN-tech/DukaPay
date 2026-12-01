@@ -678,12 +678,13 @@ export const swaggerSchemas = {
         nullable: true,
         example: '+14155552671',
       },
+      inAppEnabled: { type: 'boolean', example: true },
       perTypeOverrides: {
         type: 'object',
         additionalProperties: { type: 'boolean' },
       },
     },
-    required: ['emailEnabled', 'smsEnabled', 'phone', 'perTypeOverrides'],
+    required: ['emailEnabled', 'smsEnabled', 'phone', 'inAppEnabled', 'perTypeOverrides'],
   },
   EventConnectionCounts: {
     type: 'object',
