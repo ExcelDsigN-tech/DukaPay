@@ -11,7 +11,7 @@ export default function AdminAgentVaultPage() {
   if (role && role !== "admin") {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-xl border border-line bg-surface p-6 text-sm text-danger">
           {t("forbidden")}
         </div>
       </div>
@@ -21,8 +21,8 @@ export default function AdminAgentVaultPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">{t("title")}</h1>
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{t("description")}</p>
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+        <p className="mt-2 text-sm text-fg-muted">{t("description")}</p>
       </div>
       <AgentVaultActions
         actions={["mint-float"]}

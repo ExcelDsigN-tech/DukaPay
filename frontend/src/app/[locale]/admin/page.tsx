@@ -12,7 +12,7 @@ export default function AdminDashboardPage() {
   if (role && role !== "admin" && role !== "super_admin" && role !== "ops" && role !== "support") {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-xl border border-line bg-surface p-6 text-sm text-danger">
           {t("forbidden")}
         </div>
       </div>
@@ -83,8 +83,8 @@ export default function AdminDashboardPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">{t("title")}</h1>
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{t("description")}</p>
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+        <p className="mt-2 text-sm text-fg-muted">{t("description")}</p>
       </div>
 
       <section className="grid gap-4 md:grid-cols-2">
@@ -92,12 +92,10 @@ export default function AdminDashboardPage() {
           <Link
             key={section.key}
             href={section.href}
-            className="block rounded-xl border border-zinc-200 p-5 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900/50"
+            className="block rounded-xl border border-line bg-surface p-5 transition-colors hover:bg-subtle"
           >
-            <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-              {t(section.titleKey)}
-            </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t(section.descKey)}</p>
+            <h2 className="text-base font-medium text-fg">{t(section.titleKey)}</h2>
+            <p className="mt-1 text-sm text-fg-muted">{t(section.descKey)}</p>
           </Link>
         ))}
       </section>

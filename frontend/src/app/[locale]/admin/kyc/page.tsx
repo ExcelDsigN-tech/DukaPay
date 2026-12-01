@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useUserStore } from "../../../stores/useUserStore";
 import { useAdminUsers, useKycOverride } from "../../../hooks/useApi";
+import { Button } from "../../../components/ui/Button";
+import { Input } from "../../../components/ui/Input";
+import { StatusIndicator } from "../../../components/ui/StatusIndicator";
 
 export default function AdminKycPage() {
   const t = useTranslations("AdminKyc");
@@ -17,7 +20,7 @@ export default function AdminKycPage() {
   if (role && role !== "admin" && role !== "super_admin" && role !== "ops" && role !== "support") {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-xl border border-line bg-surface p-6 text-sm text-danger">
           {t("forbidden")}
         </div>
       </div>
@@ -37,59 +40,53 @@ export default function AdminKycPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">{t("title")}</h1>
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{t("description")}</p>
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+        <p className="mt-2 text-sm text-fg-muted">{t("description")}</p>
       </div>
 
-      <section className="rounded-2xl border border-zinc-200 p-6 dark:border-zinc-800 space-y-4">
-        <div>
-          <label
-            htmlFor="publicKey"
-            className="block text-sm font-medium text-zinc-950 dark:text-zinc-50"
-          >
-            {t("publicKeyLabel")}
+      <section className="space-y-4 rounded-xl border border-line bg-surface p-6">
+        <Input
+          id="publicKey"
+          label={t("publicKeyLabel")}
+          placeholder={t("publicKeyPlaceholder")}
+          value={targetKey}
+          onChange={(e) => setTargetKey(e.target.value)}
+          className="font-mono"
+        />
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-fg">{t("statusLabel")}</legend>
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="kycVerified"
+              checked={verified}
+              onChange={() => setVerified(true)}
+              className="h-4 w-4 accent-primary"
+            />
+            <span className="text-sm text-fg">{t("verified")}</span>
           </label>
-          <input
-            id="publicKey"
-            type="text"
-            placeholder={t("publicKeyPlaceholder")}
-            value={targetKey}
-            onChange={(e) => setTargetKey(e.target.value)}
-            className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-          />
-        </div>
+          <label className="flex items-center gap-2">
+            <input
+              type="radio"
+              name="kycVerified"
+              checked={!verified}
+              onChange={() => setVerified(false)}
+              className="h-4 w-4 accent-primary"
+            />
+            <span className="text-sm text-fg">{t("notVerified")}</span>
+          </label>
+        </fieldset>
 
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            checked={verified}
-            onChange={() => setVerified(true)}
-            className="text-zinc-900 focus:ring-zinc-900"
-          />
-          <span className="text-sm text-zinc-700 dark:text-zinc-300">{t("verified")}</span>
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            checked={!verified}
-            onChange={() => setVerified(false)}
-            className="text-zinc-900 focus:ring-zinc-900"
-          />
-          <span className="text-sm text-zinc-700 dark:text-zinc-300">{t("notVerified")}</span>
-        </label>
-
-        <div>
-          <label
-            htmlFor="level"
-            className="block text-sm font-medium text-zinc-950 dark:text-zinc-50"
-          >
+        <div className="space-y-1.5">
+          <label htmlFor="level" className="text-sm font-medium text-fg">
             {t("levelLabel")}
           </label>
           <select
             id="level"
             value={level}
             onChange={(e) => setLevel(e.target.value)}
-            className="mt-1 block w-full rounded border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+            className="flex h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <option value="basic">{t("levelBasic")}</option>
             <option value="enhanced">{t("levelEnhanced")}</option>
@@ -97,73 +94,59 @@ export default function AdminKycPage() {
           </select>
         </div>
 
-        <button
-          onClick={handleSubmit}
-          disabled={isPending || !targetKey}
-          className="rounded bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
-        >
+        <Button onClick={handleSubmit} disabled={isPending || !targetKey}>
           {isPending ? t("applying") : t("applyButton")}
-        </button>
+        </Button>
       </section>
 
-      <section>
-        <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-          {t("userListTitle")}
-        </h2>
+      <section className="space-y-3">
+        <h2 className="text-base font-medium text-fg">{t("userListTitle")}</h2>
         {isLoading ? (
-          <p className="mt-2 text-sm text-zinc-500">{t("loading")}</p>
+          <p className="text-sm text-fg-muted">{t("loading")}</p>
         ) : (
-          <table className="mt-2 min-w-full divide-y divide-zinc-200">
-            <thead>
-              <tr>
-                <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500">
-                  {t("user")}
-                </th>
-                <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500">
-                  {t("currentStatus")}
-                </th>
-                <th className="px-4 py-2 text-right text-xs font-medium text-zinc-500">
-                  {t("actions")}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-200">
-              {data?.users?.map((user) => (
-                <tr key={user.id}>
-                  <td className="px-4 py-2">
-                    <p className="font-mono text-xs text-zinc-500">
-                      {user.publicKey.slice(0, 8)}…{user.publicKey.slice(-4)}
-                    </p>
-                  </td>
-                  <td className="px-4 py-2">
-                    {user.kycVerified ? (
-                      <span className="text-sm text-green-600">{t("verified")}</span>
-                    ) : (
-                      <span className="text-sm text-zinc-500">{t("notVerified")}</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-2 text-right space-x-1">
-                    {!user.kycVerified && (
-                      <button
-                        onClick={() => handleUserOverride(user.publicKey, true)}
-                        className="text-xs text-green-600 hover:text-green-800"
-                      >
-                        {t("approve")}
-                      </button>
-                    )}
-                    {user.kycVerified && (
-                      <button
-                        onClick={() => handleUserOverride(user.publicKey, false)}
-                        className="text-xs text-red-600 hover:text-red-800"
-                      >
-                        {t("revoke")}
-                      </button>
-                    )}
-                  </td>
+          <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+            <table className="min-w-full divide-y divide-line">
+              <thead>
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-fg-muted">
+                    {t("user")}
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-fg-muted">
+                    {t("currentStatus")}
+                  </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-fg-muted">
+                    {t("actions")}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {data?.users?.map((user) => (
+                  <tr key={user.id}>
+                    <td className="px-4 py-3 font-mono text-xs text-fg-muted">
+                      {user.publicKey.slice(0, 8)}…{user.publicKey.slice(-4)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusIndicator
+                        label={user.kycVerified ? t("verified") : t("notVerified")}
+                        tone={user.kycVerified ? "success" : "neutral"}
+                      />
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleUserOverride(user.publicKey, !user.kycVerified)}
+                        className={`text-sm font-medium hover:underline ${
+                          user.kycVerified ? "text-danger" : "text-link"
+                        }`}
+                      >
+                        {user.kycVerified ? t("revoke") : t("approve")}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

@@ -1,20 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { AlertTriangle, ArrowRight, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowRight, Inbox, RefreshCw } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  queryKeys,
-  useAdminDisputes,
-  useVerifySession,
-  type AdminDispute,
-} from "../../../hooks/useApi";
+import { queryKeys, useAdminDisputes, type AdminDispute } from "../../../hooks/useApi";
 import { useSSE } from "../../../hooks/useSSE";
-import { useUserStore } from "../../../stores/useUserStore";
+import { Button } from "../../../components/ui/Button";
+import { EmptyState } from "../../../components/ui/EmptyState";
 import { NEXT_PUBLIC_API_URL } from "../../../lib/apiConfig";
+import { useAdminGuard } from "./useAdminGuard";
 
 function summarize(reason: string) {
   return reason.length > 120 ? `${reason.slice(0, 117)}...` : reason;
@@ -28,84 +23,48 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function useAdminGuard() {
-  const router = useRouter();
-  const user = useUserStore((state) => state.user);
-  const isAuthenticated = useUserStore((state) => state.isAuthenticated);
-  const session = useVerifySession({ enabled: isAuthenticated });
-  const role = session.data?.role ?? user?.role;
-  const isChecking = isAuthenticated && !role && session.isLoading;
-  const isAdmin = role === "admin";
-
-  useEffect(() => {
-    if (!isAuthenticated || (!isChecking && !isAdmin)) {
-      router.replace("/");
-    }
-  }, [isAdmin, isChecking, isAuthenticated, router]);
-
-  return { isAdmin, isChecking };
-}
-
-function EmptyState({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-700">
-      <AlertTriangle className="h-8 w-8 text-zinc-400" aria-hidden="true" />
-      <div>
-        <p className="font-semibold text-zinc-900 dark:text-zinc-50">{title}</p>
-        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
-      </div>
-    </div>
-  );
-}
-
 function DisputesTable({ disputes }: { disputes: AdminDispute[] }) {
   const t = useTranslations("AdminDisputes");
   const locale = useLocale();
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-          <thead className="bg-zinc-50 text-left text-xs font-semibold text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
-            <tr>
-              <th className="px-4 py-3">{t("table.borrower")}</th>
-              <th className="px-4 py-3">{t("table.loanId")}</th>
-              <th className="px-4 py-3">{t("table.reason")}</th>
-              <th className="px-4 py-3">{t("table.submitted")}</th>
-              <th className="px-4 py-3 text-right">{t("table.action")}</th>
+    <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+      <table className="min-w-full divide-y divide-line text-sm">
+        <thead className="text-left text-xs font-medium text-fg-muted">
+          <tr>
+            <th className="px-4 py-3 font-medium">{t("table.borrower")}</th>
+            <th className="px-4 py-3 font-medium">{t("table.loanId")}</th>
+            <th className="px-4 py-3 font-medium">{t("table.reason")}</th>
+            <th className="px-4 py-3 font-medium">{t("table.submitted")}</th>
+            <th className="px-4 py-3 text-right font-medium">{t("table.action")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {disputes.map((dispute) => (
+            <tr key={dispute.id} className="align-top">
+              <td className="max-w-56 px-4 py-4 font-mono text-xs text-fg-muted">
+                <span className="block truncate" title={dispute.borrower}>
+                  {dispute.borrower}
+                </span>
+              </td>
+              <td className="px-4 py-4 font-medium tabular-nums text-fg">#{dispute.loanId}</td>
+              <td className="max-w-md px-4 py-4 text-fg">{summarize(dispute.reason)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-fg-muted">
+                {formatDate(dispute.submittedAt ?? dispute.createdAt)}
+              </td>
+              <td className="px-4 py-4 text-right">
+                <Link
+                  href={`/${locale}/admin/disputes/${dispute.id}`}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-on-primary transition-colors hover:bg-primary-hover"
+                >
+                  {t("review")}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {disputes.map((dispute) => (
-              <tr key={dispute.id} className="align-top">
-                <td className="max-w-56 px-4 py-4 font-mono text-xs text-zinc-700 dark:text-zinc-300">
-                  <span className="block truncate" title={dispute.borrower}>
-                    {dispute.borrower}
-                  </span>
-                </td>
-                <td className="px-4 py-4 font-medium text-zinc-900 dark:text-zinc-50">
-                  #{dispute.loanId}
-                </td>
-                <td className="max-w-md px-4 py-4 text-zinc-600 dark:text-zinc-300">
-                  {summarize(dispute.reason)}
-                </td>
-                <td className="whitespace-nowrap px-4 py-4 text-zinc-500 dark:text-zinc-400">
-                  {formatDate(dispute.submittedAt ?? dispute.createdAt)}
-                </td>
-                <td className="px-4 py-4 text-right">
-                  <Link
-                    href={`/${locale}/admin/disputes/${dispute.id}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
-                  >
-                    {t("review")}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -127,37 +86,43 @@ export default function AdminDisputesPage() {
   });
 
   if (isChecking || !isAdmin) {
-    return <div className="text-sm text-zinc-500 dark:text-zinc-400">{t("checkingAccess")}</div>;
+    return <div className="text-sm text-fg-muted">{t("checkingAccess")}</div>;
   }
 
   return (
     <section className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold tracking-[0.2em] text-indigo-600">{t("eyebrow")}</p>
-          <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">{t("title")}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
-            {t("description")}
-          </p>
+          <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-fg-muted">{t("description")}</p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={() => disputesQuery.refetch()}
-          className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900"
+          leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
         >
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
           {t("refresh")}
-        </button>
+        </Button>
       </header>
 
       {disputesQuery.isLoading ? (
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400">
+        <div className="rounded-xl border border-line bg-surface p-6 text-sm text-fg-muted">
           {t("loading")}
         </div>
       ) : disputesQuery.isError ? (
-        <EmptyState title={t("error.title")} description={t("error.description")} />
+        <EmptyState
+          icon={AlertTriangle}
+          title={t("error.title")}
+          description={t("error.description")}
+          className="rounded-xl border border-line bg-surface"
+        />
       ) : (disputesQuery.data ?? []).length === 0 ? (
-        <EmptyState title={t("empty.title")} description={t("empty.description")} />
+        <EmptyState
+          icon={Inbox}
+          title={t("empty.title")}
+          description={t("empty.description")}
+          className="rounded-xl border border-line bg-surface"
+        />
       ) : (
         <DisputesTable disputes={disputesQuery.data ?? []} />
       )}
