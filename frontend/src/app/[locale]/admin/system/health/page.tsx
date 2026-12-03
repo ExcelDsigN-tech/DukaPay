@@ -2,7 +2,23 @@
 
 import { useTranslations } from "next-intl";
 import { useUserStore } from "../../../../stores/useUserStore";
-import { useAdminSystemHealth } from "../../../../hooks/useApi";
+import { useAdminSystemHealth, type SystemHealthCheck } from "../../../../hooks/useApi";
+import { StatusIndicator } from "../../../../components/ui/StatusIndicator";
+
+const TONE = { ok: "success", degraded: "warning", down: "danger" } as const;
+
+function formatDate(value?: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
+    date,
+  );
+}
+
+function statusTone(status?: SystemHealthCheck["status"]) {
+  return status ? TONE[status] : "neutral";
+}
 
 export default function SystemHealthPage() {
   const t = useTranslations("AdminSystemHealth");
@@ -12,7 +28,7 @@ export default function SystemHealthPage() {
   if (role && role !== "admin" && role !== "super_admin" && role !== "ops" && role !== "support") {
     return (
       <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <div className="rounded-xl border border-line bg-surface p-6 text-sm text-danger">
           {t("forbidden")}
         </div>
       </div>
@@ -22,31 +38,25 @@ export default function SystemHealthPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
       <div>
-        <h1 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">{t("title")}</h1>
-        <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{t("description")}</p>
+        <h1 className="font-display text-2xl font-medium text-fg">{t("title")}</h1>
+        <p className="mt-2 text-sm text-fg-muted">{t("description")}</p>
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-zinc-500">{t("loading")}</p>
+        <p className="text-sm text-fg-muted">{t("loading")}</p>
       ) : isError ? (
-        <p className="text-sm text-red-600">{t("error")}</p>
+        <p className="text-sm text-danger">{t("error")}</p>
       ) : (
         <>
-          <section className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
+          <section className="rounded-xl border border-line bg-surface p-5">
             <div className="mb-4 flex items-center gap-4">
-              <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
-                  data?.status === "ok"
-                    ? "bg-green-100 text-green-800"
-                    : data?.status === "degraded"
-                      ? "bg-yellow-100 text-yellow-800"
-                      : "bg-red-100 text-red-800"
-                }`}
-              >
-                {data?.status.toUpperCase() ?? "UNKNOWN"}
-              </span>
-              <span className="text-xs text-zinc-500">
-                {t("lastChecked")}: {data?.timestamp ?? "—"}
+              <StatusIndicator
+                label={data?.status ? t(`status.${data.status}`) : t("status.unknown")}
+                tone={statusTone(data?.status)}
+                className="text-sm"
+              />
+              <span className="text-xs text-fg-muted">
+                {t("lastChecked")}: {formatDate(data?.timestamp)}
               </span>
             </div>
 
@@ -54,35 +64,21 @@ export default function SystemHealthPage() {
               {data?.checks.map((check) => (
                 <div
                   key={check.name}
-                  className="flex items-center justify-between rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800"
+                  className="flex items-center justify-between rounded-lg border border-line px-4 py-3"
                 >
                   <div>
-                    <p className="text-sm font-medium text-zinc-950 dark:text-zinc-50">
-                      {check.name}
-                    </p>
-                    {check.detail && <p className="text-xs text-zinc-500">{check.detail}</p>}
+                    <p className="font-mono text-sm text-fg">{check.name}</p>
+                    {check.detail && <p className="text-xs text-fg-muted">{check.detail}</p>}
                   </div>
-                  <span
-                    className={`text-xs font-medium ${
-                      check.status === "ok"
-                        ? "text-green-600"
-                        : check.status === "degraded"
-                          ? "text-yellow-600"
-                          : "text-red-600"
-                    }`}
-                  >
-                    {check.status}
-                  </span>
+                  <StatusIndicator label={t(`status.${check.status}`)} tone={TONE[check.status]} />
                 </div>
               ))}
             </div>
           </section>
 
           {data?.jobs && Object.keys(data.jobs).length > 0 && (
-            <section className="rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
-              <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                {t("jobsTitle")}
-              </h2>
+            <section className="rounded-xl border border-line bg-surface p-5">
+              <h2 className="text-base font-medium text-fg">{t("jobsTitle")}</h2>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
                 {Object.entries(data.jobs).map(([name, metrics]) => {
                   const m = metrics as {
@@ -91,15 +87,12 @@ export default function SystemHealthPage() {
                     failuresTotal?: number;
                   };
                   return (
-                    <div
-                      key={name}
-                      className="rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800"
-                    >
-                      <p className="text-sm font-medium text-zinc-950 dark:text-zinc-50">{name}</p>
-                      <p className="text-xs text-zinc-500">
-                        {t("lastRun")}: {m?.lastRunAt ?? "—"}
+                    <div key={name} className="rounded-lg border border-line px-4 py-3">
+                      <p className="font-mono text-sm text-fg">{name}</p>
+                      <p className="mt-1 text-xs text-fg-muted">
+                        {t("lastRun")}: {formatDate(m?.lastRunAt)}
                       </p>
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-xs tabular-nums text-fg-muted">
                         {t("failures")}: {m?.failuresTotal ?? 0}
                       </p>
                     </div>

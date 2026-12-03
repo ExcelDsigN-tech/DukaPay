@@ -14,7 +14,6 @@ jest.mock("next-intl", () => ({
   useLocale: () => "en",
   useTranslations: () => {
     const messages: Record<string, string> = {
-      eyebrow: "Admin Review",
       title: "Disputes",
       description: "Review open default disputes and record the final resolution.",
       checkingAccess: "Checking admin access...",
