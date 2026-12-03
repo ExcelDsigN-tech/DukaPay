@@ -41,6 +41,7 @@ export interface NotificationPreferences {
   emailEnabled: boolean;
   smsEnabled: boolean;
   phone: string | null;
+  inAppEnabled: boolean;
   perTypeOverrides: Record<string, boolean>;
   digestFrequency?: 'off' | 'daily' | 'weekly';
 }
@@ -170,10 +171,20 @@ async function sendSMS(phone: string, message: string) {
   }
 }
 
+function toPreferences(row: Record<string, unknown>): NotificationPreferences {
+  return {
+    emailEnabled: Boolean(row.email_enabled),
+    smsEnabled: Boolean(row.sms_enabled),
+    phone: (row.phone as string | null) ?? null,
+    inAppEnabled: row.in_app_enabled !== false,
+    perTypeOverrides: (row.per_type_overrides as Record<string, boolean> | null) ?? {},
+  };
+}
+
 class NotificationService {
   async getNotificationPreferences(userId: string): Promise<NotificationPreferences> {
     const result = await query(
-      `SELECT email_enabled, sms_enabled, phone
+      `SELECT email_enabled, sms_enabled, phone, in_app_enabled, per_type_overrides
        FROM user_profiles
        WHERE public_key = $1
        LIMIT 1`,
@@ -185,45 +196,50 @@ class NotificationService {
         emailEnabled: false,
         smsEnabled: false,
         phone: null,
+        inAppEnabled: true,
         perTypeOverrides: {},
       };
     }
 
-    const row = result.rows[0];
-    return {
-      emailEnabled: Boolean(row.email_enabled),
-      smsEnabled: Boolean(row.sms_enabled),
-      phone: (row.phone as string | null) ?? null,
-      perTypeOverrides: {},
-    };
+    return toPreferences(result.rows[0]);
   }
 
   async updateNotificationPreferences(
     userId: string,
-    payload: Pick<NotificationPreferences, 'emailEnabled' | 'smsEnabled' | 'phone'>,
+    payload: Pick<NotificationPreferences, 'emailEnabled' | 'smsEnabled' | 'phone'> & {
+      inAppEnabled?: boolean | undefined;
+      perTypeOverrides?: Record<string, boolean> | undefined;
+    },
   ): Promise<NotificationPreferences> {
+    // Fields an older client leaves out keep their stored value.
     const result = await query(
       `UPDATE user_profiles
        SET email_enabled = $2,
            sms_enabled = $3,
-           phone = $4
+           phone = $4,
+           in_app_enabled = COALESCE($5, in_app_enabled),
+           per_type_overrides = COALESCE($6::jsonb, per_type_overrides)
        WHERE public_key = $1
-       RETURNING email_enabled, sms_enabled, phone`,
-      [userId, payload.emailEnabled, payload.smsEnabled, payload.phone],
+       RETURNING email_enabled, sms_enabled, phone, in_app_enabled, per_type_overrides`,
+      [
+        userId,
+        payload.emailEnabled,
+        payload.smsEnabled,
+        payload.phone,
+        payload.inAppEnabled ?? null,
+        payload.perTypeOverrides ? JSON.stringify(payload.perTypeOverrides) : null,
+      ],
     );
 
-    const row = result.rows[0] ?? {
-      email_enabled: payload.emailEnabled,
-      sms_enabled: payload.smsEnabled,
-      phone: payload.phone,
-    };
-
-    return {
-      emailEnabled: Boolean(row.email_enabled),
-      smsEnabled: Boolean(row.sms_enabled),
-      phone: (row.phone as string | null) ?? null,
-      perTypeOverrides: {},
-    };
+    return toPreferences(
+      result.rows[0] ?? {
+        email_enabled: payload.emailEnabled,
+        sms_enabled: payload.smsEnabled,
+        phone: payload.phone,
+        in_app_enabled: payload.inAppEnabled ?? true,
+        per_type_overrides: payload.perTypeOverrides ?? {},
+      },
+    );
   }
 
   /**

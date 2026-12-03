@@ -282,12 +282,19 @@ function NotificationsSection() {
 
     // Sync server-fetched preferences into local editable form state once the
     // query resolves. This is the intended pattern here, not a render-loop.
+    const overrides = data.perTypeOverrides ?? {};
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPrefs((current) => ({
       ...current,
       email: data.emailEnabled,
       sms: data.smsEnabled,
+      inApp: data.inAppEnabled ?? current.inApp,
       phone: data.phone ?? "",
+      loanApproved: overrides.loan_approved ?? current.loanApproved,
+      repaymentDue: overrides.repayment_due ?? current.repaymentDue,
+      repaymentConfirmed: overrides.repayment_confirmed ?? current.repaymentConfirmed,
+      loanDefaulted: overrides.loan_defaulted ?? current.loanDefaulted,
+      scoreChanged: overrides.score_changed ?? current.scoreChanged,
     }));
     // Reset save feedback when fresh server preferences replace the editable form state.
     setSaveError(null);
@@ -331,6 +338,7 @@ function NotificationsSection() {
         emailEnabled: prefs.email,
         smsEnabled: prefs.sms,
         phone: phone || null,
+        inAppEnabled: prefs.inApp,
         perTypeOverrides,
       },
       {
