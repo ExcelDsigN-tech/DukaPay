@@ -15,17 +15,17 @@ interface CreditScoreGaugeProps {
 
 type ScoreBand = {
   label: string;
-  color: string;
-  arcColor: string;
+  /** Theme text colour; the arc strokes with currentColor. */
+  tone: string;
   range: [number, number];
 };
 
 const BANDS: ScoreBand[] = [
-  { label: "Poor", color: "text-red-500", arcColor: "#ef4444", range: [300, 579] },
-  { label: "Fair", color: "text-yellow-500", arcColor: "#eab308", range: [580, 669] },
-  { label: "Good", color: "text-blue-500", arcColor: "#3b82f6", range: [670, 739] },
-  { label: "Very good", color: "text-blue-400", arcColor: "#60a5fa", range: [740, 799] },
-  { label: "Excellent", color: "text-green-500", arcColor: "#22c55e", range: [800, 850] },
+  { label: "Poor", tone: "text-danger", range: [300, 579] },
+  { label: "Fair", tone: "text-warning", range: [580, 669] },
+  { label: "Good", tone: "text-primary", range: [670, 739] },
+  { label: "Very good", tone: "text-primary", range: [740, 799] },
+  { label: "Excellent", tone: "text-ok", range: [800, 850] },
 ];
 
 function getBand(score: number): ScoreBand {
@@ -71,31 +71,23 @@ export function CreditScoreGauge({
     [numericScore],
   );
 
-  const bandArcs = useMemo(() => {
-    return BANDS.map((b) => {
-      const bStart = startAngle + ((b.range[0] - min) / (max - min)) * totalArc;
-      const bEnd = startAngle + ((Math.min(b.range[1], max) - min) / (max - min)) * totalArc;
-      return { ...b, path: describeArc(cx, cy, r, bStart, bEnd) };
-    });
-  }, [min, max, startAngle, totalArc]);
-
   // Loading state
   if (isLoading) {
     return (
       <div className="flex flex-col items-center gap-3">
         <div className="relative" role="status" aria-label="Loading credit score">
-          <svg width="240" height="160" viewBox="0 60 240 140">
+          <svg width="240" height="166" viewBox="0 12 240 166">
             <path
               d={describeArc(120, 120, 100, -120, 120)}
               fill="none"
               stroke="currentColor"
               strokeWidth="14"
               strokeLinecap="round"
-              className="text-zinc-200 dark:text-zinc-800 animate-pulse"
+              className="animate-pulse text-subtle"
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center pt-4">
-            <RefreshCw className="h-8 w-8 animate-spin text-zinc-400" />
+            <RefreshCw className="h-6 w-6 animate-spin text-fg-muted" />
           </div>
         </div>
         <span className="text-sm font-medium text-fg-muted">Loading score</span>
@@ -108,32 +100,31 @@ export function CreditScoreGauge({
     return (
       <div className="flex flex-col items-center gap-3">
         <div className="relative" role="alert" aria-label="Error loading credit score">
-          <svg width="240" height="160" viewBox="0 60 240 140">
+          <svg width="240" height="166" viewBox="0 12 240 166">
             <path
               d={describeArc(120, 120, 100, -120, 120)}
               fill="none"
               stroke="currentColor"
               strokeWidth="14"
               strokeLinecap="round"
-              className="text-zinc-200 dark:text-zinc-800"
+              className="text-subtle"
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center pt-4">
-            <AlertCircle className="h-8 w-8 text-red-500" />
+            <AlertCircle className="h-6 w-6 text-danger" />
           </div>
         </div>
-        <span className="text-sm font-semibold text-red-600 dark:text-red-400">
-          Failed to load score
-        </span>
+        <span className="text-sm font-medium text-danger">Could not load your score</span>
         <p className="max-w-xs text-center text-xs text-fg-muted">
           {error.message || "Unable to fetch your credit score"}
         </p>
         {onRetry && (
           <button
             onClick={onRetry}
-            className="flex items-center gap-2 rounded-md bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+            type="button"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-fg transition-colors hover:bg-subtle"
           >
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
             Retry
           </button>
         )}
@@ -146,14 +137,14 @@ export function CreditScoreGauge({
     return (
       <div className="flex flex-col items-center gap-3">
         <div className="relative" role="img" aria-label="No credit score yet">
-          <svg width="240" height="160" viewBox="0 60 240 140">
+          <svg width="240" height="166" viewBox="0 12 240 166">
             <path
               d={describeArc(120, 120, 100, -120, 120)}
               fill="none"
               stroke="currentColor"
               strokeWidth="14"
               strokeLinecap="round"
-              className="text-zinc-200 dark:text-zinc-800"
+              className="text-subtle"
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center pt-4">
@@ -184,40 +175,22 @@ export function CreditScoreGauge({
         role="img"
         aria-label={`Credit score: ${numericScore}, ${band.label}`}
       >
-        <svg width="240" height="160" viewBox="0 60 240 140">
-          {/* Background band arcs */}
-          {bandArcs.map((b) => (
-            <path
-              key={b.label}
-              d={b.path}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="14"
-              strokeLinecap="round"
-              className="text-zinc-200 dark:text-zinc-800"
-            />
-          ))}
-
-          {/* Colored band segments */}
-          {bandArcs.map((b) => (
-            <path
-              key={`color-${b.label}`}
-              d={b.path}
-              fill="none"
-              stroke={b.arcColor}
-              strokeWidth="14"
-              strokeLinecap="round"
-              opacity={0.2}
-            />
-          ))}
-
-          {/* Active score arc */}
+        <svg width="240" height="166" viewBox="0 12 240 166">
+          <path
+            d={describeArc(cx, cy, r, startAngle, endAngle)}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="10"
+            strokeLinecap="round"
+            className="text-subtle"
+          />
           <path
             d={activePath}
             fill="none"
-            stroke={band.arcColor}
-            strokeWidth="14"
+            stroke="currentColor"
+            strokeWidth="10"
             strokeLinecap="round"
+            className={band.tone}
           />
         </svg>
 
@@ -230,7 +203,7 @@ export function CreditScoreGauge({
       </div>
 
       {/* Band label */}
-      <span className={`text-sm font-medium ${band.color}`}>{band.label}</span>
+      <span className={`text-sm font-medium ${band.tone}`}>{band.label}</span>
 
       {/* Trend indicator */}
       {delta !== null && delta !== 0 && (
@@ -249,8 +222,7 @@ export function CreditScoreGauge({
 
       {/* Tooltip / explanation */}
       <p className="max-w-xs text-center text-xs text-fg-muted">
-        Your credit score ranges from {min} to {max}. Maintain on-time repayments and low
-        utilization to improve your score.
+        Scores run from {min} to {max}. Repaying on time raises yours.
       </p>
     </div>
   );
