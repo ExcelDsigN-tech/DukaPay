@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { WalletCards } from "lucide-react";
+import { ArrowUp, WalletCards } from "lucide-react";
 import { ThemeToggle } from "../ui/ThemeToggle";
 import { HeroAccent } from "./HeroAccent";
 import { HeroFloor } from "./HeroFloor";
@@ -123,6 +123,24 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
           {t("hero.mobileCta")}
         </button>
       </div>
+
+      {/* Back to top: appears once the hero CTA scrolls away. On mobile it sits above the
+          sticky CTA bar. Neutral, so coral stays on the one main action. */}
+      <button
+        type="button"
+        onClick={() => {
+          const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        }}
+        aria-label={t("backToTop")}
+        aria-hidden={ctaVisible}
+        tabIndex={ctaVisible ? -1 : 0}
+        className={`paper-token fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] z-50 flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-surface text-fg transition-[opacity,transform,border-color] duration-300 hover:border-fg-muted sm:right-8 sm:bottom-8 ${
+          ctaVisible ? "pointer-events-none translate-y-3 opacity-0" : "translate-y-0 opacity-100"
+        }`}
+      >
+        <ArrowUp className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+      </button>
     </>
   );
 }

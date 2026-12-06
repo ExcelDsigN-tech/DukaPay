@@ -107,6 +107,7 @@ Tokens live in `frontend/src/app/[locale]/globals.css`: light ("Ivory") in `:roo
 Rules:
 
 - **One primary action per view.** Only that button uses `bg-primary`. Secondary actions use a bordered or neutral button. Progress bars, switches, selected states, dots, avatars and charts use `support`, never `primary`.
+- **Header Connect Wallet is neutral** (outlined) in the app shell, so the page's own main action stays the only coral on screen.
 - **Landing hero exception.** One headline word or phrase may use `text-accent-text` (`#C4472B` light, `#F08A6E` dark), only when the hero has a single primary button. It is 4.2:1 on ivory, so it is for large headline text only.
 - **Links** use `link` (the support teal), not the accent.
 - **Focus ring** is deep teal on light (coral on ivory is under 3:1) and coral on dark.

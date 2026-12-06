@@ -347,7 +347,7 @@ export function Header({ className }: HeaderProps) {
             type="button"
             onClick={handleWalletToggle}
             aria-label="Connect wallet"
-            className="hidden h-10 items-center gap-2 rounded-[10px] bg-primary px-[18px] text-[15px] font-semibold text-on-primary transition-colors hover:bg-primary-hover sm:flex"
+            className="hidden h-10 items-center gap-2 rounded-[10px] border border-line-strong px-[18px] text-[15px] font-semibold text-fg transition-colors hover:border-fg-muted hover:bg-subtle sm:flex"
           >
             <Wallet className="h-[18px] w-[18px]" aria-hidden="true" />
             Connect Wallet
