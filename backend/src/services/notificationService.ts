@@ -245,21 +245,39 @@ class NotificationService {
   /**
    * Persists a new notification and pushes it to any active SSE subscribers
    * for that user.
+   *
+   * Returns null without notifying on any channel when the user turned this
+   * notification type off in per_type_overrides. When in-app notifications are
+   * off, the row is still stored (history and unread count stay complete) but
+   * not pushed over SSE.
    */
-  async createNotification(params: CreateNotificationParams): Promise<Notification> {
+  async createNotification(params: CreateNotificationParams): Promise<Notification | null> {
     const { userId, type, title, message, loanId, actionUrl } = params;
 
     const resolvedActionUrl = actionUrl ?? (loanId != null ? `/loans/${loanId}` : null);
 
     const result = await query(
-      `INSERT INTO notifications (user_id, type, title, message, loan_id, action_url, status)
-       VALUES ($1, $2, $3, $4, $5, $6, 'unread')
-       RETURNING id, user_id, type, title, message, loan_id, action_url, read, status, created_at`,
+      `WITH prefs AS (
+         SELECT in_app_enabled, per_type_overrides FROM user_profiles WHERE public_key = $1
+       ), inserted AS (
+         INSERT INTO notifications (user_id, type, title, message, loan_id, action_url, status)
+         SELECT $1::varchar, $2::varchar, $3::varchar, $4::text, $5::integer, $6::text, 'unread'
+         WHERE NOT EXISTS (
+           SELECT 1 FROM prefs WHERE prefs.per_type_overrides ->> $2::text = 'false'
+         )
+         RETURNING id, user_id, type, title, message, loan_id, action_url, read, status, created_at
+       )
+       SELECT inserted.*, prefs.in_app_enabled FROM inserted LEFT JOIN prefs ON true`,
       [userId, type, title, message, loanId ?? null, resolvedActionUrl],
     );
 
-    const notification = this.mapRow(result.rows[0]);
-    this.broadcast(userId, notification);
+    const row = result.rows[0];
+    if (!row) return null;
+
+    const notification = this.mapRow(row);
+    if (row.in_app_enabled !== false) {
+      this.broadcast(userId, notification);
+    }
 
     // Also trigger external notifications
     await this.notifyUserExternal(userId, message, type);
