@@ -28,7 +28,10 @@ ENV GIT_SHA=$GIT_SHA \
 
 # Install only production dependencies
 COPY package*.json ./
-RUN npm ci --omit=dev && rm -f package-lock.json
+# npm is only needed to install. Removing it drops the base image's bundled
+# npm dependencies (cross-spawn, tar) that the runtime never uses.
+RUN npm ci --omit=dev && rm -f package-lock.json \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Copy compiled output from builder
 COPY --from=builder /app/dist ./dist
