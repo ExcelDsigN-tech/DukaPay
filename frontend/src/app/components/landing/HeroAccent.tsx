@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
  * The one coral phrase in the hero headline. It starts on the phrase from the title
  * (so the h1 reads correctly before hydration and for crawlers), then cycles through
  * `alternates`, redrawing a hand-drawn underline each time. Reduced motion: no cycling.
+ * The h1 carries an aria-label with the plain title, so its accessible name never changes.
  */
 export function HeroAccent({
   children,

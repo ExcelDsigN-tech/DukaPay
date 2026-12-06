@@ -24,10 +24,9 @@ describe("LandingPage", () => {
   it("renders the hero with headline, tagline and network status", () => {
     renderPage();
 
-    // jsdom pads the accent <em> with spaces in the accessible name, so match the text instead.
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      L.hero.title.replace(/<\/?accent>/g, ""),
-    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: L.hero.title.replace(/<\/?accent>/g, "") }),
+    ).toBeInTheDocument();
     expect(screen.getByText(L.hero.tagline)).toBeInTheDocument();
     expect(screen.getAllByText(L.hero.status).length).toBeGreaterThan(0);
   });
