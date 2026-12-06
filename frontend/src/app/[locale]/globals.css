@@ -2,57 +2,45 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ── App themes. Light is "Ivory", dark is "Deep Teal". ──
+   60-30-10: canvas/surface/subtle are the calm 60%, fg/line/support the 30%,
+   and --primary (coral) is the 10% with one job: the main action on a screen.
+   Status colors (ok/warning/danger) sit outside the rule and carry state only.
+   See docs/DESIGN.md "Color". */
 :root {
-  /* WCAG AA Compliant: #171717 on #ffffff (15.9:1) */
-  --background: #ffffff;
-  --foreground: #171717;
-  --focus-ring: #4f46e5;
-  /* Accent as text/links. Indigo-600 on white is 6.29:1 (AA). */
-  --accent-text: #4f46e5;
-
-  /* ── Brand (see docs/DESIGN.md "Brand identity") ── */
-  --brand-teal: #18d6b0;
-  --brand-blue: #3b82f6;
-  --brand-indigo: #6366f1;
-  --brand-ink: #0b1020;
-  --brand-slate: #64748b;
-  --brand-paper: #f5f7fa;
-  /* Logo, wordmark "Pay" and hero moments only. Never on buttons or body text. */
-  --brand-gradient: linear-gradient(135deg, #18d6b0 0%, #3b82f6 52%, #6366f1 100%);
-
-  /* ── App themes (Figma "DukaPay" variables). Paper is light, Cobalt is dark. ── */
-  --canvas: #f6f7f9;
-  --surface: #ffffff;
-  --subtle: #f1f3f6;
-  --nav-active: #e9edf3;
-  --line: #e3e7ee;
-  --line-strong: #cbd2dd;
-  --fg: #0b1020;
-  --fg-muted: #4f586c;
-  --link: #2f5bea;
-  --primary: #0b1020;
-  --primary-hover: #1e2740;
-  --on-primary: #f6f7f9;
+  --canvas: #f3ece9;
+  --surface: #fbf7f5;
+  --subtle: #ece3df;
+  --nav-active: #dde8e6;
+  --line: #e3d9d4;
+  --line-strong: #cdbfb8;
+  --fg: #1b2b2a;
+  /* #55625f on #f3ece9 is 5.4:1 (AA). */
+  --fg-muted: #55625f;
+  /* Deep teal: the 30% support color for active nav, progress, switches, charts. */
+  --support: #234e4b;
+  --on-support: #f3ece9;
+  /* Links take the support color, never the accent. #234e4b on #f3ece9 is 8:1. */
+  --link: #234e4b;
+  /* Coral. Near-black text: #1a1a1a on #ec6745 is 5.5:1 (white fails at 3.2:1). */
+  --primary: #ec6745;
+  --primary-hover: #e4532f;
+  --on-primary: #1a1a1a;
+  /* Coral as text, large headline word only: #c4472b on #f3ece9 is 4.2:1. */
+  --accent-text: #c4472b;
+  /* Coral on ivory is under 3:1, so the light focus ring is deep teal. */
+  --focus-ring: #234e4b;
   --ok: #15803d;
   --warning: #b45309;
   --warning-bg: #fff7e6;
   --warning-border: #f3d9a4;
-  --danger: #b91c1c;
+  /* Crimson, kept clear of the coral accent. Always pair with an icon or label. */
+  --danger: #9f1239;
   --gold: #8f5b0e;
   color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-focus-ring: var(--focus-ring);
-  --color-accent-text: var(--accent-text);
-  --color-brand-teal: var(--brand-teal);
-  --color-brand-blue: var(--brand-blue);
-  --color-brand-indigo: var(--brand-indigo);
-  --color-brand-ink: var(--brand-ink);
-  --color-brand-slate: var(--brand-slate);
-  --color-brand-paper: var(--brand-paper);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-sora), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -64,12 +52,16 @@
   --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
   --color-fg-muted: var(--fg-muted);
+  --color-support: var(--support);
+  --color-on-support: var(--on-support);
   --color-link: var(--link);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   /* Alias for components written shadcn-style (ConfirmTransactionDialog). */
   --color-primary-foreground: var(--on-primary);
+  --color-accent-text: var(--accent-text);
+  --color-focus-ring: var(--focus-ring);
   --color-ok: var(--ok);
   --color-warning: var(--warning);
   --color-warning-bg: var(--warning-bg);
@@ -78,66 +70,34 @@
   --color-gold: var(--gold);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    /* WCAG AA Compliant: #ededed on #0a0a0a (15.5:1) */
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    /* #4F46E5 on #0a0a0a is 3.15:1 (focus ring OK, text fails AA). Indigo-400 is 6.64:1. */
-    --accent-text: #818cf8;
-  }
-}
-
-/* Class-based dark mode for manual toggle. The head script in app/layout.tsx
-   resolves "system" to this class, so Cobalt follows the OS without a media query. */
+/* Class-based dark mode. The head script in app/layout.tsx resolves "system"
+   to this class, so dark follows the OS without a media query. */
 .dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --accent-text: #818cf8;
-  --canvas: #070b16;
-  --surface: #0f1526;
-  --subtle: #141b30;
-  --nav-active: #18213a;
-  --line: #1f2840;
-  --line-strong: #323d5c;
-  --fg: #eef2fa;
-  --fg-muted: #a1aac0;
-  --link: #7aa2ff;
-  --primary: #5b8cff;
-  --primary-hover: #7aa2ff;
-  --on-primary: #070b16;
+  --canvas: #0f1f1e;
+  --surface: #16302e;
+  --subtle: #1b3836;
+  --nav-active: #224644;
+  --line: #244442;
+  --line-strong: #3a5e5b;
+  --fg: #f3ece9;
+  --fg-muted: #a9bdba;
+  /* Light teal so fills read on the dark track. #7fb5af on #16302e is 6.1:1. */
+  --support: #7fb5af;
+  --on-support: #0f1f1e;
+  --link: #7fb5af;
+  --primary: #ec6745;
+  --primary-hover: #f08a6e;
+  --on-primary: #1a1a1a;
+  --accent-text: #f08a6e;
+  /* #ec6745 on #0f1f1e is 5.3:1. */
+  --focus-ring: #ec6745;
   --ok: #4ade80;
   --warning: #fbbf24;
   --warning-bg: #1e1a10;
   --warning-border: #4a3b17;
-  --danger: #fca5a5;
+  --danger: #fda4af;
   --gold: #f2b84b;
   color-scheme: dark;
-}
-
-/* ── Kingdom theme scope ─────────────────────────────────────────── */
-/* Decision: the neutral shell above stays as the app-wide chrome; the
-   Obsidian/neon palette below governs ONLY the gamified surfaces
-   (see docs/DESIGN.md Scope). Apply with <div class="kingdom">. */
-.kingdom {
-  --kingdom-bg: #0d0d12;
-  --kingdom-surface: #16161f;
-  --kingdom-primary: #7c3aed;
-  /* Brand teal. #18D6B0 on #0D0D12 is 10.42:1 (AAA). */
-  --kingdom-secondary: #18d6b0;
-  --kingdom-success: #22c55e;
-  --kingdom-warning: #f59e0b;
-  --kingdom-danger: #ef4444;
-  --kingdom-text: #f1f5f9;
-  /* #64748B on #0D0D12 is 4.07:1: large-text/decorative only, NOT body copy. */
-  --kingdom-text-muted: #64748b;
-  /* #9AA4B5 on #0D0D12 is 7.71:1 (AAA). Use for body copy on obsidian. */
-  --kingdom-text-muted-aa: #9aa4b5;
-  /* Raw #7C3AED as text on #0D0D12 is 3.40:1 (fails AA). Use this lighter
-     purple for text; reserve #7C3AED fills for white-text CTAs (5.70:1, AA). */
-  --kingdom-primary-text: #a78bfa;
-  background: var(--kingdom-bg);
-  color: var(--kingdom-text);
 }
 
 body {

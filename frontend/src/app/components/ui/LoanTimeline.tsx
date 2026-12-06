@@ -31,7 +31,7 @@ export function LoanTimeline({ events }: LoanTimelineProps) {
           <li key={`${event.type}-${event.timestamp}-${index}`} className="flex gap-3">
             {/* Timeline spine */}
             <div className="flex flex-col items-center">
-              <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-primary ring-2 ring-surface" />
+              <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-support ring-2 ring-surface" />
               {!isLast && <span className="mt-1 flex-1 w-px bg-subtle" />}
             </div>
 

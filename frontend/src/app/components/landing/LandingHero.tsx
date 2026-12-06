@@ -43,10 +43,10 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
           <header className="flex h-16 items-center justify-between gap-6 border-b border-line sm:h-[76px]">
             <Link href={`/${locale}`} aria-label={t("nav.home")} className="block leading-none">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/dukapay-logo-paper.svg" alt="" className="h-8 w-auto dark:hidden" />
+              <img src="/brand/dukapay-logo-ivory.svg" alt="" className="h-8 w-auto dark:hidden" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/dukapay-logo-cobalt.svg"
+                src="/brand/dukapay-logo-deep-teal.svg"
                 alt=""
                 className="hidden h-8 w-auto dark:block"
               />
@@ -73,7 +73,14 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
                 id="landing-hero-title"
                 className="m-0 font-display text-[clamp(38px,5.2vw,72px)] font-semibold leading-[1.04] tracking-[-0.04em] text-balance text-fg"
               >
-                {t("hero.title")}
+                {t.rich("hero.title", {
+                  // The one accent word on the page, paired with the hero CTA.
+                  accent: (chunks) => (
+                    <em className="text-accent-text not-italic underline decoration-2 underline-offset-[0.12em]">
+                      {chunks}
+                    </em>
+                  ),
+                })}
               </h1>
               <p className="m-0 max-w-[34em] text-[clamp(17px,1.4vw,20px)] leading-relaxed text-fg-muted">
                 {t("hero.tagline")}

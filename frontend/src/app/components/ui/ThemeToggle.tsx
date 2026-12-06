@@ -26,7 +26,7 @@ export function ThemeToggle() {
     );
   }
 
-  // The icon shows where the switch goes, as in the Figma nav: sun on Cobalt, moon on Paper.
+  // The icon shows where the switch goes, as in the Figma nav: sun on Deep Teal, moon on Ivory.
   const isDark = (theme === "system" ? getSystemTheme() : theme) === "dark";
   const Icon = isDark ? Sun : Moon;
   const label = isDark ? "Switch to light theme" : "Switch to dark theme";

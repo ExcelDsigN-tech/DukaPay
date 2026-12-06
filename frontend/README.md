@@ -227,27 +227,26 @@ Design-system primitives live in [`src/app/components/ui/`](src/app/components/u
 
 Tailwind CSS 4 is configured via CSS-first `@import "tailwindcss"` in
 [`src/app/[locale]/globals.css`](src/app/%5Blocale%5D/globals.css); there is no
-`tailwind.config.ts` file. Design tokens are declared as CSS custom properties in `:root`:
+`tailwind.config.ts` file. Design tokens are CSS custom properties: the light
+theme in `:root`, the dark theme in `.dark`, exposed to Tailwind through
+`@theme inline` (`bg-canvas`, `text-fg`, `bg-support`, `bg-primary` ...).
 
 ```css
-@import "tailwindcss";
-
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --focus-ring: #2563eb;
+  --canvas: #f3ece9; /* 60% calm */
+  --support: #234e4b; /* 30% support */
+  --primary: #ec6745; /* 10% accent: the main action only */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-support: var(--support);
+  --color-primary: var(--primary);
 }
 ```
 
-Dark mode is driven by the `.dark` class (set by `useThemeStore`) and also respects
-`prefers-color-scheme`.
+Dark mode is driven by the `.dark` class (set by `useThemeStore`; "system"
+follows `prefers-color-scheme`). Color rules are in `docs/DESIGN.md` ("Color").
 
 ## Testing
 

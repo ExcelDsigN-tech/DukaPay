@@ -94,7 +94,7 @@ export function CreditScoreTrendChart({ data, className }: CreditScoreTrendChart
               dot={{ r: 3, fill: "currentColor", strokeWidth: 0 }}
               activeDot={{ r: 4 }}
               name="Score"
-              className="text-primary"
+              className="text-support"
               isAnimationActive={false}
             />
           </LineChart>

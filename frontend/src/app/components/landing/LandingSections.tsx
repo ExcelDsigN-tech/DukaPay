@@ -129,7 +129,7 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
                     </span>
                   </div>
                   <div className="h-2 rounded-full bg-line">
-                    <i className="block h-full w-[36%] rounded-full bg-primary" data-loan-bar />
+                    <i className="block h-full w-[36%] rounded-full bg-support" data-loan-bar />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 border-t border-line pt-4">
@@ -245,7 +245,7 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
                       cy="60"
                       r={GAUGE_R}
                       fill="none"
-                      stroke="var(--primary)"
+                      stroke="var(--support)"
                       strokeWidth="10"
                       strokeLinecap="round"
                       strokeDasharray={gaugeDash(SCORE_B)}
@@ -292,7 +292,7 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
                       <div className="h-1.5 flex-1 rounded-full bg-line">
                         <i
                           data-quest-bar
-                          className={`block h-full rounded-full bg-primary ${
+                          className={`block h-full rounded-full bg-support ${
                             index === 0 ? "w-full" : index === 1 ? "w-full" : "w-[40%]"
                           }`}
                         />
@@ -363,7 +363,7 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
                 <div className="flex items-start gap-3 text-[15px] text-fg-muted">
                   <i
                     data-ack
-                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-primary text-on-primary transition-colors duration-300"
+                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] bg-support text-on-support transition-colors duration-300"
                   >
                     <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
                   </i>
@@ -410,7 +410,7 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
             />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brand/dukapay-mark-cobalt.svg"
+              src="/brand/dukapay-mark-deep-teal.svg"
               alt=""
               loading="lazy"
               className="hidden h-16 w-16 dark:block"
@@ -440,14 +440,14 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
             <div className="flex max-w-[340px] flex-col gap-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/dukapay-logo-paper.svg"
+                src="/brand/dukapay-logo-ivory.svg"
                 alt="DukaPay"
                 loading="lazy"
                 className="h-7 w-auto self-start dark:hidden"
               />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/dukapay-logo-cobalt.svg"
+                src="/brand/dukapay-logo-deep-teal.svg"
                 alt="DukaPay"
                 loading="lazy"
                 className="hidden h-7 w-auto self-start dark:block"

@@ -47,7 +47,7 @@ export function BottomNav() {
               )}
               aria-current={isActive ? "page" : undefined}
             >
-              <item.icon className={cn("h-5 w-5", isActive && "text-primary")} aria-hidden="true" />
+              <item.icon className={cn("h-5 w-5", isActive && "text-support")} aria-hidden="true" />
               <span>{item.name}</span>
             </Link>
           );

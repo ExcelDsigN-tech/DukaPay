@@ -210,14 +210,14 @@ export function HeroNetwork() {
             fill: "none",
             "stroke-width": 2.5,
             "stroke-linecap": "round",
-            stroke: "var(--primary)",
+            stroke: "var(--support)",
             opacity: 0,
           },
           gT,
         ) as SVGPathElement;
         const dot = el(
           "circle",
-          { r: 4.5, fill: "var(--primary)", opacity: 0 },
+          { r: 4.5, fill: "var(--support)", opacity: 0 },
           gT,
         ) as SVGCircleElement;
         paths[id] = { trail, dot, len: trail.getTotalLength(), to };
@@ -237,7 +237,7 @@ export function HeroNetwork() {
           cy: hy,
           r: hr + 10,
           fill: "none",
-          stroke: "var(--primary)",
+          stroke: "var(--support)",
           "stroke-width": 4,
           "stroke-linecap": "round",
           transform: `rotate(-90 ${hx} ${hy})`,
@@ -251,7 +251,7 @@ export function HeroNetwork() {
           cy: hy,
           r: hr + 10,
           fill: "none",
-          stroke: "var(--primary)",
+          stroke: "var(--support)",
           "stroke-width": 2,
           opacity: 0,
         },
@@ -360,7 +360,7 @@ export function HeroNetwork() {
         const p = state.paths[id];
         let lt = tl;
         if (e > LOOP && tl < e - LOOP) lt = tl + LOOP;
-        const color = tone === "gold" ? "var(--gold)" : "var(--primary)";
+        const color = tone === "gold" ? "var(--gold)" : "var(--support)";
         if (lt >= s && lt <= e) {
           const at = ease((lt - s) / (e - s)) * p.len;
           const tail = Math.min(70, at);
@@ -390,7 +390,7 @@ export function HeroNetwork() {
       }
     }
 
-    const toneClass: Record<Tone, string> = { "": "bg-primary", ok: "bg-ok", gold: "bg-gold" };
+    const toneClass: Record<Tone, string> = { "": "bg-support", ok: "bg-ok", gold: "bg-gold" };
     const makeItem = (text: string, tone: Tone) => {
       const li = document.createElement("li");
       li.className =

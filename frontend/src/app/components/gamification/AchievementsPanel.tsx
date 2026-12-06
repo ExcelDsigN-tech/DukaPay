@@ -50,7 +50,7 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
             initial={animationsEnabled ? { width: 0 } : { width: `${completionPercentage}%` }}
             animate={{ width: `${completionPercentage}%` }}
             transition={{ duration: 0.8, ease: "easeOut" }}
-            className="h-full bg-primary"
+            className="h-full bg-support"
           />
         </div>
       </CardHeader>
@@ -115,7 +115,7 @@ export function AchievementsPanel({ className }: AchievementsPanelProps) {
                             }
                             animate={{ width: `${progressPercentage}%` }}
                             transition={{ duration: 0.5, ease: "easeOut" }}
-                            className="h-full bg-primary"
+                            className="h-full bg-support"
                           />
                         </div>
                       </div>

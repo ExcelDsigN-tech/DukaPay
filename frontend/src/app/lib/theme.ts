@@ -41,6 +41,6 @@ export function resolveInitialTheme(): Theme {
       return presetTheme as Theme;
     }
   }
-  // Cobalt (dark) is the default until the user picks a theme.
+  // Deep Teal (dark) is the default until the user picks a theme.
   return getStoredTheme() ?? "dark";
 }

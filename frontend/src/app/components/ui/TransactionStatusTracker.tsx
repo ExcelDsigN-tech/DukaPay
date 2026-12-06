@@ -82,7 +82,7 @@ export function TransactionStatusTracker({
           {isPending && (
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
               <div
-                className="h-full bg-primary transition-[width] duration-300"
+                className="h-full bg-support transition-[width] duration-300"
                 style={{ width: `${progress}%` }}
               />
             </div>

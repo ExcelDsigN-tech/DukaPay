@@ -236,13 +236,13 @@ export function Header({ className }: HeaderProps) {
         <Link href={`/${locale}`} className="flex items-center lg:hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/dukapay-logo-paper.svg"
+            src="/brand/dukapay-logo-ivory.svg"
             alt="DukaPay"
             className="h-[26px] w-auto dark:hidden"
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/dukapay-logo-cobalt.svg"
+            src="/brand/dukapay-logo-deep-teal.svg"
             alt="DukaPay"
             className="hidden h-[26px] w-auto dark:block"
           />

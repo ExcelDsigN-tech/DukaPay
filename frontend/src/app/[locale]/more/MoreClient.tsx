@@ -29,17 +29,17 @@ function shortAddress(address: string) {
 function MoreGroup({ label, items }: { label?: string; items: MoreItem[] }) {
   return (
     <section className="space-y-2">
-      {label && <h2 className="text-sm font-medium text-zinc-500 dark:text-zinc-400">{label}</h2>}
-      <ul className="divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950">
+      {label && <h2 className="text-sm font-medium text-fg-muted">{label}</h2>}
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {items.map(({ name, href, icon: Icon }) => (
           <li key={href}>
             <Link
               href={href}
-              className="flex min-h-[52px] items-center gap-3 px-4 text-[15px] font-medium text-zinc-900 transition-colors hover:bg-zinc-50 dark:text-zinc-50 dark:hover:bg-zinc-900"
+              className="flex min-h-[52px] items-center gap-3 px-4 text-[15px] font-medium text-fg transition-colors hover:bg-subtle"
             >
-              <Icon className="h-5 w-5 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
+              <Icon className="h-5 w-5 text-fg-muted" aria-hidden="true" />
               <span className="flex-1">{name}</span>
-              <ChevronRight className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4 text-fg-muted" aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -63,19 +63,19 @@ export default function MoreClient() {
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">{t("title")}</h1>
+      <h1 className="text-2xl font-semibold text-fg">{t("title")}</h1>
 
-      <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 font-semibold text-white">
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-support font-semibold text-on-support">
           {address ? address.charAt(0) : "?"}
         </div>
         <div className="min-w-0">
-          <p className="truncate font-mono text-[15px] font-medium text-zinc-900 dark:text-zinc-50">
+          <p className="truncate font-mono text-[15px] font-medium text-fg">
             {address ? shortAddress(address) : t("notConnected")}
           </p>
           {isConnected && (
-            <p className="flex items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-              <span className="h-2 w-2 rounded-full bg-green-500" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 text-sm text-fg-muted">
+              <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
               {network?.name ?? t("unknownNetwork")} · {t("connected")}
             </p>
           )}

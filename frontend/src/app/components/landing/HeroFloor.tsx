@@ -10,9 +10,9 @@ import { useEffect, useRef } from "react";
 
 type Palette = { line: string; star: string; bg: string; k: number };
 
-// Paper ink at 45% strength without the horizon band; Cobalt at full strength.
-const PAPER: Palette = { line: "11,16,32", star: "11,16,32", bg: "246,247,249", k: 0.45 };
-const COBALT: Palette = { line: "91,140,255", star: "214,226,255", bg: "7,11,22", k: 1 };
+// Ivory ink at 45% strength without the horizon band; Deep Teal at full strength.
+const IVORY: Palette = { line: "27,43,42", star: "27,43,42", bg: "243,236,233", k: 0.45 };
+const DEEP_TEAL: Palette = { line: "127,181,175", star: "243,236,233", bg: "15,31,30", k: 1 };
 
 type Particle = {
   x: number;
@@ -35,7 +35,7 @@ export function HeroFloor() {
 
     const root = document.documentElement;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    let pal = root.classList.contains("dark") ? COBALT : PAPER;
+    let pal = root.classList.contains("dark") ? DEEP_TEAL : IVORY;
     let W = 0;
     let H = 0;
     let parts: Particle[] = [];
@@ -147,7 +147,7 @@ export function HeroFloor() {
 
     // redraw when the theme class flips
     const themeObserver = new MutationObserver(() => {
-      pal = root.classList.contains("dark") ? COBALT : PAPER;
+      pal = root.classList.contains("dark") ? DEEP_TEAL : IVORY;
       draw(0);
     });
     themeObserver.observe(root, { attributes: true, attributeFilter: ["class"] });

@@ -16,8 +16,11 @@ export default function GlobalError({
 
   return (
     <html lang="en">
+      {/* globals.css is not loaded here, so the light theme values are inlined. */}
       <body
         style={{
+          background: "#f3ece9",
+          color: "#1b2b2a",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -30,7 +33,7 @@ export default function GlobalError({
         }}
       >
         <h1 style={{ fontSize: "1.5rem", fontWeight: 600 }}>Something went wrong</h1>
-        <p style={{ color: "#6b7280", maxWidth: "400px" }}>
+        <p style={{ color: "#55625f", maxWidth: "400px" }}>
           An unexpected error occurred. Our team has been notified.
         </p>
         <button
@@ -39,8 +42,8 @@ export default function GlobalError({
             padding: "0.5rem 1.25rem",
             borderRadius: "0.375rem",
             border: "none",
-            background: "#2563eb",
-            color: "#fff",
+            background: "#ec6745",
+            color: "#1a1a1a",
             cursor: "pointer",
             fontSize: "0.875rem",
           }}

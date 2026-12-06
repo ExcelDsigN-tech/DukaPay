@@ -80,7 +80,7 @@ function NotificationRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {!notification.read && (
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-support" aria-hidden="true" />
           )}
           <h2 className={`text-sm text-fg ${notification.read ? "" : "font-medium"}`}>
             {notification.title}

@@ -128,7 +128,7 @@ export default function AgentDashboardPage() {
                 aria-valuenow={vault.float}
                 className="mt-5 h-3 overflow-hidden rounded-full bg-subtle"
               >
-                <div className="h-full rounded-full bg-primary" style={{ width: `${floatPct}%` }} />
+                <div className="h-full rounded-full bg-support" style={{ width: `${floatPct}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-xs tabular-nums text-fg-muted">
                 <span>{formatPercent(floatPct)}</span>

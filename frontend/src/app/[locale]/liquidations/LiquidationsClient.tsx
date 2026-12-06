@@ -24,11 +24,11 @@ function formatRatio(value: number) {
 
 function LiquidationsSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface">
       {[0, 1, 2].map((item) => (
         <div
           key={item}
-          className="grid gap-4 border-b border-zinc-100 p-4 last:border-b-0 dark:border-zinc-800 md:grid-cols-5"
+          className="grid gap-4 border-b border-line p-4 last:border-b-0 md:grid-cols-5"
         >
           <Skeleton className="h-5 w-28" />
           <Skeleton className="h-5 w-24" />
@@ -54,10 +54,10 @@ function LiquidationsTable({
   const locale = useLocale();
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-          <thead className="bg-zinc-50 text-left text-xs font-semibold text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+        <table className="min-w-full divide-y divide-line text-sm">
+          <thead className="bg-subtle text-left text-xs font-semibold text-fg-muted">
             <tr>
               <th className="px-4 py-3">{t("table.loan")}</th>
               <th className="px-4 py-3">{t("table.borrower")}</th>
@@ -67,25 +67,23 @@ function LiquidationsTable({
               <th className="px-4 py-3 text-right">{t("table.action")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <tbody className="divide-y divide-line">
             {loans.map((loan) => (
               <tr key={loan.loanId} className="align-middle">
-                <td className="px-4 py-4 font-semibold text-zinc-900 dark:text-zinc-50">
-                  #{loan.loanId}
-                </td>
-                <td className="max-w-56 px-4 py-4 font-mono text-xs text-zinc-600 dark:text-zinc-300">
+                <td className="px-4 py-4 font-semibold text-fg">#{loan.loanId}</td>
+                <td className="max-w-56 px-4 py-4 font-mono text-xs text-fg-muted">
                   <span className="block truncate" title={loan.borrower}>
                     {loan.borrower || t("unknownBorrower")}
                   </span>
                 </td>
-                <td className="px-4 py-4 text-zinc-600 dark:text-zinc-300">
+                <td className="px-4 py-4 text-fg-muted">
                   {formatCurrency(loan.collateral, locale)}
                 </td>
-                <td className="px-4 py-4 text-zinc-600 dark:text-zinc-300">
+                <td className="px-4 py-4 text-fg-muted">
                   {formatCurrency(loan.totalDebt, locale)}
                 </td>
                 <td className="px-4 py-4">
-                  <span className="inline-flex items-center gap-2 rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-500/10 dark:text-red-300">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-danger/10 px-2.5 py-1 text-xs font-semibold text-danger">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                     {formatRatio(loan.healthFactor || loan.collateralRatio)}
                   </span>
@@ -95,7 +93,7 @@ function LiquidationsTable({
                     type="button"
                     onClick={() => onLiquidate(loan)}
                     disabled={pendingLoanId === loan.loanId}
-                    className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
+                    className="inline-flex items-center gap-2 rounded-lg bg-fg px-3 py-2 text-sm font-semibold text-canvas transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                     {pendingLoanId === loan.loanId ? t("liquidating") : t("liquidate")}
@@ -155,18 +153,14 @@ export default function LiquidationsClient() {
     <section className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold tracking-[0.2em] text-red-600">{t("eyebrow")}</p>
-          <h1 className="mt-2 text-3xl font-semibold text-zinc-900 dark:text-zinc-50">
-            {t("title")}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
-            {t("description")}
-          </p>
+          <p className="text-sm font-semibold tracking-[0.2em] text-danger">{t("eyebrow")}</p>
+          <h1 className="mt-2 text-3xl font-semibold text-fg">{t("title")}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-fg-muted">{t("description")}</p>
         </div>
         <button
           type="button"
           onClick={() => liquidatableQuery.refetch()}
-          className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900"
+          className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-semibold text-fg-muted transition hover:bg-subtle"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           {t("refresh")}

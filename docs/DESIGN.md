@@ -31,8 +31,8 @@ Streamlined the **Expansion Loan** interface to present critical data (repayment
 
 Developed a cohesive visual language built around:
 
-- Deep obsidian base palette for the dark mode environment
-- Neon purples and teals as primary accent colors
+- A calm ivory and deep teal base, with one coral accent for the next step
+- Status colors that only ever carry state (see Color)
 - A premium "Exalted" brand feel that signals trust and sophistication
 
 ---
@@ -48,7 +48,7 @@ Developed a cohesive visual language built around:
 
 ## Brand identity
 
-Logo files live in `frontend/public/brand/`. Use them as-is; never redraw, recolour or add effects.
+Logo files live in `frontend/public/brand/`. Use them as-is; never redraw or add effects. Recolour only together with the app palette in `globals.css`.
 
 ### The mark
 
@@ -70,27 +70,16 @@ The wordmark is Sora Bold with the same slit cut into the D of "Duka". It is out
 
 | Tier | Version | Use |
 |---|---|---|
-| Primary | Flat: ink `#0B1020` on light, white on dark | Documents, partners, print, receipts, anything formal |
-| Digital | Gradient | Website, app, social, campaigns |
-| Dark | Gradient on ink | Dark mode, dashboards, developer docs, decks |
+| Primary | Flat: ink `#1B2B2A` on light, white on dark | Documents, partners, print, receipts, anything formal |
+| App light | `dukapay-logo-ivory.svg`: mark and "Pay" deep teal `#234E4B`, "Duka" ink | Header, sidebar, landing on the Ivory theme |
+| App dark | `dukapay-logo-deep-teal.svg`: mark and "Pay" teal `#7FB5AF`, "Duka" ivory `#F3ECE9` | Same places on the Deep Teal theme |
+| Digital | Gradient, teal `#7FB5AF` to deep teal `#234E4B` (lighter teal ramp on dark) | Website, social, campaigns |
 
-Flat is the master. The gradient is an expression, never a requirement.
+Flat is the master. The gradient is an expression, never a requirement. The logo never uses the coral accent: coral is reserved for the main action.
 
 ### Brand palette
 
-Tokens: `--brand-*` in `globals.css`, exposed to Tailwind as `brand-teal`, `brand-blue`, `brand-indigo`, `brand-ink`, `brand-slate`, `brand-paper`.
-
-| Token | Value | Use |
-|---|---|---|
-| `--brand-teal` | `#18D6B0` | Gradient start, Kingdom secondary, success moments |
-| `--brand-blue` | `#3B82F6` | Gradient middle |
-| `--brand-indigo` | `#6366F1` | Gradient end, "Pay" in the wordmark |
-| `--brand-ink` | `#0B1020` | Flat logo, dark brand surfaces |
-| `--brand-slate` | `#64748B` | Tagline on light backgrounds |
-| `--brand-paper` | `#F5F7FA` | Light brand surfaces |
-| `--brand-gradient` | `135deg, #18D6B0 → #3B82F6 52% → #6366F1` | Logo, wordmark "Pay", hero moments only |
-
-App-shell buttons and focus stay on indigo `#4F46E5` (white text 6.29:1). For accent text and links use `--accent-text`: `#4F46E5` on light, `#818CF8` on dark (6.64:1; raw `#4F46E5` on `#0a0a0a` is only 3.15:1).
+The logo uses the app palette's 30% support teals (see Color), so there are no separate brand color tokens. Never use the logo gradient for buttons, links or text.
 
 ### Typography
 
@@ -99,44 +88,46 @@ App-shell buttons and focus stay on indigo `#4F46E5` (white text 6.29:1). For ac
 
 ---
 
-## Color Palette
+## Color
 
-> **Scope decision (stay distinct):** the neutral shell in
-> `frontend/src/app/[locale]/globals.css` (`--background`/`--foreground`)
-> remains the app-wide chrome (dashboard, forms, settings). The palette below
-> governs ONLY the gamified surfaces: the `/kingdom` route
-> (`KingdomClient`, `KingdomProgressWidget`, `AchievementsPanel`,
-> `GamificationSettings`, `LevelUpModal`, `XPGainAnimation`), the quest/tier
-> modules described here, and the disconnected-wallet landing page
-> (`components/landing/LandingPage.tsx`). It is formalized as reusable tokens
-> under the `.kingdom` scope in `globals.css`. New code must use those
-> variables instead of ad hoc hex/Tailwind classes.
+Tokens live in `frontend/src/app/[locale]/globals.css`: light ("Ivory") in `:root`, dark ("Deep Teal") in `.dark`. Use the Tailwind classes (`bg-canvas`, `text-fg`, `bg-support`, `bg-primary` ...), never raw hex or Tailwind palette classes.
 
-| Role | Value |
-|---|---|
-| Background | `#0D0D12` (Obsidian) |
-| Surface | `#16161F` |
-| Primary Accent | `#7C3AED` (Neon Purple) |
-| Secondary Accent | `#18D6B0` (Brand teal) |
-| Success | `#22C55E` |
-| Warning | `#F59E0B` |
-| Danger | `#EF4444` |
-| Text Primary | `#F1F5F9` |
-| Text Muted | `#64748B` (large text / decorative only; see contrast table) |
-| Text Muted (body-safe) | `#9AA4B5` (`--kingdom-text-muted-aa`) |
-| Primary Text on dark | `#A78BFA` (`--kingdom-primary-text`; raw `#7C3AED` as text fails AA) |
+### 60-30-10: one accent, one job
+
+| Share | Role | Tokens | Light | Dark |
+|---|---|---|---|---|
+| 60% calm | Backgrounds and surfaces | `canvas`, `surface`, `subtle` | `#F3ECE9`, `#FBF7F5`, `#ECE3DF` | `#0F1F1E`, `#16302E`, `#1B3836` |
+| 30% support | Text, lines, active nav, progress, switches, chart lines, links | `fg`, `fg-muted`, `line`, `support`, `link` | `#1B2B2A`, `#55625F`, `#234E4B` | `#F3ECE9`, `#A9BDBA`, `#7FB5AF` |
+| 10% accent | The main action on a screen, nothing else | `primary`, `on-primary` | `#EC6745` with `#1A1A1A` text | same |
+
+Rules:
+
+- **One primary action per view.** Only that button uses `bg-primary`. Secondary actions use a bordered or neutral button. Progress bars, switches, selected states, dots, avatars and charts use `support`, never `primary`.
+- **Landing hero exception.** One headline word or phrase may use `text-accent-text` (`#C4472B` light, `#F08A6E` dark), only when the hero has a single primary button. It is 4.2:1 on ivory, so it is for large headline text only.
+- **Links** use `link` (the support teal), not the accent.
+- **Focus ring** is deep teal on light (coral on ivory is under 3:1) and coral on dark.
+- **Coral needs dark text.** White on `#EC6745` is 3.2:1 and fails AA.
+
+### Status colors sit outside the rule
+
+`ok`, `warning`, `danger` carry state only (paid, due soon, overdue), never decoration and never actions. `danger` is crimson `#9F1239` (dark `#FDA4AF`) so it stays clear of the coral accent; always pair it with an icon or a label. `gold` is reserved for gamification rewards (crowns, tiers). Charts use `support` and the status colors, not the accent.
 
 ### Contrast verification (WCAG 2.1, normal text AA ≥ 4.5:1)
 
-| Pair | Ratio | Verdict | Rule |
-|---|---|---|---|
-| `#F1F5F9` on `#0D0D12` | 17.69:1 | AAA pass | Default body text |
-| `#18D6B0` on `#0D0D12` | 10.42:1 | AAA pass | Teal accents/links |
-| White on `#7C3AED` | 5.70:1 | AA pass | CTA buttons (white text on purple fill) |
-| `#22C55E` on `#0D0D12` | 8.51:1 | AAA pass | Success |
-| `#9AA4B5` on `#0D0D12` | 7.71:1 | AAA pass | Body copy where muted tone is wanted |
-| `#64748B` on `#0D0D12` | 4.07:1 | **Fail normal AA** (large-text only) | Never body copy; headings ≥18.66px bold / ≥24px only |
-| `#7C3AED` on `#0D0D12` | 3.40:1 | **Fail normal AA** (large-text only) | Never body text; use `#A78BFA` or white-on-purple instead |
+| Pair | Ratio | Verdict |
+|---|---|---|
+| `fg` `#1B2B2A` on canvas `#F3ECE9` | 12.62:1 | AAA |
+| `fg-muted` `#55625F` on subtle `#ECE3DF` | 5.04:1 | AA |
+| `link` `#234E4B` on canvas | 7.95:1 | AAA |
+| `#1A1A1A` on primary `#EC6745` | 5.46:1 | AA |
+| `#1A1A1A` on primary-hover `#E4532F` | 4.62:1 | AA |
+| `accent-text` `#C4472B` on canvas | 4.20:1 | Large text only |
+| `danger` `#9F1239` on canvas | 6.87:1 | AA |
+| `ok` `#15803D` / `warning` `#B45309` on surface | 4.71 / 4.72:1 | AA |
+| Dark `fg-muted` `#A9BDBA` on subtle `#1B3836` | 6.41:1 | AA |
+| Dark `link` `#7FB5AF` on surface `#16302E` | 6.10:1 | AA |
+| Dark focus `#EC6745` on canvas `#0F1F1E` | 5.34:1 | Pass (3:1 needed) |
+| Dark `danger` `#FDA4AF` on surface | 7.42:1 | AAA |
 
 ---
 

@@ -115,13 +115,13 @@ export function Sidebar({ onClose, className }: SidebarProps) {
         <Link href={`/${locale}`} className="flex items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/dukapay-logo-paper.svg"
+            src="/brand/dukapay-logo-ivory.svg"
             alt="DukaPay"
             className="h-[31px] w-auto dark:hidden"
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/dukapay-logo-cobalt.svg"
+            src="/brand/dukapay-logo-deep-teal.svg"
             alt="DukaPay"
             className="hidden h-[31px] w-auto dark:block"
           />
@@ -159,7 +159,7 @@ export function Sidebar({ onClose, className }: SidebarProps) {
             aria-hidden="true"
             className={cn(
               "flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] font-display text-sm font-semibold",
-              isConnected ? "bg-primary text-on-primary" : "bg-line-strong text-fg",
+              isConnected ? "bg-support text-on-support" : "bg-line-strong text-fg",
             )}
           >
             {isConnected && address ? address.charAt(0) : "?"}
@@ -202,7 +202,7 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
       <item.icon
         aria-hidden="true"
         strokeWidth={2}
-        className={cn("h-5 w-5 shrink-0", isActive ? "text-primary" : "text-current")}
+        className={cn("h-5 w-5 shrink-0", isActive ? "text-support" : "text-current")}
       />
       {item.name}
     </Link>
