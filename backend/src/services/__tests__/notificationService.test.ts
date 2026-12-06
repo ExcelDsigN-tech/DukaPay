@@ -62,7 +62,7 @@ describe('notificationService', () => {
         loanId: 42,
       });
 
-      expect(notification.actionUrl).toBe('/loans/42');
+      expect(notification?.actionUrl).toBe('/loans/42');
       const insertCall = mockQuery.mock.calls[0] as [string, unknown[]];
       expect(insertCall[1]).toContain('/loans/42');
     });
@@ -106,7 +106,7 @@ describe('notificationService', () => {
         actionUrl: '/remittances/99',
       });
 
-      expect(notification.actionUrl).toBe('/remittances/99');
+      expect(notification?.actionUrl).toBe('/remittances/99');
     });
 
     it('returns null actionUrl when neither loanId nor actionUrl provided', async () => {
@@ -147,7 +147,86 @@ describe('notificationService', () => {
         message: 'Your score changed',
       });
 
-      expect(notification.actionUrl).toBeUndefined();
+      expect(notification?.actionUrl).toBeUndefined();
+    });
+  });
+
+  describe('createNotification preferences', () => {
+    const row = (inAppEnabled: boolean | null) => ({
+      id: 7,
+      user_id: 'user4',
+      type: 'loan_approved',
+      title: 'Loan Approved',
+      message: 'Your loan has been approved',
+      loan_id: null,
+      action_url: null,
+      read: false,
+      status: 'unread',
+      created_at: new Date('2026-05-28T12:00:00.000Z'),
+      in_app_enabled: inAppEnabled,
+    });
+    const externalPrefs = {
+      rows: [{ email: null, phone: null, email_enabled: false, sms_enabled: false }],
+      rowCount: 1,
+    };
+    const params = {
+      userId: 'user4',
+      type: 'loan_approved' as const,
+      title: 'Loan Approved',
+      message: 'Your loan has been approved',
+    };
+    let stream: { write: jest.Mock };
+    let unsubscribe: () => void;
+
+    beforeEach(() => {
+      stream = { write: jest.fn() };
+      unsubscribe = notificationService.subscribe(
+        'user4',
+        stream as unknown as Parameters<typeof notificationService.subscribe>[1],
+      );
+    });
+
+    afterEach(() => unsubscribe());
+
+    it('guards the insert on the per-type override for this type', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [row(true)], rowCount: 1 });
+      mockQuery.mockResolvedValueOnce(externalPrefs);
+
+      await notificationService.createNotification(params);
+
+      const [sql, values] = mockQuery.mock.calls[0] as [string, unknown[]];
+      expect(sql).toContain("per_type_overrides ->> $2::text = 'false'");
+      expect(values?.[1]).toBe('loan_approved');
+    });
+
+    it('skips every channel when the type is turned off', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+
+      const notification = await notificationService.createNotification(params);
+
+      expect(notification).toBeNull();
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+      expect(stream.write).not.toHaveBeenCalled();
+    });
+
+    it('stores but does not push when in-app is off', async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [row(false)], rowCount: 1 });
+      mockQuery.mockResolvedValueOnce(externalPrefs);
+
+      const notification = await notificationService.createNotification(params);
+
+      expect(notification?.id).toBe(7);
+      expect(stream.write).not.toHaveBeenCalled();
+      expect(mockQuery).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([true, null])('pushes when in-app is %s', async (inAppEnabled) => {
+      mockQuery.mockResolvedValueOnce({ rows: [row(inAppEnabled)], rowCount: 1 });
+      mockQuery.mockResolvedValueOnce(externalPrefs);
+
+      await notificationService.createNotification(params);
+
+      expect(stream.write).toHaveBeenCalledTimes(1);
     });
   });
 
