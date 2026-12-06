@@ -41,6 +41,6 @@ export function resolveInitialTheme(): Theme {
       return presetTheme as Theme;
     }
   }
-  // Deep Teal (dark) is the default until the user picks a theme.
-  return getStoredTheme() ?? "dark";
+  // Follow the OS until the user picks a theme.
+  return getStoredTheme() ?? "system";
 }

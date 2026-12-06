@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { WalletCards } from "lucide-react";
 import { ThemeToggle } from "../ui/ThemeToggle";
+import { HeroAccent } from "./HeroAccent";
 import { HeroFloor } from "./HeroFloor";
 import { HeroNetwork } from "./HeroNetwork";
 import { LandingNavMenu } from "./LandingNavMenu";
@@ -37,7 +38,7 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
 
   return (
     <>
-      <div className="relative isolate overflow-hidden bg-canvas text-fg">
+      <div className="paper-grain relative isolate overflow-hidden bg-canvas text-fg">
         <HeroFloor />
         <div className="mx-auto max-w-[1440px] px-[clamp(16px,5vw,96px)]">
           <header className="flex h-16 items-center justify-between gap-6 border-b border-line sm:h-[76px]">
@@ -74,11 +75,11 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
                 className="m-0 font-display text-[clamp(38px,5.2vw,72px)] font-semibold leading-[1.04] tracking-[-0.04em] text-balance text-fg"
               >
                 {t.rich("hero.title", {
-                  // The one accent word on the page, paired with the hero CTA.
+                  // The one accent phrase on the page, paired with the hero CTA.
                   accent: (chunks) => (
-                    <em className="text-accent-text not-italic underline decoration-2 underline-offset-[0.12em]">
+                    <HeroAccent alternates={t.raw("hero.rotating") as string[]}>
                       {chunks}
-                    </em>
+                    </HeroAccent>
                   ),
                 })}
               </h1>

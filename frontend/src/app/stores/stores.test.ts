@@ -240,11 +240,14 @@ describe("useUIStore", () => {
 // ─── useThemeStore ───────────────────────────────────────────────────────────
 
 describe("useThemeStore", () => {
-  it("defaults to the dark (Cobalt) theme on first visit, whatever the OS prefers", () => {
+  it.each([
+    [true, "dark"],
+    [false, "light"],
+  ])("follows the OS on first visit (OS prefers dark: %s)", (prefersDark, resolved) => {
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       value: jest.fn().mockImplementation(() => ({
-        matches: false,
+        matches: prefersDark,
         media: "(prefers-color-scheme: dark)",
         onchange: null,
         addEventListener: jest.fn(),
@@ -258,10 +261,10 @@ describe("useThemeStore", () => {
     useThemeStore.getState().initializeTheme();
 
     const { theme, hydrated } = useThemeStore.getState();
-    expect(theme).toBe("dark");
+    expect(theme).toBe("system");
     expect(hydrated).toBe(true);
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(resolved === "dark");
+    expect(document.documentElement.dataset.theme).toBe("system");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 

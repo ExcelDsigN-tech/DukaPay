@@ -27,7 +27,7 @@ let hasAttachedSystemThemeListener = false;
 export const useThemeStore = create<ThemeStore>()(
   devtools(
     (set, get) => ({
-      theme: "dark",
+      theme: "system",
       hydrated: false,
 
       initializeTheme: () => {
@@ -42,8 +42,8 @@ export const useThemeStore = create<ThemeStore>()(
         hasAttachedSystemThemeListener = true;
         const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
         const handleSystemThemeChange = () => {
-          // Only users who chose "system" in Settings follow the OS.
-          if (getStoredTheme() !== "system") return;
+          // Follow the OS unless the user picked light or dark.
+          if ((getStoredTheme() ?? "system") !== "system") return;
           applyTheme("system");
           set({ theme: "system" }, false, "theme/syncSystemTheme");
         };

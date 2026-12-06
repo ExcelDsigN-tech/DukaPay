@@ -791,6 +791,7 @@
   "Landing": {
     "hero": {
       "title": "Turn the corner shop into a <accent>bank branch</accent>, on Stellar.",
+      "rotating": ["cash point", "loan desk", "send hub"],
       "tagline": "Agents cash in and out against on-chain solvency, backing remittances and micro-loans. Every transaction is shown to you before you sign.",
       "cta": "Enter the Citadel",
       "howItWorks": "How it works",

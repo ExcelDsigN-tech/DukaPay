@@ -81,6 +81,10 @@ Flat is the master. The gradient is an expression, never a requirement. The logo
 
 The logo uses the app palette's 30% support teals (see Color), so there are no separate brand color tokens. Never use the logo gradient for buttons, links or text.
 
+### Hero illustration
+
+The landing hero diagram uses five 3D clay icons in `frontend/public/hero/` (`phone`, `store`, `home`, `piggy`, `wallet`, 128px transparent WebP, about 28 KB in total). They were rendered with Higgsfield (GPT Image 2.6, transparent background) in the support teals and ivory only, so they read on both themes. Regenerate them as one sprite sheet so lighting and style stay consistent; never add coral to them.
+
 ### Typography
 
 - Brand and marketing headlines: Sora 700 / 600 / 500.
