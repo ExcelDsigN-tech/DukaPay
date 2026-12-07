@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { WalletCards } from "lucide-react";
+import { ArrowUp, WalletCards } from "lucide-react";
 import { ThemeToggle } from "../ui/ThemeToggle";
+import { HeroAccent } from "./HeroAccent";
 import { HeroFloor } from "./HeroFloor";
 import { HeroNetwork } from "./HeroNetwork";
 import { LandingNavMenu } from "./LandingNavMenu";
@@ -37,16 +38,16 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
 
   return (
     <>
-      <div className="relative isolate overflow-hidden bg-canvas text-fg">
+      <div className="paper-grain relative isolate overflow-hidden bg-canvas text-fg">
         <HeroFloor />
         <div className="mx-auto max-w-[1440px] px-[clamp(16px,5vw,96px)]">
           <header className="flex h-16 items-center justify-between gap-6 border-b border-line sm:h-[76px]">
             <Link href={`/${locale}`} aria-label={t("nav.home")} className="block leading-none">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/dukapay-logo-paper.svg" alt="" className="h-8 w-auto dark:hidden" />
+              <img src="/brand/dukapay-logo-ivory.svg" alt="" className="h-8 w-auto dark:hidden" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/dukapay-logo-cobalt.svg"
+                src="/brand/dukapay-logo-deep-teal.svg"
                 alt=""
                 className="hidden h-8 w-auto dark:block"
               />
@@ -71,9 +72,18 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
             <div className="flex min-w-0 flex-col gap-7">
               <h1
                 id="landing-hero-title"
+                // Stable accessible name while the accent phrase rotates.
+                aria-label={(t.raw("hero.title") as string).replace(/<\/?accent>/g, "")}
                 className="m-0 font-display text-[clamp(38px,5.2vw,72px)] font-semibold leading-[1.04] tracking-[-0.04em] text-balance text-fg"
               >
-                {t("hero.title")}
+                {t.rich("hero.title", {
+                  // The one accent phrase on the page, paired with the hero CTA.
+                  accent: (chunks) => (
+                    <HeroAccent alternates={t.raw("hero.rotating") as string[]}>
+                      {chunks}
+                    </HeroAccent>
+                  ),
+                })}
               </h1>
               <p className="m-0 max-w-[34em] text-[clamp(17px,1.4vw,20px)] leading-relaxed text-fg-muted">
                 {t("hero.tagline")}
@@ -113,6 +123,24 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
           {t("hero.mobileCta")}
         </button>
       </div>
+
+      {/* Back to top: appears once the hero CTA scrolls away. On mobile it sits above the
+          sticky CTA bar. Neutral, so coral stays on the one main action. */}
+      <button
+        type="button"
+        onClick={() => {
+          const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+          window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+        }}
+        aria-label={t("backToTop")}
+        aria-hidden={ctaVisible}
+        tabIndex={ctaVisible ? -1 : 0}
+        className={`paper-token fixed right-4 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] z-50 flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-surface text-fg transition-[opacity,transform,border-color] duration-300 hover:border-fg-muted sm:right-8 sm:bottom-8 ${
+          ctaVisible ? "pointer-events-none translate-y-3 opacity-0" : "translate-y-0 opacity-100"
+        }`}
+      >
+        <ArrowUp className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+      </button>
     </>
   );
 }

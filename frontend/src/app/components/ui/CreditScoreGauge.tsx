@@ -23,8 +23,8 @@ type ScoreBand = {
 const BANDS: ScoreBand[] = [
   { label: "Poor", tone: "text-danger", range: [300, 579] },
   { label: "Fair", tone: "text-warning", range: [580, 669] },
-  { label: "Good", tone: "text-primary", range: [670, 739] },
-  { label: "Very good", tone: "text-primary", range: [740, 799] },
+  { label: "Good", tone: "text-support", range: [670, 739] },
+  { label: "Very good", tone: "text-support", range: [740, 799] },
   { label: "Excellent", tone: "text-ok", range: [800, 850] },
 ];
 

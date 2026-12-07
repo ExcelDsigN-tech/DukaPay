@@ -66,15 +66,13 @@ const ConfirmTransactionDialog: React.FC<ConfirmTransactionDialogProps> = ({
 
         {/* Transaction summary */}
         {summary.length > 0 && (
-          <div className="rounded-lg border border-white/10 bg-white/5 p-4">
-            <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
-              Transaction Details
-            </h3>
+          <div className="rounded-lg border border-line bg-subtle p-4">
+            <h3 className="mb-3 text-xs font-semibold text-fg-muted">Transaction Details</h3>
             <dl className="space-y-2">
               {summary.map((item) => (
                 <div key={item.label} className="flex items-center justify-between gap-4">
-                  <dt className="text-sm text-muted-foreground">{item.label}</dt>
-                  <dd className="text-sm font-medium text-foreground">{item.value}</dd>
+                  <dt className="text-sm text-fg-muted">{item.label}</dt>
+                  <dd className="text-sm font-medium text-fg">{item.value}</dd>
                 </div>
               ))}
             </dl>
@@ -87,7 +85,7 @@ const ConfirmTransactionDialog: React.FC<ConfirmTransactionDialogProps> = ({
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="flex-1 rounded-lg border border-white/20 bg-transparent px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-white/5 disabled:opacity-50"
+            className="flex-1 rounded-lg border border-line-strong bg-transparent px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-subtle disabled:opacity-50"
           >
             Cancel
           </button>

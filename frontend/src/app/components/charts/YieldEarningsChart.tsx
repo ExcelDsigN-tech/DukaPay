@@ -111,7 +111,7 @@ export function YieldEarningsChart({ data, className }: YieldEarningsChartProps)
               fill="currentColor"
               fillOpacity={0.08}
               name="Earnings"
-              className="text-primary"
+              className="text-support"
               isAnimationActive={false}
             />
           </AreaChart>

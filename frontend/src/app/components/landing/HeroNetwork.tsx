@@ -28,15 +28,14 @@ const LOOP = 10;
 const LEDGER = 5;
 const START = 5.9; // a frame with packets in flight, also used as the reduced-motion still
 
-const ICONS: Record<IconKey, string> = {
-  phone: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
-  store:
-    '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20v3a2 2 0 0 1-2 2 2.7 2.7 0 0 1-2-1 2.7 2.7 0 0 1-4 0 2.7 2.7 0 0 1-4 0 2.7 2.7 0 0 1-4 0 2.7 2.7 0 0 1-2 1 2 2 0 0 1-2-2z"/>',
-  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-  piggy:
-    '<path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"/><path d="M2 9v1c0 1.1.9 2 2 2h1"/><path d="M16 11h.01"/>',
-  wallet:
-    '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2"/><path d="M3 11h3c.8 0 1.6.3 2.1.9l1.1.9c1.6 1.6 4.1 1.6 5.7 0l1.1-.9c.5-.5 1.3-.9 2.1-.9H21"/>',
+// 3D clay icons (Higgsfield render, see docs/DESIGN.md). Transparent, so they sit on
+// the node circle in both themes.
+const ICON_SRC: Record<IconKey, string> = {
+  phone: "/hero/phone.webp",
+  store: "/hero/store.webp",
+  home: "/hero/home.webp",
+  piggy: "/hero/piggy.webp",
+  wallet: "/hero/wallet.webp",
 };
 
 // from, to, bow (perpendicular curve offset)
@@ -154,14 +153,22 @@ export function HeroNetwork() {
       return n as SVGElement;
     };
 
-    type Path = { trail: SVGPathElement; dot: SVGCircleElement; len: number; to: string };
+    type Path = {
+      route: SVGPathElement;
+      trail: SVGPathElement;
+      dot: SVGCircleElement;
+      len: number;
+      to: string;
+    };
+    type NodeParts = { ring: SVGCircleElement; halo: SVGCircleElement; bounce: SVGGElement };
     type State = {
       lay: Layout;
       paths: Record<EdgeKey, Path>;
       ring: SVGCircleElement;
       ringLen: number;
       pulse: SVGCircleElement;
-      nodes: Record<string, SVGCircleElement>;
+      tick: SVGGElement;
+      nodes: Record<string, NodeParts>;
     };
     let state: State | null = null;
 
@@ -188,8 +195,8 @@ export function HeroNetwork() {
         const a = pos(lay, from);
         const b = pos(lay, to);
         const bow = lay.bow?.[id] ?? defBow;
-        const r1 = from === "hub" ? lay.hub[2] + 10 : 30;
-        const r2 = to === "hub" ? lay.hub[2] + 10 : 30;
+        const r1 = from === "hub" ? lay.hub[2] + 10 : 34;
+        const r2 = to === "hub" ? lay.hub[2] + 10 : 34;
         const dx = b[0] - a[0];
         const dy = b[1] - a[1];
         const len = Math.hypot(dx, dy);
@@ -202,7 +209,20 @@ export function HeroNetwork() {
         const mx = (sx + ex) / 2 - uy * bow;
         const my = (sy + ey) / 2 + ux * bow;
         const d = `M${sx.toFixed(1)} ${sy.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
-        el("path", { d, fill: "none", stroke: "var(--line)", "stroke-width": 1.5 }, gE);
+        // Routes: dotted support teal that drifts in the direction money flows.
+        const route = el(
+          "path",
+          {
+            d,
+            fill: "none",
+            stroke: "var(--support)",
+            "stroke-opacity": 0.5,
+            "stroke-width": 1.75,
+            "stroke-linecap": "round",
+            "stroke-dasharray": "1.5 6",
+          },
+          gE,
+        ) as SVGPathElement;
         const trail = el(
           "path",
           {
@@ -210,24 +230,32 @@ export function HeroNetwork() {
             fill: "none",
             "stroke-width": 2.5,
             "stroke-linecap": "round",
-            stroke: "var(--primary)",
+            stroke: "var(--support)",
             opacity: 0,
           },
           gT,
         ) as SVGPathElement;
         const dot = el(
           "circle",
-          { r: 4.5, fill: "var(--primary)", opacity: 0 },
+          { r: 4.5, fill: "var(--support)", opacity: 0 },
           gT,
         ) as SVGCircleElement;
-        paths[id] = { trail, dot, len: trail.getTotalLength(), to };
+        paths[id] = { route, trail, dot, len: trail.getTotalLength(), to };
       });
 
       const [hx, hy, hr] = lay.hub;
       const hubG = el("g", {}, gN);
       el(
         "circle",
-        { cx: hx, cy: hy, r: hr + 10, fill: "none", stroke: "var(--line)", "stroke-width": 4 },
+        {
+          cx: hx,
+          cy: hy,
+          r: hr + 10,
+          fill: "none",
+          stroke: "var(--support)",
+          "stroke-opacity": 0.2,
+          "stroke-width": 4,
+        },
         hubG,
       );
       const ring = el(
@@ -237,7 +265,7 @@ export function HeroNetwork() {
           cy: hy,
           r: hr + 10,
           fill: "none",
-          stroke: "var(--primary)",
+          stroke: "var(--support)",
           "stroke-width": 4,
           "stroke-linecap": "round",
           transform: `rotate(-90 ${hx} ${hy})`,
@@ -251,7 +279,7 @@ export function HeroNetwork() {
           cy: hy,
           r: hr + 10,
           fill: "none",
-          stroke: "var(--primary)",
+          stroke: "var(--support)",
           "stroke-width": 2,
           opacity: 0,
         },
@@ -266,6 +294,7 @@ export function HeroNetwork() {
           fill: "var(--surface)",
           stroke: "var(--line-strong)",
           "stroke-width": 1.5,
+          class: "paper-token",
         },
         hubG,
       );
@@ -283,43 +312,69 @@ export function HeroNetwork() {
       const ringLen = 2 * Math.PI * (hr + 10);
       ring.setAttribute("stroke-dasharray", `0 ${ringLen}`);
 
-      const nodes: Record<string, SVGCircleElement> = {};
+      // Ledger-close badge on the ring, top right: a check that pops when a ledger closes.
+      const bx = hx + (hr + 10) * Math.SQRT1_2;
+      const by = hy - (hr + 10) * Math.SQRT1_2;
+      const tick = el("g", { opacity: 0 }, hubG) as SVGGElement;
+      el("circle", { cx: bx, cy: by, r: 11, fill: "var(--support)" }, tick);
+      el(
+        "path",
+        {
+          d: `M${bx - 4.5} ${by + 0.5}l3 3 6-6.5`,
+          fill: "none",
+          stroke: "var(--on-support)",
+          "stroke-width": 2.2,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round",
+        },
+        tick,
+      );
+
+      const nodes: Record<string, NodeParts> = {};
       (Object.keys(lay.nodes) as NodeKey[]).forEach((k) => {
         const [nx, ny, title, sub, icon, side] = lay.nodes[k];
         const g = el("g", {}, gN);
+        // Arrival glow behind the node.
+        const halo = el(
+          "circle",
+          { cx: nx, cy: ny, r: 30, fill: "var(--support)", opacity: 0 },
+          g,
+        ) as SVGCircleElement;
         const c = el(
           "circle",
           {
             cx: nx,
             cy: ny,
-            r: 26,
+            r: 30,
             fill: "var(--surface)",
             stroke: "var(--line-strong)",
             "stroke-width": 1.5,
+            class: "paper-token",
           },
           g,
         ) as SVGCircleElement;
         c.style.transition = "stroke .3s ease";
-        const ic = el(
-          "g",
+        // The icon sits in its own group so it can bounce around the node centre.
+        const bounce = el("g", {}, g) as SVGGElement;
+        el(
+          "image",
           {
-            transform: `translate(${nx - 11} ${ny - 11}) scale(0.917)`,
-            fill: "none",
-            stroke: "var(--fg)",
-            "stroke-width": 2,
-            "stroke-linecap": "round",
-            "stroke-linejoin": "round",
+            href: ICON_SRC[icon],
+            x: nx - 27,
+            y: ny - 29,
+            width: 54,
+            height: 54,
+            preserveAspectRatio: "xMidYMid meet",
           },
-          g,
+          bounce,
         );
-        ic.innerHTML = ICONS[icon];
         let tx = nx;
         let ty = ny;
         let anchor = "middle";
-        if (side === "b") ty = ny + 48;
-        else if (side === "t") ty = ny - 54;
-        else if (side === "r") [tx, ty, anchor] = [nx + 38, ny - 2, "start"];
-        else [tx, ty, anchor] = [nx - 38, ny - 2, "end"];
+        if (side === "b") ty = ny + 52;
+        else if (side === "t") ty = ny - 58;
+        else if (side === "r") [tx, ty, anchor] = [nx + 42, ny - 2, "start"];
+        else [tx, ty, anchor] = [nx - 42, ny - 2, "end"];
         const a = el("text", { x: tx, y: ty, "text-anchor": anchor, fill: "var(--fg)" }, g);
         a.style.font = "600 14px var(--font-geist-sans), sans-serif";
         a.textContent = title;
@@ -330,9 +385,9 @@ export function HeroNetwork() {
         );
         b.style.font = "400 13px var(--font-geist-sans), sans-serif";
         b.textContent = sub;
-        nodes[k] = c;
+        nodes[k] = { ring: c, halo, bounce };
       });
-      state = { lay, paths, ring, ringLen, pulse, nodes };
+      state = { lay, paths, ring, ringLen, pulse, tick, nodes };
     }
 
     function render(time: number) {
@@ -351,8 +406,26 @@ export function HeroNetwork() {
         state.pulse.setAttribute("opacity", (0.8 * (1 - q)).toFixed(2));
       } else state.pulse.setAttribute("opacity", "0");
 
-      const hits: Record<string, boolean> = {};
+      // Ledger close: the check pops in, holds, then fades (0 to 1.8s after each close).
+      if (since < 1.8) {
+        const pop = since < 0.25 ? since / 0.25 : 1;
+        const fade = since > 1.4 ? 1 - (since - 1.4) / 0.4 : 1;
+        const [cx, cy] = state.lay.hub;
+        const bx = cx + (hr + 10) * Math.SQRT1_2;
+        const by = cy - (hr + 10) * Math.SQRT1_2;
+        const sc = 0.6 + 0.4 * pop + 0.08 * Math.sin(Math.PI * Math.min(1, since / 0.4));
+        state.tick.setAttribute("opacity", (pop * fade).toFixed(2));
+        state.tick.setAttribute(
+          "transform",
+          `translate(${bx} ${by}) scale(${sc.toFixed(3)}) translate(${-bx} ${-by})`,
+        );
+      } else state.tick.setAttribute("opacity", "0");
+
+      // Routes drift toward their destination, about 12px a second.
+      const flow = (-(tl * 12) % 7.5).toFixed(2);
+      const arrive: Record<string, number> = {};
       Object.values(state.paths).forEach((p) => {
+        p.route.setAttribute("stroke-dashoffset", flow);
         p.trail.setAttribute("opacity", "0");
         p.dot.setAttribute("opacity", "0");
       });
@@ -360,7 +433,7 @@ export function HeroNetwork() {
         const p = state.paths[id];
         let lt = tl;
         if (e > LOOP && tl < e - LOOP) lt = tl + LOOP;
-        const color = tone === "gold" ? "var(--gold)" : "var(--primary)";
+        const color = tone === "gold" ? "var(--gold)" : "var(--support)";
         if (lt >= s && lt <= e) {
           const at = ease((lt - s) / (e - s)) * p.len;
           const tail = Math.min(70, at);
@@ -373,8 +446,8 @@ export function HeroNetwork() {
           p.trail.setAttribute("stroke-dasharray", `${tail.toFixed(1)} ${(p.len * 2).toFixed(1)}`);
           p.trail.setAttribute("stroke-dashoffset", (-(at - tail)).toFixed(1));
           p.trail.setAttribute("opacity", "0.9");
-        } else if (lt > e && lt < e + 0.35 && p.to !== "hub") {
-          hits[p.to] = true;
+        } else if (lt > e && lt < e + 0.7 && p.to !== "hub") {
+          arrive[p.to] = (lt - e) / 0.7;
         }
         // a packet that reached the hub waits there until the ledger closes
         if (p.to === "hub" && lt > e && lt < (Math.floor(e / LEDGER) + 1) * LEDGER) {
@@ -385,12 +458,28 @@ export function HeroNetwork() {
           p.dot.setAttribute("opacity", "1");
         }
       }
+      // Arrival: the node outline darkens, a soft glow spreads and the icon gives a small bounce.
       for (const k in state.nodes) {
-        state.nodes[k].setAttribute("stroke", hits[k] ? "var(--fg)" : "var(--line-strong)");
+        const n = state.nodes[k];
+        const q = arrive[k];
+        const [nx, ny] = state.lay.nodes[k as NodeKey];
+        n.ring.setAttribute("stroke", q !== undefined ? "var(--fg)" : "var(--line-strong)");
+        if (q !== undefined) {
+          n.halo.setAttribute("r", (30 + 14 * q).toFixed(1));
+          n.halo.setAttribute("opacity", (0.28 * (1 - q)).toFixed(3));
+          const s = 1 + 0.14 * Math.sin(Math.PI * Math.min(1, q * 1.6));
+          n.bounce.setAttribute(
+            "transform",
+            `translate(${nx} ${ny}) scale(${s.toFixed(3)}) translate(${-nx} ${-ny})`,
+          );
+        } else {
+          n.halo.setAttribute("opacity", "0");
+          n.bounce.removeAttribute("transform");
+        }
       }
     }
 
-    const toneClass: Record<Tone, string> = { "": "bg-primary", ok: "bg-ok", gold: "bg-gold" };
+    const toneClass: Record<Tone, string> = { "": "bg-support", ok: "bg-ok", gold: "bg-gold" };
     const makeItem = (text: string, tone: Tone) => {
       const li = document.createElement("li");
       li.className =

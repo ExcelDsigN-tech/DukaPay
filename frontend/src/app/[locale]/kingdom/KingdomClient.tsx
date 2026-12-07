@@ -59,62 +59,50 @@ export default function KingdomClient() {
       <header>
         <div className="flex items-center gap-3 mb-2">
           <Crown className="h-6 w-6 text-gold" strokeWidth={1.5} aria-hidden="true" />
-          <h1 className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">{t("title")}</h1>
+          <h1 className="text-3xl font-semibold text-fg">{t("title")}</h1>
         </div>
-        <p className="text-zinc-500 dark:text-zinc-400">{t("description")}</p>
+        <p className="text-fg-muted">{t("description")}</p>
       </header>
 
       <Suspense fallback={<KingdomProgressSkeleton />}>
         <KingdomProgressWidget />
       </Suspense>
 
-      <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-200/40 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-none">
+      <section className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-sm font-medium text-fg-muted">{t("nft.eyebrow")}</p>
-            <h2 className="mt-1 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
-              {t("nft.title")}
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
-              {t("nft.description")}
-            </p>
+            <h2 className="mt-1 text-2xl font-semibold text-fg">{t("nft.title")}</h2>
+            <p className="mt-2 max-w-2xl text-sm text-fg-muted">{t("nft.description")}</p>
           </div>
-          <div className="rounded-xl bg-zinc-100 p-3 text-indigo-600 dark:bg-zinc-900 dark:text-indigo-300">
+          <div className="rounded-xl bg-subtle p-3 text-support">
             <BadgeCheck className="h-6 w-6" />
           </div>
         </div>
 
         {!isConnected ? (
-          <div className="rounded-xl border border-dashed border-zinc-300 p-6 text-center dark:border-zinc-700">
-            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-              {t("nft.connectTitle")}
-            </p>
-            <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-              {t("nft.connectDescription")}
-            </p>
+          <div className="rounded-xl border border-dashed border-line p-6 text-center">
+            <p className="text-sm font-semibold text-fg">{t("nft.connectTitle")}</p>
+            <p className="mt-2 text-sm text-fg-muted">{t("nft.connectDescription")}</p>
           </div>
         ) : isNftLoading ? (
           <SkeletonCard />
         ) : isNftError ? (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
+          <div className="rounded-xl border border-danger/30 bg-danger/10 p-4 text-sm text-danger">
             {t("nft.error")}
           </div>
         ) : !nft ? (
-          <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700">
-            <div className="rounded-xl bg-zinc-100 p-3 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+          <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-line p-8 text-center">
+            <div className="rounded-xl bg-subtle p-3 text-fg-muted">
               <FileText className="h-7 w-7" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                {t("nft.emptyTitle")}
-              </h3>
-              <p className="mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
-                {t("nft.emptyDescription")}
-              </p>
+              <h3 className="text-lg font-semibold text-fg">{t("nft.emptyTitle")}</h3>
+              <p className="mt-2 max-w-md text-sm text-fg-muted">{t("nft.emptyDescription")}</p>
             </div>
             <Link
               href={`/${locale}/send-remittance`}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
             >
               <SendHorizontal className="h-4 w-4" />
               {t("nft.emptyAction")}
@@ -122,15 +110,11 @@ export default function KingdomClient() {
           </div>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-            <div className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800">
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("nft.score")}</p>
-              <p className="mt-2 text-5xl font-semibold text-zinc-900 dark:text-zinc-50">
-                {nft.score}
-              </p>
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
-                {t("nft.historyHash")}
-              </p>
-              <p className="mt-1 break-all rounded-lg bg-zinc-50 p-3 font-mono text-xs text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+            <div className="rounded-xl border border-line p-5">
+              <p className="text-sm text-fg-muted">{t("nft.score")}</p>
+              <p className="mt-2 text-5xl font-semibold text-fg">{nft.score}</p>
+              <p className="mt-3 text-sm text-fg-muted">{t("nft.historyHash")}</p>
+              <p className="mt-1 break-all rounded-lg bg-subtle p-3 font-mono text-xs text-fg-muted">
                 {nft.historyHash || t("nft.notAvailable")}
               </p>
             </div>
@@ -149,33 +133,26 @@ export default function KingdomClient() {
                   icon: FileText,
                 },
               ].map((item) => (
-                <article
-                  key={item.label}
-                  className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
-                >
-                  <item.icon className="mb-3 h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">{item.label}</p>
-                  <p className="mt-1 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                    {item.value}
-                  </p>
+                <article key={item.label} className="rounded-xl border border-line p-4">
+                  <item.icon className="mb-3 h-5 w-5 text-support" />
+                  <p className="text-sm text-fg-muted">{item.label}</p>
+                  <p className="mt-1 text-lg font-semibold text-fg">{item.value}</p>
                 </article>
               ))}
               <a
                 href={nft.metadataUri || undefined}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-xl border border-zinc-200 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/60 dark:border-zinc-800 dark:hover:border-indigo-700 dark:hover:bg-indigo-950/20 sm:col-span-2"
+                className="rounded-xl border border-line p-4 transition hover:border-line-strong hover:bg-subtle sm:col-span-2"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                      {t("nft.metadataUri")}
-                    </p>
-                    <p className="mt-1 truncate font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                    <p className="text-sm text-fg-muted">{t("nft.metadataUri")}</p>
+                    <p className="mt-1 truncate font-mono text-sm font-semibold text-fg">
                       {nft.metadataUri || t("nft.notAvailable")}
                     </p>
                   </div>
-                  <ArrowUpRight className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
+                  <ArrowUpRight className="h-5 w-5 shrink-0 text-support" />
                 </div>
               </a>
             </div>

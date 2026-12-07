@@ -78,7 +78,7 @@ export function PaginationControls({
             onClick={() => onPageChange(page)}
             className={`h-10 w-10 rounded-full text-sm font-medium transition ${
               currentPage === page
-                ? "bg-primary text-on-primary"
+                ? "bg-support text-on-support"
                 : "border border-line text-fg hover:bg-subtle"
             }`}
             aria-current={currentPage === page ? "page" : undefined}

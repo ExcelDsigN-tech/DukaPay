@@ -10,9 +10,9 @@ import { useEffect, useRef } from "react";
 
 type Palette = { line: string; star: string; bg: string; k: number };
 
-// Paper ink at 45% strength without the horizon band; Cobalt at full strength.
-const PAPER: Palette = { line: "11,16,32", star: "11,16,32", bg: "246,247,249", k: 0.45 };
-const COBALT: Palette = { line: "91,140,255", star: "214,226,255", bg: "7,11,22", k: 1 };
+// Ivory: deep teal ink at 80% strength so the floor reads on the light canvas; Deep Teal at full.
+const IVORY: Palette = { line: "35,78,75", star: "27,43,42", bg: "243,236,233", k: 0.8 };
+const DEEP_TEAL: Palette = { line: "127,181,175", star: "243,236,233", bg: "15,31,30", k: 1 };
 
 type Particle = {
   x: number;
@@ -35,7 +35,7 @@ export function HeroFloor() {
 
     const root = document.documentElement;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    let pal = root.classList.contains("dark") ? COBALT : PAPER;
+    let pal = root.classList.contains("dark") ? DEEP_TEAL : IVORY;
     let W = 0;
     let H = 0;
     let parts: Particle[] = [];
@@ -73,10 +73,26 @@ export function HeroFloor() {
       const vx = W * 0.5;
       const depth = H - hy;
 
-      // soft band on the horizon (dark only)
+      // Light is the day version: a pale sky fading into the ivory at the horizon and a
+      // low warm sun glow behind the diagram. Dark keeps the night sky of drifting stars.
+      if (light) {
+        const sky = ctx.createLinearGradient(0, 0, 0, hy);
+        sky.addColorStop(0, "rgba(190,220,216,0.6)");
+        sky.addColorStop(1, "rgba(190,220,216,0)");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, hy);
+        const sx = W * (W < 640 ? 0.5 : 0.72);
+        const sun = ctx.createRadialGradient(sx, hy, 0, sx, hy, Math.max(W, H) * 0.42);
+        sun.addColorStop(0, "rgba(250,226,196,0.7)");
+        sun.addColorStop(1, "rgba(250,226,196,0)");
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // soft band on the horizon
       const g = ctx.createLinearGradient(0, hy - 70, 0, hy + 50);
       g.addColorStop(0, `rgba(${line},0)`);
-      g.addColorStop(0.58, `rgba(${line},${light ? 0 : 0.07})`);
+      g.addColorStop(0.58, `rgba(${line},${light ? 0.05 : 0.07})`);
       g.addColorStop(1, `rgba(${line},0)`);
       ctx.fillStyle = g;
       ctx.fillRect(0, hy - 70, W, 120);
@@ -117,8 +133,8 @@ export function HeroFloor() {
         ctx.stroke();
       }
 
-      // particles, mostly above the horizon
-      for (const p of parts) {
+      // particles, mostly above the horizon: stars at night, none in the day sky
+      for (const p of light ? [] : parts) {
         p.y -= p.vy * dt;
         p.x += p.vx * dt;
         p.tw += dt * 1.4;
@@ -127,7 +143,7 @@ export function HeroFloor() {
           p.x = Math.random() * W;
         }
         const fade = p.y > hy ? Math.max(0, 1 - (p.y - hy) / 60) : 1;
-        const al = p.a * (0.65 + 0.35 * Math.sin(p.tw)) * fade * (light ? 0.6 : 1);
+        const al = p.a * (0.65 + 0.35 * Math.sin(p.tw)) * fade;
         ctx.fillStyle = `rgba(${p.tinted ? line : star},${al.toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, 6.2832);
@@ -147,7 +163,7 @@ export function HeroFloor() {
 
     // redraw when the theme class flips
     const themeObserver = new MutationObserver(() => {
-      pal = root.classList.contains("dark") ? COBALT : PAPER;
+      pal = root.classList.contains("dark") ? DEEP_TEAL : IVORY;
       draw(0);
     });
     themeObserver.observe(root, { attributes: true, attributeFilter: ["class"] });

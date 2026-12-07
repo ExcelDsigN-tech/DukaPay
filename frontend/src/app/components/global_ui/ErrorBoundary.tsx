@@ -37,7 +37,7 @@ export function ErrorFallback({
       className={
         isPage
           ? "flex min-h-[70vh] items-center justify-center px-4 py-10"
-          : "rounded-3xl border border-rose-200 bg-rose-50/70 p-6 shadow-sm dark:border-rose-900/60 dark:bg-rose-950/20"
+          : "rounded-3xl border border-danger/30 bg-danger/10 p-6 shadow-sm"
       }
       role="alert"
       aria-live="assertive"
@@ -53,8 +53,8 @@ export function ErrorFallback({
           <div
             className={
               isPage
-                ? "mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"
-                : "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"
+                ? "mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-danger/10 text-danger"
+                : "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-danger/10 text-danger"
             }
             aria-hidden="true"
           >

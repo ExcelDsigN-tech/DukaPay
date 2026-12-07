@@ -35,7 +35,7 @@ export function KingdomProgressWidget({ className, compact = false }: KingdomPro
               initial={animationsEnabled ? { width: 0 } : { width: `${progress}%` }}
               animate={{ width: `${progress}%` }}
               transition={{ duration: 0.5, ease: "easeOut" }}
-              className="h-full bg-primary"
+              className="h-full bg-support"
             />
           </div>
         </div>
@@ -75,7 +75,7 @@ export function KingdomProgressWidget({ className, compact = false }: KingdomPro
                 initial={animationsEnabled ? { width: 0 } : { width: `${progress}%` }}
                 animate={{ width: `${progress}%` }}
                 transition={{ duration: 0.8, ease: "easeOut" }}
-                className="h-full bg-primary"
+                className="h-full bg-support"
               />
             </div>
             <p className="text-xs tabular-nums text-fg-muted">{progress.toFixed(1)}% complete</p>

@@ -4,7 +4,7 @@ import { Skeleton } from "../../components/ui/Skeleton";
 
 export default function SendRemittanceLoading() {
   return (
-    <div className="min-h-screen bg-white dark:bg-zinc-950">
+    <div className="min-h-screen bg-canvas">
       <div className="max-w-2xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mb-8">
@@ -15,7 +15,7 @@ export default function SendRemittanceLoading() {
 
         {/* Form Card */}
         <div className="space-y-6">
-          <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden dark:border-zinc-800 dark:bg-zinc-950 p-6 space-y-6">
+          <div className="rounded-xl border border-line bg-surface overflow-hidden p-6 space-y-6">
             {/* Address Field */}
             <div className="space-y-2">
               <Skeleton className="h-5 w-40" />
@@ -46,7 +46,7 @@ export default function SendRemittanceLoading() {
           </div>
 
           {/* Info Card */}
-          <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden dark:border-zinc-800 dark:bg-zinc-950 p-6 space-y-3">
+          <div className="rounded-xl border border-line bg-surface overflow-hidden p-6 space-y-3">
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-full" />

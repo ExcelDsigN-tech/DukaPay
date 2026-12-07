@@ -113,8 +113,8 @@ export function OperationProgress({ transaction, type = "generic" }: OperationPr
             className={clsx(
               "h-full transition-[width] duration-300 ease-out",
               status === "signing" && "bg-warning",
-              status === "submitted" && "bg-primary",
-              status === "confirming" && "bg-primary",
+              status === "submitted" && "bg-support",
+              status === "confirming" && "bg-support",
             )}
             style={{ width: `${progress}%` }}
           />

@@ -24,7 +24,9 @@ describe("LandingPage", () => {
   it("renders the hero with headline, tagline and network status", () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { level: 1, name: L.hero.title })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: L.hero.title.replace(/<\/?accent>/g, "") }),
+    ).toBeInTheDocument();
     expect(screen.getByText(L.hero.tagline)).toBeInTheDocument();
     expect(screen.getAllByText(L.hero.status).length).toBeGreaterThan(0);
   });
