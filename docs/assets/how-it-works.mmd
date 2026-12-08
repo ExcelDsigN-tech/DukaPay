@@ -1,0 +1,9 @@
+flowchart LR
+    S(Sender) -- remittance --> SC
+    A(Agent shop) -- USDC collateral --> V[Agent vault]
+    V -- float, capped by collateral --> A
+    A <-- cash in / cash out --> C(Customer)
+    SC{{Stellar<br>settles in ~5s}} --> R(Recipient)
+    L(Lender) -- deposit --> P[Lending pool]
+    P -- micro-loan --> B(Shop owner)
+    B -- repayments build score --> N[Remittance NFT<br>credit score]
