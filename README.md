@@ -193,6 +193,8 @@ Contributions are welcome. Most work is tracked in [open issues](https://github.
 - [ ] **Full testnet deployment:** all contracts deployed and recorded, oracle and circuit breaker wired in.
 - [ ] **Security audit:** an independent audit of the contracts before any real funds.
 
+If DukaPay is useful to you, a ⭐ helps others find it.
+
 ## Security
 
 Please don't report vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md) for private disclosure. The backend auth and access model is in [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md).
