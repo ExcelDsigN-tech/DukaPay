@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import "./[locale]/globals.css";
 import { QueryProvider } from "./components/providers/QueryProvider";
 import { WalletProvider } from "./components/providers/WalletProvider";
-import { DashboardShell } from "./components/global_ui/DashboardShell";
 import { GlobalOverlays } from "./components/global_ui/GlobalOverlays";
 import { StaleServiceWorkerCleanup } from "./components/dev/StaleServiceWorkerCleanup";
 import { ErrorBoundary } from "./components/global_ui/ErrorBoundary";
@@ -66,11 +65,9 @@ export default async function RootLayout({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <QueryProvider>
             <WalletProvider>
-              <DashboardShell>
-                <ErrorBoundary scope="active page" variant="section">
-                  {children}
-                </ErrorBoundary>
-              </DashboardShell>
+              <ErrorBoundary scope="active page" variant="section">
+                {children}
+              </ErrorBoundary>
             </WalletProvider>
             <GlobalOverlays />
             <StaleServiceWorkerCleanup />
