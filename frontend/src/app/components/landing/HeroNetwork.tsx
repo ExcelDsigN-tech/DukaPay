@@ -160,7 +160,14 @@ export function HeroNetwork() {
       len: number;
       to: string;
     };
-    type NodeParts = { ring: SVGCircleElement; halo: SVGCircleElement; bounce: SVGGElement };
+    type NodeParts = {
+      ring: SVGCircleElement;
+      halo: SVGCircleElement;
+      bounce: SVGGElement;
+      // last arrival state written, so idle frames skip the DOM writes (the circles carry a
+      // drop-shadow filter in light mode, so every write repaints it)
+      lit?: boolean;
+    };
     type State = {
       lay: Layout;
       paths: Record<EdgeKey, Path>;
@@ -463,7 +470,10 @@ export function HeroNetwork() {
         const n = state.nodes[k];
         const q = arrive[k];
         const [nx, ny] = state.lay.nodes[k as NodeKey];
-        n.ring.setAttribute("stroke", q !== undefined ? "var(--fg)" : "var(--line-strong)");
+        const lit = q !== undefined;
+        if (!lit && n.lit === false) continue;
+        if (lit !== n.lit) n.ring.setAttribute("stroke", lit ? "var(--fg)" : "var(--line-strong)");
+        n.lit = lit;
         if (q !== undefined) {
           n.halo.setAttribute("r", (30 + 14 * q).toFixed(1));
           n.halo.setAttribute("opacity", (0.28 * (1 - q)).toFixed(3));
@@ -534,9 +544,17 @@ export function HeroNetwork() {
         visible = entries[0]?.isIntersecting ?? true;
       });
       io.observe(stage);
+      // About 30fps, like the floor: the motion is slow, and full 60fps doubled the
+      // main-thread work on slow phones (Lighthouse TBT/TTI budgets).
+      let lastFrame = 0;
       const tick = (now: number) => {
         if (t0 === null) t0 = now - START * 1000;
+        if (visible && !document.hidden && now - lastFrame < 1000 / 32) {
+          raf = requestAnimationFrame(tick);
+          return;
+        }
         if (visible && !document.hidden) {
+          lastFrame = now;
           const time = (now - t0) / 1000;
           const prev = wrap(last);
           const cur = wrap(time);

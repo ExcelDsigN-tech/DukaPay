@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useLocalePathname } from "../../hooks/useLocalePathname";
 import { LayoutDashboard, HandCoins, PiggyBank, Menu, Clock } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
@@ -20,7 +20,7 @@ const navItems = [
 ];
 
 export function BottomNav() {
-  const pathname = usePathname();
+  const pathname = useLocalePathname();
   const locale = useLocale();
 
   // Normalize pathname to handle locale prefix

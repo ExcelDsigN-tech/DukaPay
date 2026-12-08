@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useLocalePathname } from "../../hooks/useLocalePathname";
 import { useLocale } from "next-intl";
 import { useWalletStore, selectIsWalletConnected } from "../../stores/useWalletStore";
 import { Sidebar } from "./Sidebar";
@@ -16,7 +16,7 @@ interface DashboardShellProps {
 }
 
 export function DashboardShell({ children }: DashboardShellProps) {
-  const pathname = usePathname();
+  const pathname = useLocalePathname();
   const locale = useLocale();
   const isConnected = useWalletStore(selectIsWalletConnected);
 

@@ -24,8 +24,13 @@ export default function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
-  // 1. Run intl middleware first to get the base response and handle routing
-  const response = intlMiddleware(request);
+  // 1. Serve the home page at `/` without a redirect: the extra round trip to `/en` cost
+  // about 0.6s of Lighthouse's LCP and TTI on a slow connection. English is the only locale,
+  // so there is nothing to negotiate. With more locales, `/` goes back to the middleware.
+  const response =
+    request.nextUrl.pathname === "/" && LOCALES.length === 1
+      ? NextResponse.rewrite(new URL(`/${DEFAULT_LOCALE}`, request.url))
+      : intlMiddleware(request);
 
   // 2. Generate nonce
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
