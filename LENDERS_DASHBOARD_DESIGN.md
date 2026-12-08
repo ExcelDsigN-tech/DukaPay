@@ -1,5 +1,7 @@
 # DukaPay – Lenders Dashboard Design
 
+> **Colours are out of date.** This is an earlier planning note. The current palette (Ivory and Deep Teal, 60-30-10, one coral accent) is in [DESIGN.md](docs/DESIGN.md).
+
 ## Project Overview
 
 DukaPay's Lender Command Center is a high-performance dashboard built for liquidity providers managing complex yield strategies. The interface prioritizes real-time data accuracy, seamless asset deployment, and a consistent gamification loop, keeping lenders informed, in control, and engaged.

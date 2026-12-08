@@ -157,19 +157,19 @@ export default function UIDemoPage() {
               </CardFooter>
             </Card>
 
-            <Card className="border-blue-100 bg-blue-50/30 dark:border-blue-900/30 dark:bg-blue-950/20">
+            <Card className="border-line bg-subtle">
               <CardHeader>
-                <CardTitle className="text-blue-600 dark:text-blue-400">Pro Features</CardTitle>
+                <CardTitle className="text-support">Pro Features</CardTitle>
                 <CardDescription>Unlock advanced analytics and priority support.</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-sm leading-relaxed text-blue-900/80 dark:text-blue-100/70">
+                <p className="text-sm leading-relaxed text-fg-muted">
                   Upgrade to our Pro plan to get access to custom workflows, team collaboration
                   tools, and more.
                 </p>
               </CardContent>
               <CardFooter>
-                <Button className="w-full bg-blue-600 hover:bg-blue-700">Upgrade Now</Button>
+                <Button className="w-full">Upgrade Now</Button>
               </CardFooter>
             </Card>
           </div>
@@ -354,7 +354,7 @@ export default function UIDemoPage() {
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 text-xl font-semibold text-gray-800 dark:text-zinc-200">
-      <ChevronRight className="text-blue-500" />
+      <ChevronRight className="text-support" />
       <h2>{children}</h2>
     </div>
   );
