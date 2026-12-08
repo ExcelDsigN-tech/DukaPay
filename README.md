@@ -48,17 +48,14 @@ A stablecoin is useless in a cash economy without a place to cash in and out. Du
 
 ## How it works
 
-```mermaid
-flowchart LR
-    S([Sender]) -- remittance --> SC
-    A([Agent shop]) -- USDC collateral --> V[Agent vault]
-    V -- float, capped by collateral --> A
-    A <-- cash in / cash out --> C([Customer])
-    SC{{Stellar<br>settles in ~5s}} --> R([Recipient])
-    L([Lender]) -- deposit --> P[Lending pool]
-    P -- micro-loan --> B([Shop owner])
-    B -- repayments build score --> N[Remittance NFT<br>credit score]
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/how-it-works-dark.svg">
+    <img src="docs/assets/how-it-works-light.svg" alt="How DukaPay works: a sender pays through Stellar to a recipient; an agent shop locks USDC collateral in its vault and issues float for cash in and cash out; a lender deposits into the lending pool, which funds a shop owner's micro-loan, and repayments build a remittance NFT credit score.">
+  </picture>
+</p>
+
+<sub>Diagram source: <a href="docs/assets/how-it-works.mmd"><code>docs/assets/how-it-works.mmd</code></a>. Edit it and re-render both themes with <code>@mermaid-js/mermaid-cli</code>.</sub>
 
 **The solvency rule.** Across the network, issued float can never exceed collateral after the haircut:
 
