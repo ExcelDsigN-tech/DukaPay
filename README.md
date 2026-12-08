@@ -13,11 +13,11 @@ Stablecoin cash-in, cash-out and micro-loans through local agents, with solvency
 <br>
 
 [![CI](https://github.com/ExcelDsigN-tech/DukaPay/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ExcelDsigN-tech/DukaPay/actions/workflows/ci.yml)
-[![Stellar](https://img.shields.io/badge/Stellar-Soroban-6366F1?logo=stellar&logoColor=white)](https://stellar.org)
-[![Network](https://img.shields.io/badge/network-testnet-18D6B0)](docs/deployed-contracts.md)
-[![Audit](https://img.shields.io/badge/audit-not%20yet-F59E0B)](SECURITY.md)
-[![License: ISC](https://img.shields.io/badge/license-ISC-3B82F6)](LICENSE)
-[![Contributions](https://img.shields.io/badge/contributions-welcome-0B1020)](CONTRIBUTING.md)
+[![Stellar](https://img.shields.io/badge/Stellar-Soroban-1B2B2A?logo=stellar&logoColor=F3ECE9)](https://stellar.org)
+[![Network](https://img.shields.io/badge/network-testnet-234E4B)](docs/deployed-contracts.md)
+[![Audit](https://img.shields.io/badge/audit-not%20yet-B45309)](SECURITY.md)
+[![License: ISC](https://img.shields.io/badge/license-ISC-55625F)](LICENSE)
+[![Contributions](https://img.shields.io/badge/contributions-welcome-EC6745)](CONTRIBUTING.md)
 
 [How it works](#how-it-works) · [Architecture](#architecture) · [Quick start](#quick-start) · [Contributing](#contributing) · [Roadmap](#roadmap)
 
@@ -40,7 +40,10 @@ A stablecoin is useless in a cash economy without a place to cash in and out. Du
 - **Lenders** fund those loans from a shared pool and earn yield.
 
 <div align="center">
-  <img src="docs/assets/screenshots/landing.png" alt="DukaPay landing page" width="900">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/landing-dark.jpg">
+    <img src="docs/assets/screenshots/landing-light.jpg" alt="DukaPay landing page" width="900">
+  </picture>
 </div>
 
 ## How it works
@@ -78,11 +81,20 @@ flowchart LR
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/assets/screenshots/agent-dashboard.png" alt="Agent dashboard"><br><sub><b>Agent dashboard.</b> Float use, collateral ratio, earnings and borrower portfolio.</sub></td>
-    <td width="50%"><img src="docs/assets/screenshots/lend.png" alt="Lend page"><br><sub><b>Lend.</b> Pool size, utilisation, APY and your deposits.</sub></td>
+    <td width="50%"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/agent-dashboard-dark.png">
+      <img src="docs/assets/screenshots/agent-dashboard-light.png" alt="Agent dashboard">
+    </picture><br><sub><b>Agent dashboard.</b> Float use, collateral ratio, earnings and borrower portfolio.</sub></td>
+    <td width="50%"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/lend-dark.png">
+      <img src="docs/assets/screenshots/lend-light.png" alt="Lend page">
+    </picture><br><sub><b>Lend.</b> Pool size, utilisation, APY and your deposits.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/assets/screenshots/loans.png" alt="Loans page"><br><sub><b>Loans.</b> Active facilities, due dates and repayment.</sub></td>
+    <td width="50%"><picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/loans-dark.png">
+      <img src="docs/assets/screenshots/loans-light.png" alt="Loans page">
+    </picture><br><sub><b>Loans.</b> Active facilities, due dates and repayment.</sub></td>
     <td width="50%" valign="top"><sub>The screenshots use demo data in a local build. Figures are illustrative.</sub></td>
   </tr>
 </table>
