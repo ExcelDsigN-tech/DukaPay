@@ -3,7 +3,15 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import withSerwistInit from "@serwist/next";
 
-const withNextIntl = createNextIntlPlugin("./i18n.config.ts");
+// Messages are precompiled at build time, so the browser doesn't parse ICU strings or resolve
+// the locale for each one while hydrating (about 290 ms of the home page's main thread under
+// Lighthouse's 4x CPU throttle; issues #965 and #966).
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: "./i18n.config.ts",
+  experimental: {
+    messages: { path: "./messages", format: "json", locales: "infer", precompile: true },
+  },
+});
 
 const withSerwist = withSerwistInit({
   swSrc: "src/app/sw.ts",
