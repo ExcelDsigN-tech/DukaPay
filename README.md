@@ -190,7 +190,7 @@ Contributions are welcome. Most work is tracked in [open issues](https://github.
 - [ ] **Full testnet deployment:** all contracts deployed and recorded, oracle and circuit breaker wired in.
 - [ ] **Security audit:** an independent audit of the contracts before any real funds.
 
-If DukaPay is useful to you, a ⭐ helps others find it.
+**Following along?** Star the repo to see DukaPay's progress toward mainnet.
 
 ## Security
 
