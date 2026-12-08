@@ -49,6 +49,7 @@ A stablecoin is useless in a cash economy without a place to cash in and out. Du
 ## How it works
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': 'transparent', 'primaryColor': '#234E4B', 'primaryTextColor': '#F3ECE9', 'primaryBorderColor': '#7FB5AF', 'lineColor': '#7FB5AF', 'textColor': '#7FB5AF', 'edgeLabelBackground': '#234E4B', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
     S([Sender]) -- remittance --> SC
     A([Agent shop]) -- USDC collateral --> V[Agent vault]
