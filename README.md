@@ -187,6 +187,12 @@ Contributions are welcome. Most work is tracked in [open issues](https://github.
    ```
 4. Never weaken a check to get green: no skipped tests, no removed assertions, no raised limits.
 
+Thanks to everyone who has contributed:
+
+<a href="https://github.com/ExcelDsigN-tech/DukaPay/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=ExcelDsigN-tech/DukaPay&columns=12" alt="DukaPay contributors">
+</a>
+
 ## Roadmap
 
 - [ ] **Testnet hardening (now):** contract constructors, the credit-score fix, PR security gates, DB-backed tests in CI. See [open issues](https://github.com/ExcelDsigN-tech/dukapay/issues).
