@@ -1,5 +1,7 @@
 # DukaPay: UI/UX Design Brief (Reverse-Engineered)
 
+> **Colours are out of date.** This is an earlier planning note. The current palette (Ivory and Deep Teal, 60-30-10, one coral accent) is in [DESIGN.md](../DESIGN.md).
+
 > ⚠️ **Two design languages coexist in this codebase** and neither cancels the other out. Treat this as intentional layering (neutral shell + gamified sub-brand), not an inconsistency to silently pick one side of.
 
 ## Design Language 1: Base App Shell (from `frontend/src/app/globals.css`)
