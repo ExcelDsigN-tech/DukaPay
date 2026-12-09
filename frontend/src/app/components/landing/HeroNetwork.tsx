@@ -529,55 +529,16 @@ export function HeroNetwork() {
       );
     };
 
-    build();
-    seedLog(START);
-    render(START);
-
     let raf = 0;
     let last = START;
     let t0: number | null = null;
     let visible = true;
     let io: IntersectionObserver | null = null;
-
-    if (!reduce) {
-      io = new IntersectionObserver((entries) => {
-        visible = entries[0]?.isIntersecting ?? true;
-      });
-      io.observe(stage);
-      // About 30fps, like the floor: the motion is slow, and full 60fps doubled the
-      // main-thread work on slow phones (Lighthouse TBT/TTI budgets).
-      let lastFrame = 0;
-      const tick = (now: number) => {
-        if (t0 === null) t0 = now - START * 1000;
-        if (visible && !document.hidden && now - lastFrame < 1000 / 32) {
-          raf = requestAnimationFrame(tick);
-          return;
-        }
-        if (visible && !document.hidden) {
-          lastFrame = now;
-          const time = (now - t0) / 1000;
-          const prev = wrap(last);
-          const cur = wrap(time);
-          for (const ev of EVENTS) {
-            const et = ev[0] % LOOP;
-            if (
-              (prev < cur && et > prev && et <= cur) ||
-              (prev > cur && (et > prev || et <= cur))
-            ) {
-              pushEvent(ev);
-            }
-          }
-          last = time;
-          render(time);
-        } else {
-          t0 = now - last * 1000;
-        }
-        raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-    }
-
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+
+    // Build the diagram and start its loop in an idle task after hydration, not inside it:
+    // building the SVG and measuring every path was part of the long hydration tasks that
+    // set Lighthouse's TTI and TBT (issue #965). The stage reserves its box, so nothing shifts.
     const onResize = () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
@@ -585,9 +546,58 @@ export function HeroNetwork() {
         render(last);
       }, 120);
     };
-    window.addEventListener("resize", onResize);
+
+    const start = () => {
+      build();
+      seedLog(START);
+      render(START);
+
+      if (!reduce) {
+        io = new IntersectionObserver((entries) => {
+          visible = entries[0]?.isIntersecting ?? true;
+        });
+        io.observe(stage);
+        // About 30fps, like the floor: the motion is slow, and full 60fps doubled the
+        // main-thread work on slow phones (Lighthouse TBT/TTI budgets).
+        let lastFrame = 0;
+        const tick = (now: number) => {
+          if (t0 === null) t0 = now - START * 1000;
+          if (visible && !document.hidden && now - lastFrame < 1000 / 32) {
+            raf = requestAnimationFrame(tick);
+            return;
+          }
+          if (visible && !document.hidden) {
+            lastFrame = now;
+            const time = (now - t0) / 1000;
+            const prev = wrap(last);
+            const cur = wrap(time);
+            for (const ev of EVENTS) {
+              const et = ev[0] % LOOP;
+              if (
+                (prev < cur && et > prev && et <= cur) ||
+                (prev > cur && (et > prev || et <= cur))
+              ) {
+                pushEvent(ev);
+              }
+            }
+            last = time;
+            render(time);
+          } else {
+            t0 = now - last * 1000;
+          }
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      }
+
+      window.addEventListener("resize", onResize);
+    };
+    const idle = window.requestIdleCallback?.(start, { timeout: 1000 });
+    const fallback = idle === undefined ? setTimeout(start, 0) : undefined;
 
     return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      clearTimeout(fallback);
       cancelAnimationFrame(raf);
       io?.disconnect();
       clearTimeout(resizeTimer);

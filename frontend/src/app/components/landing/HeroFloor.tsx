@@ -179,10 +179,6 @@ export function HeroFloor() {
       }
     };
 
-    size();
-    drawBase();
-    drawFx(0);
-
     // redraw when the theme class flips
     const themeObserver = new MutationObserver(() => {
       pal = root.classList.contains("dark") ? DEEP_TEAL : IVORY;
@@ -203,25 +199,37 @@ export function HeroFloor() {
     window.addEventListener("resize", onResize);
 
     let io: IntersectionObserver | null = null;
-    if (!reduce) {
+    const loop = (now: number) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      if (on && !document.hidden && dt >= 1 / 32) {
+        drawFx(dt);
+        last = now;
+      } else if (!last || !on || document.hidden) {
+        last = now;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+
+    // First paint and the loop start in an idle task after hydration, not inside it: the
+    // full-size gradient paint was part of the long hydration tasks behind Lighthouse's
+    // TTI and TBT (issue #965). The canvas is decoration, so a short delay is invisible.
+    const start = () => {
+      size();
+      drawBase();
+      drawFx(0);
+      if (reduce) return;
       io = new IntersectionObserver((entries) => {
         on = entries[0]?.isIntersecting ?? true;
       });
       io.observe(fx);
-      const loop = (now: number) => {
-        const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
-        if (on && !document.hidden && dt >= 1 / 32) {
-          drawFx(dt);
-          last = now;
-        } else if (!last || !on || document.hidden) {
-          last = now;
-        }
-        raf = requestAnimationFrame(loop);
-      };
       raf = requestAnimationFrame(loop);
-    }
+    };
+    const idle = window.requestIdleCallback?.(start, { timeout: 1000 });
+    const fallback = idle === undefined ? setTimeout(start, 0) : undefined;
 
     return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      clearTimeout(fallback);
       cancelAnimationFrame(raf);
       io?.disconnect();
       themeObserver.disconnect();
