@@ -90,7 +90,7 @@ export default function (data) {
   const success = check(response, {
     'status is 200': (r) => r.status === 200,
     'response time < 1000ms': (r) => r.timings.duration < 1000,
-    'response has data': (r) => r.body.length > 0,
+    'response has data': (r) => Boolean(r.body && r.body.length > 0),
   });
 
   if (success) {

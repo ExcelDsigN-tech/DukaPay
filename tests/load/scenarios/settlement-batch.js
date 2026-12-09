@@ -156,7 +156,7 @@ export default function (data) {
         }
       } else {
         batchErrorRate.add(1);
-        console.error(`Batch settlement failed: ${response.status} - ${response.body.substring(0, 200)}`);
+        console.error(`Batch settlement failed: ${response.status} - ${(response.body || response.error || "").substring(0, 200)}`);
       }
     });
 
