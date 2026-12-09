@@ -214,8 +214,9 @@ test("Account: Settings update → logout → redirect to login", async ({ page 
   const logoutBtn = page.getByRole("tabpanel").getByRole("button", { name: "Sign Out" });
   await logoutBtn.click();
 
-  // Redirection check (after logout, the app usually clears session and redirects to landed/base with localized path)
-  await expect(page).toHaveURL(/.*\/en$/);
+  // Redirection check: logout lands on the home page, which is served at both / and /en
+  // (the proxy serves / directly instead of redirecting to /en).
+  await expect(page).toHaveURL(/^[^?#]*:\/\/[^/]+\/(en)?$/);
 
   // Verify localStorage cleared
   const walletPersist = await page.evaluate(() => window.localStorage.getItem("dukapay-wallet"));

@@ -73,13 +73,18 @@ export function LandingHero({ onConnect }: LandingHeroProps) {
               <h1
                 id="landing-hero-title"
                 // Stable accessible name while the accent phrase rotates.
-                aria-label={(t.raw("hero.title") as string).replace(/<\/?accent>/g, "")}
+                aria-label={t.markup("hero.title", { accent: (chunks) => chunks })}
                 className="m-0 font-display text-[clamp(38px,5.2vw,72px)] font-semibold leading-[1.04] tracking-[-0.04em] text-balance text-fg"
               >
                 {t.rich("hero.title", {
                   // The one accent phrase on the page, paired with the hero CTA.
                   accent: (chunks) => (
-                    <HeroAccent alternates={t.raw("hero.rotating") as string[]}>
+                    <HeroAccent
+                      // Messages are precompiled, so t.raw gives compiled entries: format each.
+                      alternates={Object.keys(t.raw("hero.rotating") as object).map((i) =>
+                        t(`hero.rotating.${i}`),
+                      )}
+                    >
                       {chunks}
                     </HeroAccent>
                   ),

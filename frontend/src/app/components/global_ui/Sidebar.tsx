@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useLocalePathname } from "../../hooks/useLocalePathname";
 import {
   LayoutDashboard,
   HandCoins,
@@ -43,7 +43,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ onClose, className }: SidebarProps) {
-  const pathname = usePathname();
+  const pathname = useLocalePathname();
   const t = useTranslations("Navigation");
   const locale = useLocale();
 

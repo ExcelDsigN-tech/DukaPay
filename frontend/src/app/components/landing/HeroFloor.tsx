@@ -26,18 +26,26 @@ type Particle = {
 };
 
 export function HeroFloor() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Two layers: everything that never moves (sky, sun, horizon band, converging lines, bottom
+  // fade) is painted once on the base canvas; each frame only clears and redraws the moving
+  // cross lines and stars on the fx canvas above it. Repainting the full-size gradients every
+  // frame cost long main-thread tasks on slow CPUs and failed the Lighthouse TTI/TBT budgets.
+  const baseRef = useRef<HTMLCanvasElement>(null);
+  const fxRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const cv = canvasRef.current;
-    const ctx = cv?.getContext("2d");
-    if (!cv || !ctx) return;
+    const base = baseRef.current;
+    const fx = fxRef.current;
+    const bctx = base?.getContext("2d");
+    const ctx = fx?.getContext("2d");
+    if (!base || !fx || !bctx || !ctx) return;
 
     const root = document.documentElement;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let pal = root.classList.contains("dark") ? DEEP_TEAL : IVORY;
     let W = 0;
     let H = 0;
+    let hy = 0;
     let parts: Particle[] = [];
     let phase = 0;
     let last = 0;
@@ -45,13 +53,19 @@ export function HeroFloor() {
     let raf = 0;
 
     const size = () => {
-      const r = cv.getBoundingClientRect();
+      const r = fx.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       W = Math.max(1, r.width);
       H = Math.max(1, r.height);
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      hy = Math.round(H * (W < 640 ? 0.8 : 0.72));
+      for (const [c, c2d] of [
+        [base, bctx],
+        [fx, ctx],
+      ] as const) {
+        c.width = Math.round(W * dpr);
+        c.height = Math.round(H * dpr);
+        c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
       const n = Math.min(W < 640 ? 60 : 150, Math.round((W * H) / 9000));
       parts = Array.from({ length: n }, () => ({
         x: Math.random() * W,
@@ -65,38 +79,37 @@ export function HeroFloor() {
       }));
     };
 
-    const draw = (dt: number) => {
-      const { line, star, bg, k } = pal;
+    // Static layer: painted on size and theme changes only.
+    const drawBase = () => {
+      const { line, bg, k } = pal;
       const light = k < 1;
-      ctx.clearRect(0, 0, W, H);
-      const hy = Math.round(H * (W < 640 ? 0.8 : 0.72));
+      bctx.clearRect(0, 0, W, H);
       const vx = W * 0.5;
-      const depth = H - hy;
 
       // Light is the day version: a pale sky fading into the ivory at the horizon and a
       // low warm sun glow behind the diagram. Dark keeps the night sky of drifting stars.
       if (light) {
-        const sky = ctx.createLinearGradient(0, 0, 0, hy);
+        const sky = bctx.createLinearGradient(0, 0, 0, hy);
         sky.addColorStop(0, "rgba(190,220,216,0.6)");
         sky.addColorStop(1, "rgba(190,220,216,0)");
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, hy);
+        bctx.fillStyle = sky;
+        bctx.fillRect(0, 0, W, hy);
         const sx = W * (W < 640 ? 0.5 : 0.72);
-        const sun = ctx.createRadialGradient(sx, hy, 0, sx, hy, Math.max(W, H) * 0.42);
+        const sun = bctx.createRadialGradient(sx, hy, 0, sx, hy, Math.max(W, H) * 0.42);
         sun.addColorStop(0, "rgba(250,226,196,0.7)");
         sun.addColorStop(1, "rgba(250,226,196,0)");
-        ctx.fillStyle = sun;
-        ctx.fillRect(0, 0, W, H);
+        bctx.fillStyle = sun;
+        bctx.fillRect(0, 0, W, H);
       }
 
       // soft band on the horizon
-      const g = ctx.createLinearGradient(0, hy - 70, 0, hy + 50);
+      const g = bctx.createLinearGradient(0, hy - 70, 0, hy + 50);
       g.addColorStop(0, `rgba(${line},0)`);
       g.addColorStop(0.58, `rgba(${line},${light ? 0.05 : 0.07})`);
       g.addColorStop(1, `rgba(${line},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, hy - 70, W, 120);
-      ctx.lineWidth = 1;
+      bctx.fillStyle = g;
+      bctx.fillRect(0, hy - 70, W, 120);
+      bctx.lineWidth = 1;
 
       // converging lines
       const sB = W < 640 ? 90 : 150;
@@ -106,18 +119,33 @@ export function HeroFloor() {
         const xt = vx + i * sB * 0.06;
         const a = 0.2 * k * Math.max(0, 1 - Math.abs(i) / (cols * 0.75));
         if (a <= 0.005) continue;
-        const lg = ctx.createLinearGradient(0, hy, 0, H);
+        const lg = bctx.createLinearGradient(0, hy, 0, H);
         lg.addColorStop(0, `rgba(${line},${light ? 0 : (a * 1.3).toFixed(3)})`);
         if (light) lg.addColorStop(0.3, `rgba(${line},${(a * 1.1).toFixed(3)})`);
         lg.addColorStop(1, `rgba(${line},${(a * 0.25).toFixed(3)})`);
-        ctx.strokeStyle = lg;
-        ctx.beginPath();
-        ctx.moveTo(xt, hy);
-        ctx.lineTo(xb, H);
-        ctx.stroke();
+        bctx.strokeStyle = lg;
+        bctx.beginPath();
+        bctx.moveTo(xt, hy);
+        bctx.lineTo(xb, H);
+        bctx.stroke();
       }
 
-      // cross lines moving toward the viewer
+      // blend the bottom edge into the page (the fx layer fades out with a CSS mask)
+      const fadeBottom = bctx.createLinearGradient(0, H - 140, 0, H);
+      fadeBottom.addColorStop(0, `rgba(${bg},0)`);
+      fadeBottom.addColorStop(1, `rgba(${bg},1)`);
+      bctx.fillStyle = fadeBottom;
+      bctx.fillRect(0, H - 140, W, 140);
+    };
+
+    // Moving layer: cross lines toward the viewer and stars.
+    const drawFx = (dt: number) => {
+      const { line, star, k } = pal;
+      const light = k < 1;
+      ctx.clearRect(0, 0, W, H);
+      const depth = H - hy;
+      ctx.lineWidth = 1;
+
       phase = (phase + dt * 0.22) % 1;
       for (let row = 1; row < 22; row++) {
         const z = row - phase;
@@ -149,22 +177,13 @@ export function HeroFloor() {
         ctx.arc(p.x, p.y, p.r, 0, 6.2832);
         ctx.fill();
       }
-
-      // blend the bottom edge into the page
-      const fadeBottom = ctx.createLinearGradient(0, H - 140, 0, H);
-      fadeBottom.addColorStop(0, `rgba(${bg},0)`);
-      fadeBottom.addColorStop(1, `rgba(${bg},1)`);
-      ctx.fillStyle = fadeBottom;
-      ctx.fillRect(0, H - 140, W, 140);
     };
-
-    size();
-    draw(0);
 
     // redraw when the theme class flips
     const themeObserver = new MutationObserver(() => {
       pal = root.classList.contains("dark") ? DEEP_TEAL : IVORY;
-      draw(0);
+      drawBase();
+      drawFx(0);
     });
     themeObserver.observe(root, { attributes: true, attributeFilter: ["class"] });
 
@@ -173,31 +192,44 @@ export function HeroFloor() {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         size();
-        draw(0);
+        drawBase();
+        drawFx(0);
       }, 150);
     };
     window.addEventListener("resize", onResize);
 
     let io: IntersectionObserver | null = null;
-    if (!reduce) {
+    const loop = (now: number) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      if (on && !document.hidden && dt >= 1 / 32) {
+        drawFx(dt);
+        last = now;
+      } else if (!last || !on || document.hidden) {
+        last = now;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+
+    // First paint and the loop start in an idle task after hydration, not inside it: the
+    // full-size gradient paint was part of the long hydration tasks behind Lighthouse's
+    // TTI and TBT (issue #965). The canvas is decoration, so a short delay is invisible.
+    const start = () => {
+      size();
+      drawBase();
+      drawFx(0);
+      if (reduce) return;
       io = new IntersectionObserver((entries) => {
         on = entries[0]?.isIntersecting ?? true;
       });
-      io.observe(cv);
-      const loop = (now: number) => {
-        const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
-        if (on && !document.hidden && dt >= 1 / 32) {
-          draw(dt);
-          last = now;
-        } else if (!last || !on || document.hidden) {
-          last = now;
-        }
-        raf = requestAnimationFrame(loop);
-      };
+      io.observe(fx);
       raf = requestAnimationFrame(loop);
-    }
+    };
+    const idle = window.requestIdleCallback?.(start, { timeout: 1000 });
+    const fallback = idle === undefined ? setTimeout(start, 0) : undefined;
 
     return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      clearTimeout(fallback);
       cancelAnimationFrame(raf);
       io?.disconnect();
       themeObserver.disconnect();
@@ -207,10 +239,17 @@ export function HeroFloor() {
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 block h-full w-full"
-    />
+    <>
+      <canvas
+        ref={baseRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 block h-full w-full"
+      />
+      <canvas
+        ref={fxRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 block h-full w-full [mask-image:linear-gradient(to_bottom,#000_calc(100%-140px),transparent)]"
+      />
+    </>
   );
 }
