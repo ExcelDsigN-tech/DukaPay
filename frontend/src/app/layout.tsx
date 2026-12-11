@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./[locale]/globals.css";
-import { QueryProvider } from "./components/providers/QueryProvider";
-import { WalletProvider } from "./components/providers/WalletProvider";
-import { GlobalOverlays } from "./components/global_ui/GlobalOverlays";
 import { StaleServiceWorkerCleanup } from "./components/dev/StaleServiceWorkerCleanup";
-import { ErrorBoundary } from "./components/global_ui/ErrorBoundary";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { THEME_STORAGE_KEY } from "./lib/theme";
@@ -62,16 +58,11 @@ export default async function RootLayout({
         />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} ${sora.variable} antialiased`}>
+        {/* App providers (wallet, data, overlays) live in AppProviders, loaded by the routes that
+            need them, so the landing page paints without them (issue #966). */}
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <QueryProvider>
-            <WalletProvider>
-              <ErrorBoundary scope="active page" variant="section">
-                {children}
-              </ErrorBoundary>
-            </WalletProvider>
-            <GlobalOverlays />
-            <StaleServiceWorkerCleanup />
-          </QueryProvider>
+          {children}
+          <StaleServiceWorkerCleanup />
         </NextIntlClientProvider>
       </body>
     </html>

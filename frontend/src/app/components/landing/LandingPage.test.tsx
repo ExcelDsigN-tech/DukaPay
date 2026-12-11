@@ -3,6 +3,7 @@ import { screen, fireEvent, within, act } from "@testing-library/react";
 import { renderWithIntl } from "../../../test-utils/intl";
 import en from "../../../../messages/en.json";
 import { LandingPage } from "./LandingPage";
+import { ConnectIntent } from "./ConnectIntent";
 
 const L = en.Landing;
 
@@ -12,16 +13,18 @@ jest.mock("./HeroNetwork", () => ({ HeroNetwork: () => null }));
 jest.mock("../ui/ThemeToggle", () => ({ ThemeToggle: () => null }));
 
 const onConnect = jest.fn();
-jest.mock("../../hooks/useWalletConnectAction", () => ({
-  useWalletConnectAction: () => onConnect,
-}));
 
 describe("LandingPage", () => {
   beforeEach(() => {
     onConnect.mockClear();
   });
 
-  const renderPage = () => renderWithIntl(<LandingPage />);
+  const renderPage = () =>
+    renderWithIntl(
+      <ConnectIntent.Provider value={onConnect}>
+        <LandingPage />
+      </ConnectIntent.Provider>,
+    );
 
   it("renders the hero with headline, tagline and network status", () => {
     renderPage();
