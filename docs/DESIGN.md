@@ -83,7 +83,9 @@ The logo uses the app palette's 30% support teals (see Color), so there are no s
 
 ### Hero illustration
 
-The landing hero diagram uses five 3D clay icons in `frontend/public/hero/` (`phone`, `store`, `home`, `piggy`, `wallet`, 128px transparent WebP, about 28 KB in total). They were rendered with Higgsfield (GPT Image 2.6, transparent background) in the support teals and ivory only, so they read on both themes. Regenerate them as one sprite sheet so lighting and style stay consistent; never add coral to them.
+The landing hero is a 3D clay shop in `frontend/public/hero/` (`shop-1280.webp`, `shop-720.webp`, about 101 KB and 21 KB, transparent), rendered straight-on with Higgsfield (GPT Image 2.6) in the support teals and ivory, never coral. It is drawn with its shutter up; the shutter is CSS in `LandingHero.module.css`, placed by percentages measured off the image, and rolls up on scroll. Behind it, `wall.webp` is a greyscale plaster wall with leaf shadows, multiplied onto the theme colour.
+
+The "How it works" diagram uses five 3D clay icons in `frontend/public/hero/` (`phone`, `store`, `home`, `piggy`, `wallet`, 128px transparent WebP, about 28 KB in total). They were rendered with Higgsfield (GPT Image 2.6, transparent background) in the support teals and ivory only, so they read on both themes. Regenerate them as one sprite sheet so lighting and style stay consistent; never add coral to them.
 
 ### Typography
 
