@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-const HOLD_MS = 2000;
+const HOLD_MS = 3500;
 
 interface HeroAccentProps {
   children: ReactNode;
@@ -44,7 +44,7 @@ export function HeroAccent({ children, alternates }: HeroAccentProps) {
           <span
             key={index}
             aria-hidden={index > 0 || undefined}
-            className={`col-start-1 row-start-1 transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${
+            className={`col-start-1 row-start-1 transition-[opacity,translate] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${
               isCurrent
                 ? "translate-y-0 opacity-100"
                 : isLeaving

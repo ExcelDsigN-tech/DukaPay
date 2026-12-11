@@ -17,7 +17,7 @@ export function useSmoothScroll() {
         wheelMultiplier: 0.85,
         anchors: true,
         // Dialogs scroll themselves.
-        prevent: (node) => node.closest('[role="dialog"]') !== null,
+        prevent: (node) => node.closest('dialog, [role="dialog"]') !== null,
       });
       stop = () => lenis.destroy();
     });

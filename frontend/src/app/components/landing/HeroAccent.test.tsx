@@ -24,7 +24,7 @@ describe("HeroAccent", () => {
     setup();
     const seen = [visible()];
     for (let i = 0; i < 5; i++) {
-      wait(2000);
+      wait(3500);
       seen.push(visible());
     }
     expect(seen.flat()).toEqual([
@@ -43,14 +43,14 @@ describe("HeroAccent", () => {
       fireEvent.scroll(window);
     };
     setup();
-    wait(2000);
+    wait(3500);
     scrollTo(400);
     expect(visible()).toEqual(["bank branch"]);
     wait(10000);
     expect(visible()).toEqual(["bank branch"]);
 
     scrollTo(0);
-    wait(2000);
+    wait(3500);
     expect(visible()).toEqual(["cash point"]);
   });
 
@@ -62,7 +62,7 @@ describe("HeroAccent", () => {
 
   it("gives screen readers one stable headline", () => {
     setup();
-    wait(2000);
+    wait(3500);
     expect(screen.getByRole("heading", { name: "bank branch" })).toBeInTheDocument();
   });
 });

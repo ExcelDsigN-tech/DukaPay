@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./[locale]/globals.css";
-import { QueryProvider } from "./components/providers/QueryProvider";
-import { WalletProvider } from "./components/providers/WalletProvider";
-import { GlobalOverlays } from "./components/global_ui/GlobalOverlays";
 import { StaleServiceWorkerCleanup } from "./components/dev/StaleServiceWorkerCleanup";
-import { ErrorBoundary } from "./components/global_ui/ErrorBoundary";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import { THEME_STORAGE_KEY } from "./lib/theme";
 import { headers } from "next/headers";
 import { getSiteUrl } from "./lib/metadata";
@@ -45,7 +41,6 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getLocale();
-  const messages = await getMessages();
 
   // Await headers() in Next.js 15+
   const headersList = await headers();
@@ -62,16 +57,12 @@ export default async function RootLayout({
         />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} ${sora.variable} antialiased`}>
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <QueryProvider>
-            <WalletProvider>
-              <ErrorBoundary scope="active page" variant="section">
-                {children}
-              </ErrorBoundary>
-            </WalletProvider>
-            <GlobalOverlays />
-            <StaleServiceWorkerCleanup />
-          </QueryProvider>
+        {/* No client messages or app providers here: each route ships only what its browser
+            code uses, so the landing page paints without them (issue #966). App routes get
+            both from the (app) layout. */}
+        <NextIntlClientProvider locale={locale} messages={{}}>
+          {children}
+          <StaleServiceWorkerCleanup />
         </NextIntlClientProvider>
       </body>
     </html>

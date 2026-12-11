@@ -823,7 +823,9 @@
       "lendLiquidations": "Liquidations",
       "lendAnalytics": "Analytics",
       "kingdomDesc": "Earn XP for on-time repayments and climb the ranks.",
-      "kingdomRank": "Rank and quests"
+      "kingdomRank": "Rank and quests",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu"
     },
     "network": {
       "aria": "Diagram: a sender pays an agent shop, Stellar settles the transfer, another agent shop pays the recipient. A lender pool funds a shop owner loan and the repayment flows back.",

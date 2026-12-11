@@ -17,20 +17,12 @@ type Menu = {
 
 const CLOSE_DELAY = 140;
 
-/**
- * Landing nav with a themed dropdown per section. Opens on hover, click or keyboard
- * (Enter, Space or ArrowDown), closes on Escape, outside click or when focus leaves.
- */
-export function LandingNavMenu() {
+/** The landing nav's sections, shared by the desktop dropdowns and the phone menu. */
+export function useLandingMenus(): Menu[] {
   const t = useTranslations("Landing.nav");
   const locale = useLocale();
-  const [open, setOpen] = useState<MenuKey | null>(null);
-  const navRef = useRef<HTMLElement>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const triggerRefs = useRef<Partial<Record<MenuKey, HTMLButtonElement | null>>>({});
-
   const href = (path: string) => `/${locale}${path}`;
-  const menus: Menu[] = [
+  return [
     {
       key: "borrow",
       label: t("borrow"),
@@ -71,6 +63,19 @@ export function LandingNavMenu() {
       links: [{ label: t("kingdomRank"), href: href("/kingdom") }],
     },
   ];
+}
+
+/**
+ * Landing nav with a themed dropdown per section. Opens on hover, click or keyboard
+ * (Enter, Space or ArrowDown), closes on Escape, outside click or when focus leaves.
+ */
+export function LandingNavMenu() {
+  const t = useTranslations("Landing.nav");
+  const menus = useLandingMenus();
+  const [open, setOpen] = useState<MenuKey | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const triggerRefs = useRef<Partial<Record<MenuKey, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     if (!open) return;

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ThemeToggle } from "../ui/ThemeToggle";
-import { ConnectButton, btnBase, btnPrimary } from "./ConnectButton";
+import { ConnectButton } from "./ConnectButton";
+import { btnBase, btnPrimary } from "./buttonStyles";
 import { HeroAccent } from "./HeroAccent";
 import { LandingScrollAids } from "./LandingScrollAids";
+import { LandingMobileMenu } from "./LandingMobileMenu";
 import { LandingNavMenu } from "./LandingNavMenu";
 import { ShopFront } from "./ShopFront";
 import styles from "./LandingHero.module.css";
@@ -23,7 +25,11 @@ export function LandingHero() {
         <div className={`${styles.stage} bg-canvas text-fg`}>
           <div className={styles.inner}>
             <header className="relative z-30 flex h-16 items-center justify-between gap-6 sm:h-[76px]">
-              <Link href={`/${locale}`} aria-label={t("nav.home")} className="block leading-none">
+              <Link
+                href={`/${locale}`}
+                aria-label={t("nav.home")}
+                className="block shrink-0 leading-none"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/brand/dukapay-logo-ivory.svg"
@@ -41,10 +47,12 @@ export function LandingHero() {
               <div className="flex items-center gap-2.5">
                 <ThemeToggle />
                 <ConnectButton
-                  className={`${btnBase} h-10 rounded-[10px] border border-line-strong px-4 text-[15px] text-fg hover:border-fg-muted`}
+                  // Phones keep the hero CTA right below; the header has room only for the menu.
+                  className={`${btnBase} h-10 rounded-[10px] border border-line-strong px-4 text-[15px] text-fg hover:border-fg-muted max-sm:hidden`}
                 >
                   {t("nav.connect")}
                 </ConnectButton>
+                <LandingMobileMenu />
               </div>
             </header>
 
