@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ThemeToggle } from "../ui/ThemeToggle";
-import { ConnectButton, btnBase, btnPrimary } from "./ConnectButton";
+import { ConnectButton } from "./ConnectButton";
+import { btnBase, btnPrimary } from "./buttonStyles";
 import { HeroAccent } from "./HeroAccent";
 import { LandingScrollAids } from "./LandingScrollAids";
 import { LandingNavMenu } from "./LandingNavMenu";

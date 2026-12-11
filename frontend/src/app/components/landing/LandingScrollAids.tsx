@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
-import { ConnectButton, btnPrimary } from "./ConnectButton";
+import { ConnectButton } from "./ConnectButton";
+import { btnPrimary } from "./buttonStyles";
 import { useSmoothScroll } from "./useSmoothScroll";
 
 interface LandingScrollAidsProps {
