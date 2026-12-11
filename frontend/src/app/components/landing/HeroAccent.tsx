@@ -2,56 +2,60 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-/**
- * The one coral phrase in the hero headline. It starts on the phrase from the title
- * (so the h1 reads correctly before hydration and for crawlers), then cycles through
- * `alternates`, redrawing a hand-drawn underline each time. Reduced motion: no cycling.
- * The h1 carries an aria-label with the plain title, so its accessible name never changes.
- */
-export function HeroAccent({
-  children,
-  alternates,
-}: {
+const HOLD_MS = 2000;
+
+interface HeroAccentProps {
   children: ReactNode;
+  /** Take turns with the accent phrase, on a loop. */
   alternates: string[];
-}) {
-  const [index, setIndex] = useState(0);
+}
+
+/** The one coral phrase in the hero headline. Screen readers only ever hear the main phrase. */
+export function HeroAccent({ children, alternates }: HeroAccentProps) {
+  const phrases = [children, ...alternates];
+  const count = phrases.length;
+  const [step, setStep] = useState(0);
 
   useEffect(() => {
-    if (alternates.length === 0) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      // Skip ticks while the tab is hidden so it doesn't jump several phrases on return.
-      if (document.visibilityState === "visible") {
-        setIndex((i) => (i + 1) % (alternates.length + 1));
-      }
-    }, 2800);
-    return () => window.clearInterval(id);
-  }, [alternates.length]);
+    if (!window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches) return;
+
+    const atTop = () => window.scrollY < 80;
+    const timer = setInterval(() => {
+      if (atTop()) setStep((step) => step + 1);
+    }, HOLD_MS);
+    // Scrolling starts the shop's story, so rest on the main phrase until they come back up.
+    const settle = () => {
+      if (!atTop()) setStep((step) => Math.ceil(step / count) * count);
+    };
+    window.addEventListener("scroll", settle, { passive: true });
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("scroll", settle);
+    };
+  }, [count]);
 
   return (
-    <em className="relative whitespace-nowrap text-accent-text not-italic">
-      <span key={index} className="animate-word-in">
-        {index === 0 ? children : alternates[index - 1]}
-      </span>
-      <svg
-        key={`line-${index}`}
-        aria-hidden="true"
-        viewBox="0 0 200 12"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute bottom-[0.02em] left-0 h-[0.16em] w-full overflow-visible"
-      >
-        {/* Hand-drawn: a slightly wavy stroke that rises at the end, not a ruled line. */}
-        <path
-          d="M3 8.5C28 5.5 52 9.8 84 7.2S146 4.1 170 6.4C182 7.5 191 5.6 197 3.6"
-          pathLength={1}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={3.5}
-          strokeLinecap="round"
-          className="animate-draw-line"
-        />
-      </svg>
+    // Stacked in one grid cell, so the widest phrase holds the space and nothing jumps.
+    <em className="inline-grid whitespace-nowrap text-left text-accent-text not-italic">
+      {phrases.map((phrase, index) => {
+        const isCurrent = index === step % count;
+        const isLeaving = step > 0 && index === (step - 1) % count;
+        return (
+          <span
+            key={index}
+            aria-hidden={index > 0 || undefined}
+            className={`col-start-1 row-start-1 transition-[opacity,translate] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none ${
+              isCurrent
+                ? "translate-y-0 opacity-100"
+                : isLeaving
+                  ? "-translate-y-[0.4em] opacity-0"
+                  : "translate-y-[0.4em] opacity-0"
+            }`}
+          >
+            {phrase}
+          </span>
+        );
+      })}
     </em>
   );
 }

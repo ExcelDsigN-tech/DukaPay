@@ -1,0 +1,220 @@
+/* One scroll moment per section. Everything is plainly visible by default; motion is only
+   added for browsers with scroll-driven animations and visitors who haven't turned it off.
+   Text that waits its turn is dimmed, so it also stays off for high contrast. */
+
+.faq::details-content {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.faq[open]::details-content {
+  opacity: 1;
+}
+
+.finaleShop {
+  position: relative;
+  isolation: isolate;
+  width: min(760px, 88vw);
+  aspect-ratio: 1;
+  margin: clamp(32px, 5vw, 72px) auto -8%;
+}
+/* Lamplight at night. */
+.finaleShop::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5% -40% -10%;
+  background: radial-gradient(closest-side, rgb(255 180 95 / 0.3), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) and (not (prefers-contrast: more)) {
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 32%;
+    }
+
+    /* Headlines fill with colour, line by line, as they are read. */
+    .sweep {
+      view-timeline: --sweep block;
+    }
+    .sweep > span {
+      color: transparent;
+      background: linear-gradient(
+          90deg,
+          var(--fg) 45%,
+          color-mix(in srgb, var(--fg) 20%, transparent) 55%
+        )
+        100% 0 / 220% 100%;
+      background-clip: text;
+      animation: sweep linear both;
+      animation-timeline: --sweep;
+      animation-range: cover 12% cover 45%;
+    }
+    @media (forced-colors: active) {
+      .sweep > span {
+        color: CanvasText;
+        background: none;
+      }
+    }
+
+    /* The receipt prints. */
+    .print {
+      animation: print linear both;
+      animation-timeline: view();
+      animation-range: entry 25% cover 50%;
+    }
+
+    /* A rounded panel that grows to the full width of the screen. */
+    .panel {
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+    .tilt {
+      animation: tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 48%;
+    }
+
+    /* Place in a sequence. Set here because the CSP blocks inline styles. */
+    .question,
+    .step {
+      --i: 0;
+    }
+    .question:nth-child(2),
+    .step:nth-child(2) {
+      --i: 1;
+    }
+    .question:nth-child(3),
+    .step:nth-child(3) {
+      --i: 2;
+    }
+    .step:nth-child(4) {
+      --i: 3;
+    }
+
+    /* A line draws from step to step. */
+    .steps {
+      view-timeline: --steps block;
+    }
+    .step {
+      position: relative;
+      border-color: var(--line);
+    }
+    .step::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: var(--support);
+      transform-origin: left;
+      animation: draw linear both;
+      animation-timeline: --steps;
+      animation-range: cover calc(16% + var(--i) * 7%) cover calc(26% + var(--i) * 7%);
+    }
+
+    .finaleShop {
+      animation: lift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+
+    /* Desktop: hold the page still while the story plays. */
+    @media (min-width: 1024px) and (min-height: 760px) {
+      .problem {
+        height: 330vh;
+        view-timeline: --problem block;
+      }
+      .problemPin {
+        position: sticky;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 100vh;
+      }
+      .question {
+        animation: wake linear both;
+        animation-timeline: --problem;
+        animation-range: contain calc(10% + var(--i) * 25%) contain calc(28% + var(--i) * 25%);
+      }
+
+      .aside {
+        position: sticky;
+        top: max(24px, 50vh - 360px);
+      }
+      .benefit {
+        justify-content: center;
+        min-height: 52vh;
+        border-color: transparent;
+        animation: focus linear both;
+        animation-timeline: view();
+        animation-range: cover 10% cover 90%;
+      }
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+}
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes print {
+  from {
+    clip-path: inset(-24px -24px 100%);
+  }
+  to {
+    clip-path: inset(-24px);
+  }
+}
+@keyframes grow {
+  from {
+    clip-path: inset(0 6% round 48px);
+  }
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+@keyframes tilt {
+  from {
+    transform: perspective(1400px) translateY(120px) rotateX(32deg) scale(0.88);
+  }
+}
+@keyframes wake {
+  from {
+    opacity: 0.18;
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lift {
+  from {
+    transform: translateY(16%) scale(0.92);
+  }
+}
+@keyframes focus {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  38%,
+  62% {
+    opacity: 1;
+  }
+}

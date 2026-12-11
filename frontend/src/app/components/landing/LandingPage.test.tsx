@@ -6,9 +6,8 @@ import { LandingPage } from "./LandingPage";
 
 const L = en.Landing;
 
-// The canvas floor, the animated diagram and the theme switch have their own concerns;
+// The animated diagram and the theme switch have their own concerns;
 // this suite covers the landing copy, the nav menus and the calls to action.
-jest.mock("./HeroFloor", () => ({ HeroFloor: () => null }));
 jest.mock("./HeroNetwork", () => ({ HeroNetwork: () => null }));
 jest.mock("../ui/ThemeToggle", () => ({ ThemeToggle: () => null }));
 
@@ -25,7 +24,7 @@ describe("LandingPage", () => {
     renderPage();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: L.hero.title.replace(/<\/?accent>/g, "") }),
+      screen.getByRole("heading", { level: 1, name: L.hero.title.replace(/<[^>]+>/g, "") }),
     ).toBeInTheDocument();
     expect(screen.getByText(L.hero.tagline)).toBeInTheDocument();
     expect(screen.getAllByText(L.hero.status).length).toBeGreaterThan(0);
@@ -87,32 +86,46 @@ describe("LandingPage", () => {
     ]);
   });
 
-  it("calls onConnect from the header, the hero and the Claim Access band", () => {
+  it("calls onConnect from the header, the hero and the closing band", () => {
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: L.nav.connect }));
-    fireEvent.click(screen.getAllByRole("button", { name: L.hero.cta })[0]);
-    fireEvent.click(screen.getByRole("button", { name: L.gates.cta }));
+    // The hero and the closing band share one label, so there must be two of them.
+    const ctas = screen.getAllByRole("button", { name: L.hero.cta });
+    expect(L.gates.cta).toBe(L.hero.cta);
+    expect(ctas).toHaveLength(2);
+    ctas.forEach((cta) => fireEvent.click(cta));
 
     expect(onConnect).toHaveBeenCalledTimes(3);
   });
 
-  it("points How it works at the features section", () => {
+  it("points How it works at the steps section", () => {
     renderPage();
 
     expect(screen.getByRole("link", { name: L.hero.howItWorks })).toHaveAttribute(
       "href",
       "#how-it-works",
     );
-    expect(document.getElementById("how-it-works")).toBeInTheDocument();
+    const target = document.getElementById("how-it-works")!;
+    expect(within(target).getByRole("heading", { name: L.steps.title })).toBeInTheDocument();
+    expect(within(target).getAllByRole("listitem")).toHaveLength(4);
   });
 
-  it("renders every section from the Figma Landing", () => {
+  it("renders every section in order, from the problem to the closing call", () => {
     renderPage();
 
-    for (const title of [L.features.title, L.kingdom.title, L.trust.title, L.gates.title]) {
-      expect(screen.getByRole("heading", { level: 2, name: title })).toBeInTheDocument();
-    }
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      L.problem.title,
+      L.features.title,
+      L.trust.title,
+      L.steps.title,
+      L.faq.title,
+      L.gates.title,
+    ]);
+    expect(screen.getByRole("link", { name: L.proof.link })).toHaveAttribute(
+      "href",
+      "https://github.com/ExcelDsigN-tech/dukapay",
+    );
     expect(screen.getByRole("link", { name: L.features.loanLink })).toHaveAttribute(
       "href",
       "/en/request-loan",
@@ -126,11 +139,20 @@ describe("LandingPage", () => {
   it("labels product previews as samples and keeps their fake buttons out of the tab order", () => {
     renderPage();
 
-    for (const label of [L.features.previewLabel, L.kingdom.previewLabel, L.trust.previewLabel]) {
+    for (const label of [L.features.previewLabel, L.trust.previewLabel]) {
       const preview = screen.getByRole("img", { name: label });
       expect(within(preview).queryAllByRole("button")).toHaveLength(0);
     }
-    expect(screen.getAllByText(/Sample values\./)).toHaveLength(3);
+    expect(screen.getAllByText(/Sample values\./)).toHaveLength(2);
+  });
+
+  it("answers the common questions", () => {
+    renderPage();
+
+    const { q1, a1, q2, a2, q3, a3, q4, a4 } = L.faq;
+    for (const text of [q1, a1, q2, a2, q3, a3, q4, a4]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
   });
 
   it("shows no audit claims or Telegram link", () => {

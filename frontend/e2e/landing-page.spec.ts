@@ -16,7 +16,7 @@ test.describe("Landing Page", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Turn the corner shop into a bank branch, on Stellar.",
+        name: "Turn your shop into a bank branch",
       }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Connect Wallet/i }).first()).toBeVisible();
@@ -30,7 +30,7 @@ test.describe("Landing Page", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Turn the corner shop into a bank branch, on Stellar.",
+        name: "Turn your shop into a bank branch",
       }),
     ).toBeVisible();
   });
@@ -39,8 +39,40 @@ test.describe("Landing Page", () => {
     await page.goto("/en");
     await expect(
       page.getByText(
-        "Agents cash in and out against on-chain solvency, backing remittances and micro-loans. Every transaction is shown to you before you sign.",
+        "Handle cash, pay out remittances and borrow working capital, without asking anyone to trust your private books.",
       ),
     ).toBeVisible();
+  });
+
+  test("rolls the hero shutter up as the visitor scrolls", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 860 });
+    await page.addInitScript(() => window.localStorage.clear());
+    await page.goto("/en");
+    const shutter = page.getByTestId("hero-shutter");
+
+    await page.evaluate(() => window.scrollTo(0, 1900));
+
+    // Fully up: its bottom edge has cleared the top of the shop's opening.
+    await expect
+      .poll(() =>
+        shutter.evaluate(
+          (el) =>
+            el.getBoundingClientRect().bottom <= el.parentElement!.getBoundingClientRect().top,
+        ),
+      )
+      .toBe(true);
+  });
+
+  test("brings the hero back when keyboard focus returns to it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 860 });
+    await page.addInitScript(() => window.localStorage.clear());
+    await page.goto("/en");
+
+    // The next section has slid over the pinned hero by here.
+    await page.evaluate(() => window.scrollTo(0, 2900));
+    await page.getByRole("link", { name: "Read the code" }).focus();
+    await page.keyboard.press("Shift+Tab");
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(100);
   });
 });

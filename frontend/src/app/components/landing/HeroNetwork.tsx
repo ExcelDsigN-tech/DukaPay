@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 /**
- * Illustrative money-flow diagram for the landing hero.
+ * Illustrative money-flow diagram for the landing "How it works" section.
  * Spec: Figma "Landing" hero + hero motion spec (10s loop, ledger closes every 5s).
  * One clock drives the ledger ring, the packets and the activity log so they never drift.
  */
