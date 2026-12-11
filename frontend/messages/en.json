@@ -853,8 +853,9 @@
     },
     "proof": {
       "label": "Why you can check DukaPay",
-      "text": "Built in the open on Stellar, so anyone can check the rules",
-      "link": "Read the code"
+      "text": "Built in the open, so anyone can check the rules",
+      "link": "Read the code",
+      "builtOn": "Built on"
     },
     "problem": {
       "title": "Your customers trust you. But who can check the books?",
@@ -905,6 +906,20 @@
       "previewNote": "The review step in the app. Sample values.",
       "previewLabel": "Preview of the transaction review step with sample values"
     },
+    "costs": {
+      "title": "What it costs",
+      "subtitle": "Every cost is shown before you sign. These are the ones the contracts set today.",
+      "networkTitle": "Stellar network fee",
+      "networkDesc": "Usually a fraction of a cent, paid to the network. You see it before you sign.",
+      "interestTitle": "Loan interest",
+      "interestDesc": "Set for each loan and shown with the due date before you sign.",
+      "extendTitle": "Extending a loan",
+      "extendDesc": "1% of the principal you still owe, up to three times.",
+      "lateTitle": "Paying late",
+      "lateDesc": "Late fees start only after a grace period, and stop before your debt reaches twice what you borrowed.",
+      "agentTitle": "What agents earn",
+      "agentDesc": "Not set yet. It will be published here first."
+    },
     "steps": {
       "title": "Four steps from shop to agent",
       "s1Title": "Connect",
@@ -927,6 +942,18 @@
       "q4": "Can anyone become an agent?",
       "a4": "Anyone can apply, but each agent has to be approved."
     },
+    "partners": {
+      "title": "Where DukaPay stands",
+      "subtitle": "For partners, funders and developers. DukaPay is open source and early.",
+      "builtTitle": "Built",
+      "builtDesc": "Contracts for agent registration, float and collateral, loans, lending pools, remittance pickups and multisig governance.",
+      "testedTitle": "Tested",
+      "testedDesc": "Fuzz tests and formal verification notes ship with the contracts.",
+      "reviewTitle": "Not yet reviewed",
+      "reviewDesc": "No independent security review yet. One comes before any real money.",
+      "code": "See the code on GitHub",
+      "contact": "Talk to us in GitHub issues"
+    },
     "gates": {
       "title": "Give your customers books they can check",
       "subtitle": "Connect a testnet wallet to get started",
@@ -938,7 +965,8 @@
       "openSource": "Open source",
       "github": "GitHub",
       "copyright": "© {year} DukaPay",
-      "disclaimer": "Testnet only. Not financial advice."
+      "disclaimer": "Testnet only. Not financial advice.",
+      "stellarNotice": "“Stellar” is a trademark of the Stellar Development Foundation. DukaPay is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation."
     }
   },
   "RemittanceForm": {

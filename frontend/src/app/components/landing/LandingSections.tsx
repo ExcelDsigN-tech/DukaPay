@@ -68,6 +68,18 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
     { title: t("steps.s3Title"), desc: t("steps.s3Desc") },
     { title: t("steps.s4Title"), desc: t("steps.s4Desc") },
   ];
+  const costs = [
+    { title: t("costs.networkTitle"), desc: t("costs.networkDesc") },
+    { title: t("costs.interestTitle"), desc: t("costs.interestDesc") },
+    { title: t("costs.extendTitle"), desc: t("costs.extendDesc") },
+    { title: t("costs.lateTitle"), desc: t("costs.lateDesc") },
+    { title: t("costs.agentTitle"), desc: t("costs.agentDesc") },
+  ];
+  const status = [
+    { title: t("partners.builtTitle"), desc: t("partners.builtDesc") },
+    { title: t("partners.testedTitle"), desc: t("partners.testedDesc") },
+    { title: t("partners.reviewTitle"), desc: t("partners.reviewDesc") },
+  ];
   const faqs = [
     { q: t("faq.q1"), a: t("faq.a1") },
     { q: t("faq.q2"), a: t("faq.a2") },
@@ -81,18 +93,29 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
       <section aria-label={t("proof.label")} className="border-y border-line bg-surface">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-[clamp(16px,5vw,96px)] py-6">
           <p className="m-0 text-fg">{t("proof.text")}</p>
-          <a
-            href={REPO}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group inline-flex items-center gap-1.5 font-semibold text-link hover:underline"
-          >
-            {t("proof.link")}
-            <ArrowRight
-              className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
-              aria-hidden="true"
+          <span className="inline-flex items-center gap-2 text-sm text-fg-muted">
+            {t("proof.builtOn")}
+            {/* Official Stellar logo, unaltered (stellar.org/brand-policy). */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/partners/stellar-black.webp"
+              alt="Stellar"
+              width={80}
+              height={20}
+              loading="lazy"
+              className="h-5 w-auto dark:hidden"
             />
-          </a>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/partners/stellar-white.webp"
+              alt="Stellar"
+              width={80}
+              height={20}
+              loading="lazy"
+              className="hidden h-5 w-auto dark:block"
+            />
+          </span>
+          <OutLink href={REPO}>{t("proof.link")}</OutLink>
         </div>
       </section>
 
@@ -241,6 +264,31 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
         </div>
       </section>
 
+      {/* ── Costs ─────────────────────────────────────────────── */}
+      <section aria-labelledby="landing-costs-title">
+        <div
+          className={`${section} grid grid-cols-1 items-start gap-[clamp(32px,6vw,96px)] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]`}
+        >
+          <div className="flex flex-col gap-5">
+            <h2 id="landing-costs-title" className={`${h2} ${styles.sweep}`}>
+              <span>{t("costs.title")}</span>
+            </h2>
+            <p className={lead}>{t("costs.subtitle")}</p>
+          </div>
+          <dl className="m-0">
+            {costs.map((item) => (
+              <div
+                key={item.title}
+                className={`${styles.rise} grid grid-cols-1 gap-x-10 gap-y-1 border-b border-line py-5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]`}
+              >
+                <dt className="text-lg font-semibold text-fg">{item.title}</dt>
+                <dd className="m-0 text-fg-muted">{item.desc}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
       {/* ── How it works ──────────────────────────────────────── */}
       <section
         id="how-it-works"
@@ -297,6 +345,33 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
                 <p className="m-0 max-w-[62ch] pb-5 text-fg-muted">{item.a}</p>
               </details>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Partners ──────────────────────────────────────────── */}
+      <section aria-labelledby="landing-partners-title" className="border-t border-line bg-surface">
+        <div className={`${section} flex flex-col gap-[clamp(32px,4vw,56px)]`}>
+          <div className="flex max-w-[800px] flex-col gap-5">
+            <h2 id="landing-partners-title" className={`${h2} ${styles.sweep}`}>
+              <span>{t("partners.title")}</span>
+            </h2>
+            <p className={lead}>{t("partners.subtitle")}</p>
+          </div>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-3">
+            {status.map((item) => (
+              <div
+                key={item.title}
+                className={`${styles.rise} flex flex-col gap-2 border-t border-line-strong pt-4`}
+              >
+                <h3 className={h3}>{item.title}</h3>
+                <p className="m-0 text-fg-muted">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-x-8 gap-y-3">
+            <OutLink href={REPO}>{t("partners.code")}</OutLink>
+            <OutLink href={`${REPO}/issues`}>{t("partners.contact")}</OutLink>
           </div>
         </div>
       </section>
@@ -367,6 +442,7 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
             <span>{t("footer.copyright", { year: new Date().getFullYear() })}</span>
             <span>{t("footer.disclaimer")}</span>
           </div>
+          <p className="m-0 max-w-[90ch] text-xs text-fg-muted">{t("footer.stellarNotice")}</p>
         </div>
       </footer>
     </div>
@@ -398,6 +474,23 @@ function ReviewRow({
         {value}
       </strong>
     </div>
+  );
+}
+
+function OutLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group inline-flex items-center gap-1.5 font-semibold text-link hover:underline"
+    >
+      {children}
+      <ArrowRight
+        className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+    </a>
   );
 }
 

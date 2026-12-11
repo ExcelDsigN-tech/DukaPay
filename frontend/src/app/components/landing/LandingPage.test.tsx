@@ -118,8 +118,10 @@ describe("LandingPage", () => {
       L.problem.title,
       L.features.title,
       L.trust.title,
+      L.costs.title,
       L.steps.title,
       L.faq.title,
+      L.partners.title,
       L.gates.title,
     ]);
     expect(screen.getByRole("link", { name: L.proof.link })).toHaveAttribute(
@@ -153,6 +155,20 @@ describe("LandingPage", () => {
     for (const text of [q1, a1, q2, a2, q3, a3, q4, a4]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
+  });
+
+  it("credits Stellar with its trademark notice and links partners to the repo", () => {
+    renderPage();
+
+    expect(screen.getAllByRole("img", { name: "Stellar" })[0]).toHaveAttribute(
+      "src",
+      "/partners/stellar-black.webp",
+    );
+    expect(within(screen.getByRole("contentinfo")).getByText(L.footer.stellarNotice)).toBeVisible();
+    expect(screen.getByRole("link", { name: L.partners.contact })).toHaveAttribute(
+      "href",
+      "https://github.com/ExcelDsigN-tech/dukapay/issues",
+    );
   });
 
   it("shows no audit claims or Telegram link", () => {
