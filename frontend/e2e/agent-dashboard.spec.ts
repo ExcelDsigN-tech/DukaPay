@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }: { page: Page }) => {
 test("verified agent can open the agent dashboard from the shell", async ({ page }) => {
   await page.goto("/en");
 
-  await expect(page.locator('a[href*="agent"]')).toBeVisible();
-  await page.click('a[href*="agent"]');
+  await expect(page.locator('a[href$="/agent/dashboard"]')).toBeVisible();
+  await page.click('a[href$="/agent/dashboard"]');
   await expect(page.locator("text=/agent dashboard|my agent account/i")).toBeVisible();
 });

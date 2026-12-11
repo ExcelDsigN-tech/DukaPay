@@ -536,9 +536,9 @@ export function HeroNetwork() {
     let io: IntersectionObserver | null = null;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 
-    // Build the diagram and start its loop in an idle task after hydration, not inside it:
-    // building the SVG and measuring every path was part of the long hydration tasks that
-    // set Lighthouse's TTI and TBT (issue #965). The stage reserves its box, so nothing shifts.
+    // Build the diagram and start its loop when the visitor scrolls near it. Building the SVG,
+    // measuring every path and fetching the icons during load cost Lighthouse TTI and TBT
+    // (issue #965). The stage reserves its box, so nothing shifts.
     const onResize = () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
@@ -592,12 +592,18 @@ export function HeroNetwork() {
 
       window.addEventListener("resize", onResize);
     };
-    const idle = window.requestIdleCallback?.(start, { timeout: 1000 });
-    const fallback = idle === undefined ? setTimeout(start, 0) : undefined;
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        near.disconnect();
+        start();
+      },
+      { rootMargin: "800px 0px" },
+    );
+    near.observe(stage);
 
     return () => {
-      if (idle !== undefined) window.cancelIdleCallback(idle);
-      clearTimeout(fallback);
+      near.disconnect();
       cancelAnimationFrame(raf);
       io?.disconnect();
       clearTimeout(resizeTimer);
