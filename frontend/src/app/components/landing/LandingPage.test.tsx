@@ -24,7 +24,7 @@ describe("LandingPage", () => {
     renderPage();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: L.hero.title.replace(/<[^>]+>/g, "") }),
+      screen.getByRole("heading", { level: 1, name: "Turn your shop into a bank branch" }),
     ).toBeInTheDocument();
     expect(screen.getByText(L.hero.tagline)).toBeInTheDocument();
     expect(screen.getAllByText(L.hero.status).length).toBeGreaterThan(0);
