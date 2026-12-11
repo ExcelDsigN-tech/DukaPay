@@ -200,6 +200,8 @@ Please don't report vulnerabilities in public issues. Follow [SECURITY.md](SECUR
 
 The logo, palette and typography are documented in [docs/DESIGN.md](docs/DESIGN.md). Logo files are in [`frontend/public/brand/`](frontend/public/brand).
 
+"Stellar" is a trademark of the Stellar Development Foundation. DukaPay is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation.
+
 ## License
 
 [ISC](LICENSE) © 2026 ExcelDsigN Labs. The SDK (`sdk/`) is published under MIT.
