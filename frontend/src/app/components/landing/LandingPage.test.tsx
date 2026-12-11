@@ -92,6 +92,27 @@ describe("LandingPage", () => {
     ]);
   });
 
+  it("opens a phone menu with the same links as the nav, and closes it", () => {
+    // jsdom has no modal dialogs, so stand in for the browser's open and close.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+    renderPage();
+    const dialog = document.querySelector("dialog")!;
+
+    fireEvent.click(screen.getByRole("button", { name: L.nav.openMenu }));
+    expect(dialog.open).toBe(true);
+    const hrefs = Array.from(dialog.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    const nav = screen.getByRole("navigation", { name: L.nav.label });
+    expect(hrefs).toEqual(Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href")));
+
+    fireEvent.click(within(dialog).getByRole("button", { name: L.nav.closeMenu, hidden: true }));
+    expect(dialog.open).toBe(false);
+  });
+
   it("connects the wallet from the header, the hero and the closing band", () => {
     renderPage();
 
