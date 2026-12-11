@@ -1,5 +1,3 @@
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { isLocale } from "../lib/locales";
@@ -21,11 +19,5 @@ export default async function LocaleLayout({
     notFound();
   }
 
-  const messages = await getMessages();
-
-  return (
-    <NextIntlClientProvider messages={messages} locale={locale}>
-      {children}
-    </NextIntlClientProvider>
-  );
+  return children;
 }

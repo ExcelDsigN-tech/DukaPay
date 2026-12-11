@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import "./[locale]/globals.css";
 import { StaleServiceWorkerCleanup } from "./components/dev/StaleServiceWorkerCleanup";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import { THEME_STORAGE_KEY } from "./lib/theme";
 import { headers } from "next/headers";
 import { getSiteUrl } from "./lib/metadata";
@@ -41,7 +41,6 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getLocale();
-  const messages = await getMessages();
 
   // Await headers() in Next.js 15+
   const headersList = await headers();
@@ -58,9 +57,10 @@ export default async function RootLayout({
         />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} ${sora.variable} antialiased`}>
-        {/* App providers (wallet, data, overlays) live in AppProviders, loaded by the routes that
-            need them, so the landing page paints without them (issue #966). */}
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        {/* No client messages or app providers here: each route ships only what its browser
+            code uses, so the landing page paints without them (issue #966). App routes get
+            both from the (app) layout. */}
+        <NextIntlClientProvider locale={locale} messages={{}}>
           {children}
           <StaleServiceWorkerCleanup />
         </NextIntlClientProvider>

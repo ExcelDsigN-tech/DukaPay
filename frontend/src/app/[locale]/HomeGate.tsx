@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { Suspense, use, useCallback, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { NextIntlClientProvider, useLocale } from "next-intl";
+import type { Locale } from "../lib/locales";
+import type { Messages } from "../lib/messages";
 import { useWalletStore, selectIsWalletConnected } from "../stores/useWalletStore";
 import { DashboardSkeleton } from "../components/skeletons/DashboardSkeleton";
 import { ConnectIntent } from "../components/landing/ConnectIntent";
@@ -16,17 +19,34 @@ const HomeDashboard = dynamic(
       import("./HomeDashboard"),
       import("../components/global_ui/DashboardShell"),
       import("../components/providers/AppProviders"),
+      import("../lib/messages"),
     ]).then(
-      ([{ HomeDashboard: Dashboard }, { DashboardShell }, { AppProviders }]) =>
-        function HomeDashboardWithChrome() {
+      ([{ HomeDashboard: Dashboard }, { DashboardShell }, { AppProviders }, { loadMessages }]) => {
+        // The landing page ships only its own messages, so the dashboard loads the rest here.
+        const loaded = new Map<string, Promise<Messages>>();
+        function DashboardMessages({ children }: { children: ReactNode }) {
+          const locale = useLocale() as Locale;
+          if (!loaded.has(locale)) loaded.set(locale, loadMessages(locale));
           return (
-            <AppProviders>
-              <DashboardShell>
-                <Dashboard />
-              </DashboardShell>
-            </AppProviders>
+            <NextIntlClientProvider locale={locale} messages={use(loaded.get(locale)!)}>
+              {children}
+            </NextIntlClientProvider>
           );
-        },
+        }
+        return function HomeDashboardWithChrome() {
+          return (
+            <Suspense fallback={<DashboardSkeleton />}>
+              <DashboardMessages>
+                <AppProviders>
+                  <DashboardShell>
+                    <Dashboard />
+                  </DashboardShell>
+                </AppProviders>
+              </DashboardMessages>
+            </Suspense>
+          );
+        };
+      },
     ),
   { loading: () => <DashboardSkeleton /> },
 );
