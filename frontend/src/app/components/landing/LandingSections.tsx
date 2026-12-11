@@ -1,16 +1,11 @@
-"use client";
-
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import { ConnectButton } from "./ConnectButton";
 import { HeroNetwork } from "./HeroNetwork";
 import { ShopFront } from "./ShopFront";
 import styles from "./LandingSections.module.css";
-
-interface LandingSectionsProps {
-  onConnect: () => void;
-}
 
 const REPO = "https://github.com/ExcelDsigN-tech/dukapay";
 
@@ -23,7 +18,7 @@ const note = "text-[13px] text-fg-muted";
 const fakeBtn =
   "inline-flex items-center justify-center gap-2 rounded-xl font-semibold select-none";
 
-export function LandingSections({ onConnect }: LandingSectionsProps) {
+export function LandingSections() {
   const t = useTranslations("Landing");
   const locale = useLocale();
 
@@ -145,7 +140,10 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
       </section>
 
       {/* ── Solution ──────────────────────────────────────────── */}
-      <section aria-labelledby="landing-features-title" className="border-y border-line bg-surface">
+      <section
+        aria-labelledby="landing-features-title"
+        className={`border-y border-line bg-surface`}
+      >
         <div
           className={`${section} grid grid-cols-1 items-start gap-[clamp(32px,6vw,96px)] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]`}
         >
@@ -350,7 +348,10 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
       </section>
 
       {/* ── Partners ──────────────────────────────────────────── */}
-      <section aria-labelledby="landing-partners-title" className="border-t border-line bg-surface">
+      <section
+        aria-labelledby="landing-partners-title"
+        className={`border-t border-line bg-surface`}
+      >
         <div className={`${section} flex flex-col gap-[clamp(32px,4vw,56px)]`}>
           <div className="flex max-w-[800px] flex-col gap-5">
             <h2 id="landing-partners-title" className={`${h2} ${styles.sweep}`}>
@@ -387,19 +388,15 @@ export function LandingSections({ onConnect }: LandingSectionsProps) {
             <span>{t("gates.title")}</span>
           </h2>
           <p className={lead}>{t("gates.subtitle")}</p>
-          <button
-            type="button"
-            onClick={onConnect}
-            className="mt-2 inline-flex h-[56px] w-full items-center justify-center gap-2.5 rounded-xl bg-primary px-8 text-lg font-semibold text-on-primary transition-[color,background-color,border-color,scale] duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-link focus-visible:ring-offset-2 focus-visible:ring-offset-canvas motion-safe:active:scale-[0.97] sm:w-auto"
-          >
+          <ConnectButton className="mt-2 inline-flex h-[56px] w-full items-center justify-center gap-2.5 rounded-xl bg-primary px-8 text-lg font-semibold text-on-primary transition-[color,background-color,border-color,scale] duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-link focus-visible:ring-offset-2 focus-visible:ring-offset-canvas motion-safe:active:scale-[0.97] sm:w-auto">
             {t("gates.cta")}
-          </button>
+          </ConnectButton>
           <ShopFront className={styles.finaleShop} sizes="min(760px, 88vw)" />
         </div>
       </section>
 
       {/* ── Footer ────────────────────────────────────────────── */}
-      <footer className="mx-auto max-w-[1440px] px-[clamp(16px,5vw,96px)]">
+      <footer className={`mx-auto max-w-[1440px] px-[clamp(16px,5vw,96px)]`}>
         <div className="flex flex-col gap-10 pt-12 pb-8">
           <div className="flex flex-wrap justify-between gap-12">
             <div className="flex max-w-[340px] flex-col gap-4">

@@ -11,14 +11,17 @@ const L = en.Landing;
 jest.mock("./HeroNetwork", () => ({ HeroNetwork: () => null }));
 jest.mock("../ui/ThemeToggle", () => ({ ThemeToggle: () => null }));
 
-describe("LandingPage", () => {
-  const onConnect = jest.fn();
+const onConnect = jest.fn();
+jest.mock("../../hooks/useWalletConnectAction", () => ({
+  useWalletConnectAction: () => onConnect,
+}));
 
+describe("LandingPage", () => {
   beforeEach(() => {
     onConnect.mockClear();
   });
 
-  const renderPage = () => renderWithIntl(<LandingPage onConnect={onConnect} />);
+  const renderPage = () => renderWithIntl(<LandingPage />);
 
   it("renders the hero with headline, tagline and network status", () => {
     renderPage();
@@ -86,7 +89,7 @@ describe("LandingPage", () => {
     ]);
   });
 
-  it("calls onConnect from the header, the hero and the closing band", () => {
+  it("connects the wallet from the header, the hero and the closing band", () => {
     renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: L.nav.connect }));
