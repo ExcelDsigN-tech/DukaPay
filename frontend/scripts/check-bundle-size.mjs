@@ -8,19 +8,16 @@
  * count toward the total).
  */
 import { readdir, stat, readFile } from "node:fs/promises";
-import { createGzip } from "node:zlib";
-import { promisify } from "node:util";
+import { gzipSync } from "node:zlib";
 import path from "node:path";
 
-const gzip = promisify(createGzip);
 const MAX_CHUNK_KB = 200; // per-chunk gzipped (issue budget: JS < 200KB gz)
 const MAX_TOTAL_KB = 1800; // total app JS gzipped
 const BUILD_DIR = path.resolve(process.cwd(), ".next", "static", "chunks");
 
 async function gzSizeOf(file) {
   const buf = await readFile(file);
-  const gz = await gzip(buf);
-  return gz.length;
+  return gzipSync(buf).length;
 }
 
 async function walk(dir) {
