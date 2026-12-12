@@ -113,6 +113,39 @@ describe("LandingPage", () => {
     expect(dialog.open).toBe(false);
   });
 
+  it("starts the phone menu groups closed and opens one on tap", () => {
+    renderPage();
+    const dialog = document.querySelector("dialog")!;
+    const groups = Array.from(dialog.querySelectorAll("details"));
+
+    expect(groups).toHaveLength(4);
+    expect(groups.every((group) => !group.open)).toBe(true);
+    fireEvent.click(within(dialog).getByText(L.nav.send, { selector: "span" }));
+    expect(groups.map((group) => group.open)).toEqual([false, true, false, false]);
+  });
+
+  it("opens the phone menu groups whose headers scroll fully into view", () => {
+    renderPage();
+    const dialog = document.querySelector("dialog")!;
+    const groups = Array.from(dialog.querySelectorAll("details"));
+    Object.defineProperty(dialog, "clientHeight", { value: 800 });
+    dialog.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    // Borrow has scrolled past, Send and Lend are in view, Kingdom's header is cut off.
+    [-200, 50, 400, 760].forEach((top, i) => {
+      groups[i].getBoundingClientRect = () => ({ top }) as DOMRect;
+    });
+
+    dialog.scrollTop = 120;
+    fireEvent.scroll(dialog);
+    expect(groups.map((group) => group.open)).toEqual([false, true, true, false]);
+
+    // Scrolling back up opens nothing.
+    groups[3].getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+    dialog.scrollTop = 60;
+    fireEvent.scroll(dialog);
+    expect(groups[3].open).toBe(false);
+  });
+
   it("connects the wallet from the header, the hero and the closing band", () => {
     renderPage();
 
