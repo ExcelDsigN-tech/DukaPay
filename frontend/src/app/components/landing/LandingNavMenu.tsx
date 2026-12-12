@@ -159,7 +159,8 @@ export function LandingNavMenu() {
             <div
               id={panelId}
               hidden={!isOpen}
-              className="absolute top-full left-1/2 z-40 w-[300px] -translate-x-1/2 pt-2"
+              // Pulls down as it opens (an entry transition from @starting-style).
+              className="absolute top-full left-1/2 z-40 w-[300px] -translate-x-1/2 pt-2 transition-[opacity,translate] duration-200 ease-out starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-none"
             >
               <div className="rounded-2xl border border-line bg-surface p-2 shadow-xl shadow-black/20">
                 <div className="flex gap-3 border-b border-line px-3 pt-2.5 pb-3.5">

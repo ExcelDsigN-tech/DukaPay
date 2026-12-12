@@ -1,0 +1,19 @@
+/* Each menu group pulls down when it opens. Browsers without interpolate-size just snap. */
+.group {
+  interpolate-size: allow-keywords;
+}
+.group::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition:
+    block-size 0.3s ease,
+    content-visibility 0.3s allow-discrete;
+}
+.group[open]::details-content {
+  block-size: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .group::details-content {
+    transition: none;
+  }
+}
