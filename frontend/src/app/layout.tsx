@@ -9,17 +9,19 @@ import { headers } from "next/headers";
 import { getSiteUrl } from "./lib/metadata";
 
 // Self-hosted (latin subset) so builds don't depend on fonts.googleapis.com.
+// Trimmed to the weights the site uses (Geist 400-700, Sora 600-700) and, for Sora, to Latin-1
+// plus common punctuation, so less font loads before the first paint (issue #966).
 // Licences: src/app/fonts/OFL-*.txt
 const geistSans = localFont({
   src: "./fonts/Geist-Variable.woff2",
   variable: "--font-geist-sans",
-  weight: "100 900",
+  weight: "400 700",
 });
 
 const geistMono = localFont({
   src: "./fonts/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  weight: "100 900",
+  weight: "400 700",
 });
 
 const sora = localFont({
