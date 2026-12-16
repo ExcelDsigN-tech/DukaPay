@@ -37,22 +37,26 @@ export function LandingSections() {
     {
       title: t("features.solvencyTitle"),
       desc: t("features.solvencyDesc"),
+      photo: "safe",
       link: t("features.solvencyLink"),
       href: `${REPO}/blob/main/contracts/agent_vault/src/lib.rs`,
     },
     {
       title: t("features.pickupTitle"),
       desc: t("features.pickupDesc"),
+      photo: "counter",
     },
     {
       title: t("features.loanTitleRow"),
       desc: t("features.loanDesc"),
+      photo: "coins",
       link: t("features.loanLink"),
       href: `/${locale}/request-loan`,
     },
     {
       title: t("features.agentTitle"),
       desc: t("features.agentDesc"),
+      photo: "phone",
       link: t("features.agentLink"),
       href: `/${locale}/agent/dashboard`,
     },
@@ -188,22 +192,36 @@ export function LandingSections() {
             {rows.map((row) => (
               <li
                 key={row.title}
-                className={`${styles.benefit} flex flex-col gap-3 border-t border-line py-8 first:border-t-0`}
+                className={`${styles.benefit} grid grid-cols-1 items-center gap-x-10 gap-y-6 border-t border-line py-8 first:border-t-0 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]`}
               >
-                <h3 className={`${h3} text-[clamp(24px,2.6vw,38px)]`}>{row.title}</h3>
-                <p className="m-0 max-w-[52ch] text-lg text-fg-muted">{row.desc}</p>
-                {row.href && (
-                  <Link
-                    href={row.href}
-                    className="group inline-flex w-fit items-center gap-1.5 font-semibold text-link hover:underline"
-                  >
-                    {row.link}
-                    <ArrowRight
-                      className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                )}
+                <div className="flex flex-col gap-3">
+                  <h3 className={`${h3} text-[clamp(24px,2.6vw,38px)]`}>{row.title}</h3>
+                  <p className="m-0 max-w-[52ch] text-lg text-fg-muted">{row.desc}</p>
+                  {row.href && (
+                    <Link
+                      href={row.href}
+                      className="group inline-flex w-fit items-center gap-1.5 font-semibold text-link hover:underline"
+                    >
+                      {row.link}
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  )}
+                </div>
+                {/* Decorative: the heading says what the photo shows. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  loading="lazy"
+                  sizes="(min-width: 1280px) 320px, (min-width: 640px) 480px, 300px"
+                  srcSet={`/landing/features/${row.photo}-640.webp 640w, /landing/features/${row.photo}-1120.webp 1120w`}
+                  src={`/landing/features/${row.photo}-640.webp`}
+                  width={640}
+                  height={480}
+                  alt=""
+                  className={`${styles.photo} aspect-[4/3] h-auto w-full max-w-[300px] sm:max-w-[480px] rounded-2xl object-cover`}
+                />
               </li>
             ))}
           </ul>

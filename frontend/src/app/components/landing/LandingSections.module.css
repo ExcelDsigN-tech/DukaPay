@@ -34,6 +34,13 @@
       animation-range: entry 5% cover 32%;
     }
 
+    /* Feature photos rise and come into focus with their row. */
+    .photo {
+      animation: develop linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+
     /* Headlines fill with colour, line by line, as they are read. */
     .sweep {
       view-timeline: --sweep block;
@@ -155,6 +162,14 @@
         animation-range: cover 10% cover 90%;
       }
     }
+  }
+}
+
+@keyframes develop {
+  from {
+    filter: blur(6px);
+    opacity: 0.4;
+    transform: translateY(32px);
   }
 }
 
