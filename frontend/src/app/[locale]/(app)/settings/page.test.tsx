@@ -187,7 +187,7 @@ describe("SettingsPage notification preferences", () => {
           loan_approved: true,
           repayment_due: true,
           repayment_confirmed: true,
-          cash_pickup_ready: true,
+          cash_pickup_ready: false,
           cash_pickup_redeemed: true,
           loan_defaulted: true,
           score_changed: true,
