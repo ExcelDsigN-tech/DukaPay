@@ -1441,6 +1441,9 @@
           "admin": {
             "type": "integer"
           },
+          "publicSolvency": {
+            "type": "integer"
+          },
           "total": {
             "type": "integer"
           }
@@ -1448,6 +1451,7 @@
         "required": [
           "borrower",
           "admin",
+          "publicSolvency",
           "total"
         ]
       },
@@ -4937,7 +4941,7 @@
     "/events/stream": {
       "get": {
         "summary": "SSE stream for real-time loan events",
-        "description": "Server-Sent Events endpoint for real-time loan event push. Auth MUST be provided via the Authorization: Bearer <token> header. Borrowers receive only their own events; optional `?borrower=G...` must match the authenticated wallet. Admin users receive all events when borrower is omitted. Supports replay on reconnect via `Last-Event-ID` header. Since native EventSource does not support custom headers, clients should use fetch with ReadableStream to connect.\n",
+        "description": "Server-Sent Events endpoint for real-time loan event push. Auth MUST be provided via the Authorization: Bearer <token> header, except for `topic=public-solvency`, which is public and emits only a generic refresh signal when an agent-vault event is indexed. Borrowers receive only their own events; optional `?borrower=G...` must match the authenticated wallet. Admin users receive all events when borrower is omitted. Supports replay on reconnect via `Last-Event-ID` header. Since native EventSource does not support custom headers, clients should use fetch with ReadableStream to connect.\n",
         "tags": [
           "Events"
         ],
@@ -4954,6 +4958,17 @@
               "type": "string"
             },
             "description": "Borrower's Stellar address. When provided, only events for this borrower are streamed (JWT must match). When omitted, all events are streamed (admin JWT required).\n"
+          },
+          {
+            "in": "query",
+            "name": "topic",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "public-solvency"
+              ]
+            },
+            "description": "Public vault refresh-only stream; does not expose loan events."
           },
           {
             "in": "header",

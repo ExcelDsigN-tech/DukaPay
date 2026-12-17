@@ -15,6 +15,13 @@ import { getClient, query } from '../db/connection.js';
 import { AppError } from '../errors/AppError.js';
 import { stroopsToAmount } from '../money/decimal.js';
 import logger from '../utils/logger.js';
+import { getRequestId } from '../utils/requestContext.js';
+import {
+  decryptField,
+  deserializeEncryptedField,
+  encryptField,
+  serializeEncryptedField,
+} from './piiCrypto.js';
 import { notificationService } from './notificationService.js';
 import { sorobanService } from './sorobanService.js';
 
@@ -34,7 +41,7 @@ export async function checkRedeemCode(
   db: PoolClient,
   claimId: string,
   agentId: string,
-  matches: (claim: ClaimRow) => boolean,
+  matches: (claim: ClaimRow) => boolean | Promise<boolean>,
 ): Promise<{ result: CodeCheck; claim?: ClaimRow }> {
   await db.query('BEGIN');
   try {
@@ -51,7 +58,7 @@ export async function checkRedeemCode(
     else if (claim.status === 'redeemed') result = 'redeemed';
     else if (claim.status !== 'credited') result = 'not_credited';
     else if (claim.redeem_locked_at) result = 'locked';
-    else if (!matches(claim)) {
+    else if (!(await matches(claim))) {
       const attempts = claim.redeem_attempts + 1;
       result = attempts >= MAX_ATTEMPTS ? 'locked' : 'wrong';
       await db.query(
@@ -146,7 +153,31 @@ function constantTimeEquals(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function toClaim(row: ClaimRow, includeCode: boolean): RemittanceClaim {
+async function decryptRedeemCode(row: ClaimRow, actor: string): Promise<string | null> {
+  if (!row.redeem_code) return null;
+  // A backend still on the previous release can store a plaintext code after the
+  // encryption migration has run. Those claims must stay redeemable.
+  if (!row.redeem_code.startsWith('pii:v')) return row.redeem_code;
+
+  const encrypted = deserializeEncryptedField(row.redeem_code);
+  return decryptField(
+    row.id,
+    'remittance_claims.redeem_code',
+    encrypted.ciphertext,
+    encrypted.gcm_nonce,
+    encrypted.dek_wrapped,
+    encrypted.dek_kek_id,
+    actor,
+    'Cash pickup redemption code access',
+    getRequestId() ?? crypto.randomUUID(),
+  );
+}
+
+async function toClaim(
+  row: ClaimRow,
+  includeCode: boolean,
+  actor: string,
+): Promise<RemittanceClaim> {
   return {
     id: row.id,
     remittanceId: row.remittance_id,
@@ -155,7 +186,11 @@ function toClaim(row: ClaimRow, includeCode: boolean): RemittanceClaim {
     amountStroops: String(row.amount_stroops),
     amount: Number(stroopsToAmount(BigInt(row.amount_stroops))),
     status: row.status,
-    ...(includeCode ? { redeemCode: row.status === 'credited' ? row.redeem_code : null } : {}),
+    ...(includeCode
+      ? {
+          redeemCode: row.status === 'credited' ? await decryptRedeemCode(row, actor) : null,
+        }
+      : {}),
     mintTxHash: row.mint_tx_hash,
     burnTxHash: row.burn_tx_hash,
     mintAttempts: Number(row.mint_attempts ?? 0),
@@ -207,7 +242,7 @@ export const cashPickupService = {
         input.amountStroops.toString(),
       ],
     );
-    return toClaim(result.rows[0] as ClaimRow, false);
+    return toClaim(result.rows[0] as ClaimRow, false, input.recipientAddress);
   },
 
   /**
@@ -335,6 +370,7 @@ export const cashPickupService = {
     txHash: string,
   ): Promise<{ ok: boolean; txHash?: string; error?: string }> {
     const code = generateOneTimeCode();
+    const encryptedCode = serializeEncryptedField(await encryptField(code));
     const updated = await query(
       `UPDATE remittance_claims
        SET status = 'credited',
@@ -349,7 +385,7 @@ export const cashPickupService = {
            updated_at = NOW()
        WHERE id = $1 AND status = 'pending_mint'
        RETURNING *`,
-      [claim.id, txHash, code],
+      [claim.id, txHash, encryptedCode],
     );
 
     if (updated.rows[0]) {
@@ -358,7 +394,7 @@ export const cashPickupService = {
         userId: claim.recipient_address,
         type: 'cash_pickup_ready',
         title: 'Cash Pickup Ready',
-        message: `Your cash pickup of ${displayAmount} is ready. Use one-time code ${code} at the assigned agent.`,
+        message: `Your cash pickup of ${displayAmount} is ready at the assigned agent.`,
         actionUrl: '/remittances',
       });
     }
@@ -399,7 +435,9 @@ export const cashPickupService = {
        ORDER BY created_at DESC`,
       [recipientAddress],
     );
-    return (result.rows as ClaimRow[]).map((row) => toClaim(row, true));
+    return Promise.all(
+      (result.rows as ClaimRow[]).map((row) => toClaim(row, true, recipientAddress)),
+    );
   },
 
   async getClaimsForAgent(agentAddress: string): Promise<RemittanceClaim[]> {
@@ -409,7 +447,7 @@ export const cashPickupService = {
        ORDER BY created_at DESC`,
       [agentAddress],
     );
-    return (result.rows as ClaimRow[]).map((row) => toClaim(row, false));
+    return Promise.all((result.rows as ClaimRow[]).map((row) => toClaim(row, false, agentAddress)));
   },
 
   async verifyClaimForRedeem(
@@ -421,9 +459,10 @@ export const cashPickupService = {
     const client = await getClient();
     let check: Awaited<ReturnType<typeof checkRedeemCode>>;
     try {
-      check = await checkRedeemCode(client, claimId, agentAddress, (claim) =>
-        Boolean(claim.redeem_code && constantTimeEquals(claim.redeem_code, normalizedCode)),
-      );
+      check = await checkRedeemCode(client, claimId, agentAddress, async (claim) => {
+        const expectedCode = await decryptRedeemCode(claim, agentAddress);
+        return Boolean(expectedCode && constantTimeEquals(expectedCode, normalizedCode));
+      });
     } finally {
       client.release();
     }
@@ -448,7 +487,6 @@ export const cashPickupService = {
       case 'ok':
         if (!check.claim) throw new Error('Redeem code check succeeded without a claim');
         return check.claim;
-    }
   },
 
   async buildRedeemBurnFloatTx(claimId: string, agentAddress: string, code: string) {
@@ -507,7 +545,7 @@ export const cashPickupService = {
       actionUrl: '/remittances',
     });
 
-    return toClaim(redeemed, false);
+    return toClaim(redeemed, false, agentAddress);
   },
 
   async unlockClaim(claimId: string): Promise<void> {

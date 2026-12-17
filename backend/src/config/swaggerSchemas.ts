@@ -707,9 +707,10 @@ export const swaggerSchemas = {
     properties: {
       borrower: { type: 'integer' },
       admin: { type: 'integer' },
+      publicSolvency: { type: 'integer' },
       total: { type: 'integer' },
     },
-    required: ['borrower', 'admin', 'total'],
+    required: ['borrower', 'admin', 'publicSolvency', 'total'],
   },
   EventStreamStatusResponse: {
     type: 'object',

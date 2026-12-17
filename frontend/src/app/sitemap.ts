@@ -31,6 +31,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       alternates: getAlternates("/lend"),
     },
     {
+      url: `${BASE_URL}/en/solvency`,
+      lastModified: new Date(),
+      changeFrequency: "hourly",
+      priority: 0.8,
+      alternates: getAlternates("/solvency"),
+    },
+    {
       url: `${BASE_URL}/en/liquidations`,
       lastModified: new Date(),
       changeFrequency: "daily",

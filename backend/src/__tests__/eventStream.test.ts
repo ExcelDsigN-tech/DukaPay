@@ -82,6 +82,7 @@ describe('GET /api/events/status', () => {
     expect(typeof response.body.data.total).toBe('number');
     expect(typeof response.body.data.borrower).toBe('number');
     expect(typeof response.body.data.admin).toBe('number');
+    expect(typeof response.body.data.publicSolvency).toBe('number');
   });
 });
 
@@ -94,6 +95,7 @@ describe('EventStreamService', () => {
     expect(counts.total).toBeGreaterThanOrEqual(0);
     expect(counts.borrower).toBeGreaterThanOrEqual(0);
     expect(counts.admin).toBeGreaterThanOrEqual(0);
+    expect(counts.publicSolvency).toBeGreaterThanOrEqual(0);
   });
 
   it('should subscribe and unsubscribe borrower clients', () => {
@@ -294,6 +296,36 @@ describe('EventStreamService', () => {
     expect(unpauseWrite).toBeDefined();
     expect(unpauseWrite).toContain('PoolUnpaused');
 
+    unsubscribe();
+  });
+
+  it('sends public solvency subscribers only a generic refresh for vault events', () => {
+    const publicRes = {
+      write: jest.fn(),
+    } as unknown as import('express').Response;
+
+    const unsubscribe = eventStreamService.subscribePublicSolvency(publicRes);
+    eventStreamService.broadcast({
+      eventId: 'evt-float-1',
+      eventType: 'FloatMinted',
+      address: 'GAGENT',
+      amount: '5000000',
+      ledger: 7000,
+      ledgerClosedAt: '2026-03-10T00:00:00Z',
+      txHash: 'secret-detail-not-forwarded',
+    });
+    eventStreamService.broadcast({
+      eventId: 'evt-loan-1',
+      eventType: 'LoanRepaid',
+      address: 'GBORROWER',
+      amount: '10000000',
+      ledger: 7001,
+      ledgerClosedAt: '2026-03-10T00:00:05Z',
+      txHash: 'loan-event-not-forwarded',
+    });
+
+    expect(publicRes.write).toHaveBeenCalledTimes(1);
+    expect(publicRes.write).toHaveBeenCalledWith('data: {"type":"solvency_updated"}\n\n');
     unsubscribe();
   });
 });

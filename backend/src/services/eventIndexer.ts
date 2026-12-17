@@ -20,6 +20,9 @@ import { setPauseState } from '../middleware/pauseGuard.js';
 import { fromStroops } from '../money/decimal.js';
 import { env } from '../config/env.js';
 import { reconcileAgentFloatTransfer } from './agentFloatReconciliation.js';
+import { cacheService } from './cacheService.js';
+import { CacheKeys } from '../utils/cacheKeys.js';
+import { PUBLIC_SOLVENCY_REFRESH_EVENTS } from '../utils/solvencyEvents.js';
 
 // Score a borrower without a scores row starts from the same baseline used by
 // updateUserScoresBulk's insert path.
@@ -1401,6 +1404,10 @@ export class EventIndexer {
           error,
         });
       });
+
+      if (PUBLIC_SOLVENCY_REFRESH_EVENTS.has(event.eventType)) {
+        await cacheService.delete(CacheKeys.publicSolvency());
+      }
 
       eventStreamService.broadcast({
         eventId: event.eventId,

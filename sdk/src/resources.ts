@@ -294,24 +294,15 @@ export class LoansResource {
    * XDR for signing.
    *
    * `reason` must be at least 5 characters and at most 500 characters.
-   * `borrowerPublicKey` must match the authenticated wallet.
    */
-  contestDefault(
-    loanId: number | string,
-    reason: string,
-    borrowerPublicKey: string,
-  ): Promise<UnsignedTransaction> {
+  contestDefault(loanId: number | string, reason: string): Promise<UnsignedTransaction> {
     validatePositiveInt(loanId, 'loanId');
     if (typeof reason !== 'string' || reason.length < 5 || reason.length > 500) {
       throw new ValidationError(
         `Invalid reason: must be between 5 and 500 characters`,
       );
     }
-    validateStellarAddress(borrowerPublicKey, 'borrowerPublicKey');
-    return this.http.post(`/loans/${loanId}/contest-default`, {
-      reason,
-      borrowerPublicKey,
-    });
+    return this.http.post(`/loans/${loanId}/contest-default`, { reason });
   }
 
   /** Submit a wallet-signed XDR for on-chain execution. */

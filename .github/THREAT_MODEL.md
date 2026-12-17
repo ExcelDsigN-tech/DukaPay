@@ -70,7 +70,27 @@ upgrade; changing the source default does not rewrite existing storage. Until
 then, repayment paths should treat the stored value as a residual deployment
 risk and monitor it explicitly.
 
-### 3.1.2 Cash pickup redeem-code guessing
+### 3.1.2 Borrower-side dust forgiveness and repayment minimum (#727, #919)
+
+Dust forgiveness is capped at 100 stroops of outstanding debt per loan. The
+borrower must still transfer at least one stroop, so the maximum forgiven
+remainder is 99 stroops (0.0000099 USDC). The cap is independent of the
+configured minimum repayment amount. Repeated small loans can repeat this
+forgiveness, so a borrower can farm the capped amount across loans; contract
+fix tracking is in #1034.
+
+The default 1 USDC minimum can reject a partial repayment smaller than 1 USDC
+when the remaining debt is above the dust threshold, but it does not prevent
+repayment: a full payoff below the minimum is accepted. When remaining debt is
+at or below 100 stroops, any positive payment closes the loan and forgives the
+remainder. Coverage is in `contracts/loan_manager/src/test.rs`:
+`test_raised_minimum_does_not_raise_dust_forgiveness`,
+`test_one_stroop_does_not_close_debt_just_above_dust_threshold`,
+`test_any_payment_closes_debt_at_dust_threshold`,
+`test_partial_repayment_below_one_usdc_is_rejected`, and
+`test_full_payoff_below_one_usdc_is_accepted`.
+
+### 3.1.3 Cash pickup redeem-code guessing
 
 An agent or a caller with a stolen agent session could submit repeated guesses
 for a recipient's one-time cash pickup code. Each claim records failed guesses
