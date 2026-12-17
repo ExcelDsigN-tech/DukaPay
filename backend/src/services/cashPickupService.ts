@@ -46,10 +46,9 @@ export async function checkRedeemCode(
   await db.query('BEGIN');
   try {
     // Row lock stops parallel requests from getting extra guesses
-    const { rows } = await db.query(
-      'SELECT * FROM remittance_claims WHERE id = $1 FOR UPDATE',
-      [claimId],
-    );
+    const { rows } = await db.query('SELECT * FROM remittance_claims WHERE id = $1 FOR UPDATE', [
+      claimId,
+    ]);
     const claim = rows[0] as ClaimRow | undefined;
     let result: CodeCheck = 'ok';
 
@@ -73,9 +72,7 @@ export async function checkRedeemCode(
     }
 
     await db.query('COMMIT'); // commit before the route returns an error
-    return claim && (result === 'ok' || result === 'not_credited')
-      ? { result, claim }
-      : { result };
+    return claim && (result === 'ok' || result === 'not_credited') ? { result, claim } : { result };
   } catch (err) {
     await db.query('ROLLBACK');
     throw err;
@@ -487,6 +484,7 @@ export const cashPickupService = {
       case 'ok':
         if (!check.claim) throw new Error('Redeem code check succeeded without a claim');
         return check.claim;
+    }
   },
 
   async buildRedeemBurnFloatTx(claimId: string, agentAddress: string, code: string) {

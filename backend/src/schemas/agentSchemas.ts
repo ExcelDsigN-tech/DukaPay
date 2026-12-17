@@ -98,9 +98,7 @@ export const cashPickupRedeemConfirmBodySchema = z
   })
   .strict();
 
-export const cashPickupClaimIdParamsSchema = z
-  .object({ claimId: z.string().uuid() })
-  .strict();
+export const cashPickupClaimIdParamsSchema = z.object({ claimId: z.string().uuid() }).strict();
 
 export const emptyAgentParamsSchema = z.object({}).strict();
 export const emptyAgentQuerySchema = z.object({}).strict();

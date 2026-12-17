@@ -88,6 +88,7 @@ jest.unstable_mockModule('../config/stellar.js', () => ({
 jest.unstable_mockModule('../db/connection.js', () => ({
   default: { query: mockDbQuery },
   query: mockDbQuery,
+  getClient: jest.fn(async () => ({ query: mockDbQuery, release: jest.fn() })),
 }));
 
 jest.unstable_mockModule('../services/cacheService.js', () => ({

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { runner as migrate } from 'node-pg-migrate';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { afterAll, beforeAll, expect, it } from '@jest/globals';
 import type { PoolClient } from 'pg';
 import { closePool, getClient } from '../db/connection.js';
 import { describeIfDb } from './helpers/dbProbe.js';
@@ -100,9 +100,7 @@ describeIfDb('remittance_claims RLS policies against PostgreSQL', () => {
                 set_config('app.claims.role', 'borrower', true)`,
         [recipient],
       );
-      const recipientClaims = await client.query(
-        'SELECT id FROM remittance_claims ORDER BY id',
-      );
+      const recipientClaims = await client.query('SELECT id FROM remittance_claims ORDER BY id');
       expect(recipientClaims.rows.map((row) => row.id)).toEqual([rows[0]?.id]);
 
       await client.query(
@@ -110,11 +108,12 @@ describeIfDb('remittance_claims RLS policies against PostgreSQL', () => {
                 set_config('app.claims.role', 'agent', true)`,
         [agent],
       );
-      const agentClaims = await client.query(
-        'SELECT id FROM remittance_claims ORDER BY id',
-      );
+      const agentClaims = await client.query('SELECT id FROM remittance_claims ORDER BY id');
       expect(agentClaims.rows.map((row) => row.id)).toEqual(
-        rows.filter((row) => row.agent === agent).map((row) => row.id).sort(),
+        rows
+          .filter((row) => row.agent === agent)
+          .map((row) => row.id)
+          .sort(),
       );
 
       await client.query(
