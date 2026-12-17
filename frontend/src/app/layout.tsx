@@ -51,9 +51,6 @@ export default async function RootLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
-        <link rel="preload" href="./fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="./fonts/Sora-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <style>{`html{font-family:var(--font-geist-sans,system-ui)}.dark{color-scheme:dark}html:not(.dark){color-scheme:light}`}</style>
         <script
           nonce={nonce}
           dangerouslySetInnerHTML={{

@@ -698,7 +698,7 @@ describe('PoolResource', () => {
   it('builds emergency withdraw with valid parameters', async () => {
     const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
     const resource = new PoolResource({ post } as unknown as HttpClient);
-    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
+    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
 
     await resource.buildEmergencyWithdraw({
       depositorPublicKey: VALID_ADDRESS,
@@ -715,7 +715,7 @@ describe('PoolResource', () => {
 
   it('throws ValidationError when depositorPublicKey is invalid in buildEmergencyWithdraw', () => {
     const resource = new PoolResource({ post: vi.fn() } as unknown as HttpClient);
-    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
+    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
 
     expect(() =>
       resource.buildEmergencyWithdraw({
@@ -736,11 +736,20 @@ describe('PoolResource', () => {
         shares: 25.5,
       }),
     ).toThrow(ValidationError);
+
+    // A valid account address (G...) is still not a contract.
+    expect(() =>
+      resource.buildEmergencyWithdraw({
+        depositorPublicKey: VALID_ADDRESS,
+        token: VALID_ADDRESS,
+        shares: 25.5,
+      }),
+    ).toThrow(ValidationError);
   });
 
   it('throws ValidationError when shares is invalid in buildEmergencyWithdraw', () => {
     const resource = new PoolResource({ post: vi.fn() } as unknown as HttpClient);
-    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
+    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
 
     expect(() =>
       resource.buildEmergencyWithdraw({

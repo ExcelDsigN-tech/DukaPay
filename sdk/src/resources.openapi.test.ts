@@ -139,7 +139,7 @@ describe('SDK paths against the backend OpenAPI spec', () => {
     await loans.repaymentPreview(42);
     await loans.events(42);
 
-    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
+    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
     await pool.stats(ADDRESS);
     await pool.analytics();
     await pool.depositor(ADDRESS);

@@ -295,6 +295,83 @@ describe('WebhookRetryProcessor', () => {
     });
   });
 
+  describe('batch recovery (#1026)', () => {
+    it('counts an undecryptable secret as an attempt and still sends the rest', async () => {
+      const fetchMock = jest.fn(async () => ({
+        ok: true,
+        status: 200,
+      })) as unknown as jest.MockedFunction<typeof fetch>;
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      const now = 1_700_000_000_000;
+      jest.spyOn(Date, 'now').mockReturnValue(now);
+
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [
+            deliveryRow({ id: 1, attempt_count: 1 }),
+            deliveryRow({ id: 2, attempt_count: 1, secret: 'pii:v1:not-a-valid-token' }),
+            deliveryRow({ id: 3, attempt_count: 1 }),
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 });
+
+      await WebhookService.processRetries();
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(mockQuery).toHaveBeenCalledTimes(4);
+      const failedUpdate = mockQuery.mock.calls[2] as [string, unknown[]];
+      expect(failedUpdate[0]).toContain('SET attempt_count');
+      expect(failedUpdate[1][0]).toBe(2); // attempt_count = 1 + 1
+      expect(failedUpdate[1][2]).toEqual(new Date(now + getRetryDelayMs(2))); // next_retry_at
+      expect(failedUpdate[1][4]).toBe(2); // delivery id
+    });
+
+    it('stops retrying an undecryptable secret at the attempt limit', async () => {
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [
+            deliveryRow({
+              attempt_count: MAX_RETRY_ATTEMPTS - 1,
+              secret: 'pii:v1:not-a-valid-token',
+            }),
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 });
+
+      await WebhookService.processRetries();
+
+      const failedUpdate = mockQuery.mock.calls[1] as [string, unknown[]];
+      expect(failedUpdate[1][0]).toBe(MAX_RETRY_ATTEMPTS);
+      expect(failedUpdate[1][2]).toBeNull(); // next_retry_at
+    });
+
+    it('leases each claim for a few minutes and keeps claiming after a full batch', async () => {
+      global.fetch = jest.fn(async () => ({
+        ok: true,
+        status: 200,
+      })) as unknown as typeof fetch;
+
+      mockQuery.mockResolvedValueOnce({
+        rows: [1, 2, 3, 4, 5].map((id) => deliveryRow({ id, attempt_count: 1 })),
+      });
+      for (let i = 0; i < 5; i++) {
+        mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 1 });
+      }
+      mockQuery.mockResolvedValueOnce({ rows: [] });
+
+      await WebhookService.processRetries();
+
+      const claims = mockQuery.mock.calls.filter((call) => call[0].includes('SKIP LOCKED'));
+      expect(claims).toHaveLength(2);
+      const [claimedAt, , batchSize, leaseUntil] = claims[0]![1] as [Date, number, number, Date];
+      expect(batchSize).toBe(5);
+      expect(leaseUntil.getTime() - claimedAt.getTime()).toBeLessThanOrEqual(5 * 60 * 1000);
+    });
+  });
+
   describe('retryWebhookDelivery edge cases', () => {
     it('handles network timeout errors gracefully', async () => {
       const fetchMock = jest.fn(async () => {

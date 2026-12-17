@@ -523,8 +523,12 @@ const RETRY_DELAYS_MS = [5 * 60 * 1000, 15 * 60 * 1000, 45 * 60 * 1000] as const
 
 const MAX_RETRY_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 
-// Most deliveries one processRetries run claims.
-const RETRY_BATCH_SIZE = 100;
+// Deliveries claimed at a time. Kept small because the claim lease grows with
+// it, and the lease is how long unsent deliveries wait if the process dies.
+const RETRY_BATCH_SIZE = 5;
+
+// Most batches one processRetries run claims.
+const MAX_RETRY_BATCHES_PER_RUN = 20;
 
 // How long a claimed delivery stays out of other runs' reach. A run sends its
 // batch one at a time, so the lease covers a full batch of timed-out requests
@@ -544,89 +548,138 @@ export class WebhookService {
     logger.withContext().info('Starting webhook retry processor');
 
     try {
-      const now = new Date();
-      // Claim due rows atomically so concurrent runs (another backend
-      // instance, or a run that outlives the tick guard) never pick the same
-      // delivery. The statement runs as one transaction: SKIP LOCKED leaves
-      // rows another run holds to that run, and the lease pushes
-      // next_retry_at forward so the rows stay claimed after it commits while
-      // they are sent. retryWebhookDelivery overwrites next_retry_at with the
-      // real schedule; if this process dies mid-batch the rows come due again
-      // when the lease runs out.
-      const leaseUntil = new Date(now.getTime() + getRetryClaimLeaseMs());
-      const result = await query(
-        `WITH due AS (
-           SELECT wd.id
-           FROM webhook_deliveries wd
-           WHERE wd.delivered_at IS NULL
-             AND wd.next_retry_at IS NOT NULL
-             AND wd.next_retry_at <= $1
-             AND wd.attempt_count < $2
-           ORDER BY wd.next_retry_at ASC
-           LIMIT $3
-           FOR UPDATE SKIP LOCKED
-         )
-         UPDATE webhook_deliveries wd
-         SET next_retry_at = $4, updated_at = $1
-         FROM due, webhook_subscriptions ws
-         WHERE wd.id = due.id AND ws.id = wd.subscription_id
-         RETURNING wd.id, wd.subscription_id, ws.callback_url, ws.secret, wd.event_id,
-                   wd.event_type, wd.payload, wd.attempt_count`,
-        [now, MAX_RETRY_ATTEMPTS, RETRY_BATCH_SIZE, leaseUntil],
-      );
-      const claimed = result.rows;
-
-      if (claimed.length === 0) {
-        logger.debug('No pending webhook retries');
-        return;
-      }
-
-      logger.withContext().info(`Processing ${claimed.length} pending webhook retries`);
-
-      for (const row of claimed) {
-        const delivery = row as unknown as {
-          id: number;
-          subscription_id: number;
-          callback_url: string;
-          secret: string | null;
-          event_id: string;
-          event_type: string;
-          payload: Record<string, unknown>;
-          attempt_count: number;
-        };
-        // Defensive circuit breaker: the SQL filter above already excludes
-        // deliveries at the retry ceiling, but guard here too so a delivery
-        // at MAX_RETRY_ATTEMPTS is never re-sent even if it slips through.
-        if (delivery.attempt_count >= MAX_RETRY_ATTEMPTS) {
-          continue;
-        }
-
-        try {
-          const encryptedSecret = delivery.secret || undefined;
-          const plainSecret = encryptedSecret
-            ? await decryptWebhookSecret(encryptedSecret, String(delivery.subscription_id))
-            : undefined;
-          await WebhookService.retryWebhookDelivery(
-            delivery.id,
-            delivery.subscription_id,
-            delivery.callback_url,
-            plainSecret,
-            delivery.event_id,
-            delivery.event_type as WebhookEventType,
-            delivery.payload,
-            delivery.attempt_count,
-          );
-        } catch (error) {
-          logger.withContext().error('Error processing webhook retry delivery', {
-            deliveryId: delivery.id,
-            subscriptionId: delivery.subscription_id,
-            eventId: delivery.event_id,
-            error,
-          });
-        }
+      for (let batch = 0; batch < MAX_RETRY_BATCHES_PER_RUN; batch++) {
+        const claimedCount = await WebhookService.processRetryBatch();
+        if (claimedCount < RETRY_BATCH_SIZE) break;
       }
     } catch (error) {
       logger.withContext().error('Error in webhook retry processor', { error });
+    }
+  }
+
+  // Claims and sends one batch. Returns how many deliveries it claimed.
+  private static async processRetryBatch(): Promise<number> {
+    const now = new Date();
+    // Claim due rows atomically so concurrent runs (another backend
+    // instance, or a run that outlives the tick guard) never pick the same
+    // delivery. The statement runs as one transaction: SKIP LOCKED leaves
+    // rows another run holds to that run, and the lease pushes
+    // next_retry_at forward so the rows stay claimed after it commits while
+    // they are sent. retryWebhookDelivery overwrites next_retry_at with the
+    // real schedule; if this process dies mid-batch the rows come due again
+    // when the lease runs out.
+    const leaseUntil = new Date(now.getTime() + getRetryClaimLeaseMs());
+    const result = await query(
+      `WITH due AS (
+         SELECT wd.id
+         FROM webhook_deliveries wd
+         WHERE wd.delivered_at IS NULL
+           AND wd.next_retry_at IS NOT NULL
+           AND wd.next_retry_at <= $1
+           AND wd.attempt_count < $2
+         ORDER BY wd.next_retry_at ASC
+         LIMIT $3
+         FOR UPDATE SKIP LOCKED
+       )
+       UPDATE webhook_deliveries wd
+       SET next_retry_at = $4, updated_at = $1
+       FROM due, webhook_subscriptions ws
+       WHERE wd.id = due.id AND ws.id = wd.subscription_id
+       RETURNING wd.id, wd.subscription_id, ws.callback_url, ws.secret, wd.event_id,
+                 wd.event_type, wd.payload, wd.attempt_count`,
+      [now, MAX_RETRY_ATTEMPTS, RETRY_BATCH_SIZE, leaseUntil],
+    );
+    const claimed = result.rows;
+
+    if (claimed.length === 0) {
+      logger.debug('No pending webhook retries');
+      return 0;
+    }
+
+    logger.withContext().info(`Processing ${claimed.length} pending webhook retries`);
+
+    for (const row of claimed) {
+      const delivery = row as unknown as {
+        id: number;
+        subscription_id: number;
+        callback_url: string;
+        secret: string | null;
+        event_id: string;
+        event_type: string;
+        payload: Record<string, unknown>;
+        attempt_count: number;
+      };
+      // Defensive circuit breaker: the SQL filter above already excludes
+      // deliveries at the retry ceiling, but guard here too so a delivery
+      // at MAX_RETRY_ATTEMPTS is never re-sent even if it slips through.
+      if (delivery.attempt_count >= MAX_RETRY_ATTEMPTS) {
+        continue;
+      }
+
+      try {
+        const encryptedSecret = delivery.secret || undefined;
+        const plainSecret = encryptedSecret
+          ? await decryptWebhookSecret(encryptedSecret, String(delivery.subscription_id))
+          : undefined;
+        await WebhookService.retryWebhookDelivery(
+          delivery.id,
+          delivery.subscription_id,
+          delivery.callback_url,
+          plainSecret,
+          delivery.event_id,
+          delivery.event_type as WebhookEventType,
+          delivery.payload,
+          delivery.attempt_count,
+        );
+      } catch (error) {
+        logger.withContext().error('Error processing webhook retry delivery', {
+          deliveryId: delivery.id,
+          subscriptionId: delivery.subscription_id,
+          eventId: delivery.event_id,
+          error,
+        });
+        await WebhookService.recordRetryProcessingError(delivery.id, delivery.attempt_count, error);
+      }
+    }
+
+    return claimed.length;
+  }
+
+  // Counts a delivery that failed before it could be sent (for example, its
+  // secret can't be decrypted) as an attempt, so it can't be retried forever.
+  private static async recordRetryProcessingError(
+    deliveryId: number,
+    attemptCount: number,
+    error: unknown,
+  ): Promise<void> {
+    const newAttemptCount = attemptCount + 1;
+    const nextRetryTime =
+      newAttemptCount < MAX_RETRY_ATTEMPTS
+        ? new Date(Date.now() + getRetryDelayMs(newAttemptCount))
+        : null;
+    try {
+      // The attempt_count check skips rows whose attempt was already recorded.
+      await query(
+        `UPDATE webhook_deliveries
+         SET attempt_count = $1,
+             last_error = $2,
+             next_retry_at = $3,
+             updated_at = $4
+         WHERE id = $5 AND attempt_count = $6 AND delivered_at IS NULL`,
+        [
+          newAttemptCount,
+          error instanceof Error ? error.message : 'Unknown webhook error',
+          nextRetryTime,
+          new Date(),
+          deliveryId,
+          attemptCount,
+        ],
+      );
+    } catch (updateError) {
+      logger.withContext().error('Failed to record webhook retry error', {
+        deliveryId,
+        error: updateError,
+      });
     }
   }
 

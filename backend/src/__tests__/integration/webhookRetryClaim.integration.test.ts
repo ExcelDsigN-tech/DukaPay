@@ -84,7 +84,8 @@ describeIfDb('Integration: webhook retry claim against real schema', () => {
     const leased = await query(
       `SELECT COUNT(*)::int AS n FROM webhook_deliveries wd
        JOIN webhook_subscriptions ws ON ws.id = wd.subscription_id
-       WHERE ws.callback_url = $1 AND wd.next_retry_at > NOW()`,
+       WHERE ws.callback_url = $1 AND wd.next_retry_at > NOW()
+         AND wd.next_retry_at <= NOW() + INTERVAL '5 minutes'`,
       [CALLBACK_URL],
     );
     expect((leased.rows[0] as { n: number }).n).toBe(DUE_ROWS);
