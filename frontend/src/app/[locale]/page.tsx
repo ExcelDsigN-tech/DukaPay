@@ -4,7 +4,7 @@ import { LandingPage } from "../components/landing/LandingPage";
 import { HomeGate } from "./HomeGate";
 
 // Server-rendered, so the landing page arrives as HTML and React hydrates only its few
-// interactive parts (issue #966).
+// interactive parts (issue #966). Content delivery prioritizes the h1 (LCP element) paint.
 export default async function Home() {
   const t = await getTranslations("HomePage");
   const { nav, network } = (await getMessages()).Landing;

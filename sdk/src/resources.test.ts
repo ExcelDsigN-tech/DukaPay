@@ -386,6 +386,200 @@ describe('LoansResource', () => {
 
     expect(get).toHaveBeenCalledWith('/loans/7/events');
   });
+
+  it('requests a new loan with valid parameters', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new LoansResource({ post } as unknown as HttpClient);
+
+    await resource.requestLoan(100, VALID_ADDRESS, 1000);
+
+    expect(post).toHaveBeenCalledWith('/loans/request', {
+      amount: 100,
+      borrowerPublicKey: VALID_ADDRESS,
+      termLedgers: 1000,
+    });
+  });
+
+  it('throws ValidationError when amount is invalid in requestLoan', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.requestLoan(0, VALID_ADDRESS, 1000)).toThrow(ValidationError);
+    expect(() => resource.requestLoan(-50, VALID_ADDRESS, 1000)).toThrow(ValidationError);
+    expect(() => resource.requestLoan(1.12345678, VALID_ADDRESS, 1000)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when borrowerPublicKey is invalid in requestLoan', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.requestLoan(100, 'invalid-address', 1000)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when termLedgers is invalid in requestLoan', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.requestLoan(100, VALID_ADDRESS, 0)).toThrow(ValidationError);
+    expect(() => resource.requestLoan(100, VALID_ADDRESS, -100)).toThrow(ValidationError);
+  });
+
+  it('builds deposit collateral with valid parameters', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new LoansResource({ post } as unknown as HttpClient);
+
+    await resource.buildDepositCollateral(42, 50.5, VALID_ADDRESS);
+
+    expect(post).toHaveBeenCalledWith('/loans/42/build-deposit-collateral', {
+      amount: 50.5,
+      borrowerPublicKey: VALID_ADDRESS,
+    });
+  });
+
+  it('throws ValidationError when loanId is invalid in buildDepositCollateral', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildDepositCollateral(-1, 50, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when amount is invalid in buildDepositCollateral', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildDepositCollateral(42, 0, VALID_ADDRESS)).toThrow(ValidationError);
+    expect(() => resource.buildDepositCollateral(42, 1.12345678, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when borrowerPublicKey is invalid in buildDepositCollateral', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildDepositCollateral(42, 50, 'invalid-address')).toThrow(ValidationError);
+  });
+
+  it('builds release collateral with valid parameters', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new LoansResource({ post } as unknown as HttpClient);
+
+    await resource.buildReleaseCollateral(42, VALID_ADDRESS);
+
+    expect(post).toHaveBeenCalledWith('/loans/42/build-release-collateral', {
+      borrowerPublicKey: VALID_ADDRESS,
+    });
+  });
+
+  it('throws ValidationError when loanId is invalid in buildReleaseCollateral', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildReleaseCollateral(-1, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when borrowerPublicKey is invalid in buildReleaseCollateral', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildReleaseCollateral(42, 'invalid-address')).toThrow(ValidationError);
+  });
+
+  it('builds refinance with valid parameters', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new LoansResource({ post } as unknown as HttpClient);
+
+    await resource.buildRefinance(42, 150.75, 2000, VALID_ADDRESS);
+
+    expect(post).toHaveBeenCalledWith('/loans/42/build-refinance', {
+      newAmount: 150.75,
+      newTerm: 2000,
+      borrowerPublicKey: VALID_ADDRESS,
+    });
+  });
+
+  it('throws ValidationError when loanId is invalid in buildRefinance', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildRefinance(0, 100, 1000, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when newAmount is invalid in buildRefinance', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildRefinance(42, 0, 1000, VALID_ADDRESS)).toThrow(ValidationError);
+    expect(() => resource.buildRefinance(42, 1.12345678, 1000, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when newTerm is invalid in buildRefinance', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildRefinance(42, 100, 0, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when borrowerPublicKey is invalid in buildRefinance', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildRefinance(42, 100, 1000, 'invalid-address')).toThrow(ValidationError);
+  });
+
+  it('builds extend with valid parameters', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new LoansResource({ post } as unknown as HttpClient);
+
+    await resource.buildExtend(42, 500, VALID_ADDRESS);
+
+    expect(post).toHaveBeenCalledWith('/loans/42/build-extend', {
+      extraLedgers: 500,
+      borrowerPublicKey: VALID_ADDRESS,
+    });
+  });
+
+  it('throws ValidationError when loanId is invalid in buildExtend', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildExtend(-5, 500, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when extraLedgers is invalid in buildExtend', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildExtend(42, 0, VALID_ADDRESS)).toThrow(ValidationError);
+    expect(() => resource.buildExtend(42, -100, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when borrowerPublicKey is invalid in buildExtend', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.buildExtend(42, 500, 'invalid-address')).toThrow(ValidationError);
+  });
+
+  it('contests default with valid parameters', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new LoansResource({ post } as unknown as HttpClient);
+
+    await resource.contestDefault(42, 'This is a valid reason for contesting', VALID_ADDRESS);
+
+    expect(post).toHaveBeenCalledWith('/loans/42/contest-default', {
+      reason: 'This is a valid reason for contesting',
+      borrowerPublicKey: VALID_ADDRESS,
+    });
+  });
+
+  it('throws ValidationError when loanId is invalid in contestDefault', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.contestDefault(0, 'Valid reason here', VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when reason is too short in contestDefault', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.contestDefault(42, 'Four', VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when reason is too long in contestDefault', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    const longReason = 'a'.repeat(501);
+    expect(() => resource.contestDefault(42, longReason, VALID_ADDRESS)).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when borrowerPublicKey is invalid in contestDefault', () => {
+    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() => resource.contestDefault(42, 'Valid reason text', 'invalid-address')).toThrow(ValidationError);
+  });
 });
 
 describe('PoolResource', () => {
@@ -499,6 +693,70 @@ describe('PoolResource', () => {
       shares: '50.25',
       from: validAddress,
     });
+  });
+
+  it('builds emergency withdraw with valid parameters', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new PoolResource({ post } as unknown as HttpClient);
+    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
+
+    await resource.buildEmergencyWithdraw({
+      depositorPublicKey: VALID_ADDRESS,
+      token: contractAddress,
+      shares: 25.5,
+    });
+
+    expect(post).toHaveBeenCalledWith('/pool/build-emergency-withdraw', {
+      depositorPublicKey: VALID_ADDRESS,
+      token: contractAddress,
+      shares: 25.5,
+    });
+  });
+
+  it('throws ValidationError when depositorPublicKey is invalid in buildEmergencyWithdraw', () => {
+    const resource = new PoolResource({ post: vi.fn() } as unknown as HttpClient);
+    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
+
+    expect(() =>
+      resource.buildEmergencyWithdraw({
+        depositorPublicKey: 'invalid-address',
+        token: contractAddress,
+        shares: 25.5,
+      }),
+    ).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when token is not a contract address in buildEmergencyWithdraw', () => {
+    const resource = new PoolResource({ post: vi.fn() } as unknown as HttpClient);
+
+    expect(() =>
+      resource.buildEmergencyWithdraw({
+        depositorPublicKey: VALID_ADDRESS,
+        token: 'not-a-contract',
+        shares: 25.5,
+      }),
+    ).toThrow(ValidationError);
+  });
+
+  it('throws ValidationError when shares is invalid in buildEmergencyWithdraw', () => {
+    const resource = new PoolResource({ post: vi.fn() } as unknown as HttpClient);
+    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
+
+    expect(() =>
+      resource.buildEmergencyWithdraw({
+        depositorPublicKey: VALID_ADDRESS,
+        token: contractAddress,
+        shares: 0,
+      }),
+    ).toThrow(ValidationError);
+
+    expect(() =>
+      resource.buildEmergencyWithdraw({
+        depositorPublicKey: VALID_ADDRESS,
+        token: contractAddress,
+        shares: 1.12345678,
+      }),
+    ).toThrow(ValidationError);
   });
 });
 

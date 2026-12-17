@@ -600,20 +600,30 @@ export class WebhookService {
         if (delivery.attempt_count >= MAX_RETRY_ATTEMPTS) {
           continue;
         }
-        const encryptedSecret = delivery.secret || undefined;
-        const plainSecret = encryptedSecret
-          ? await decryptWebhookSecret(encryptedSecret, String(delivery.subscription_id))
-          : undefined;
-        await WebhookService.retryWebhookDelivery(
-          delivery.id,
-          delivery.subscription_id,
-          delivery.callback_url,
-          plainSecret,
-          delivery.event_id,
-          delivery.event_type as WebhookEventType,
-          delivery.payload,
-          delivery.attempt_count,
-        );
+
+        try {
+          const encryptedSecret = delivery.secret || undefined;
+          const plainSecret = encryptedSecret
+            ? await decryptWebhookSecret(encryptedSecret, String(delivery.subscription_id))
+            : undefined;
+          await WebhookService.retryWebhookDelivery(
+            delivery.id,
+            delivery.subscription_id,
+            delivery.callback_url,
+            plainSecret,
+            delivery.event_id,
+            delivery.event_type as WebhookEventType,
+            delivery.payload,
+            delivery.attempt_count,
+          );
+        } catch (error) {
+          logger.withContext().error('Error processing webhook retry delivery', {
+            deliveryId: delivery.id,
+            subscriptionId: delivery.subscription_id,
+            eventId: delivery.event_id,
+            error,
+          });
+        }
       }
     } catch (error) {
       logger.withContext().error('Error in webhook retry processor', { error });
