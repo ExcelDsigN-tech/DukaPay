@@ -875,6 +875,7 @@ describe('EventIndexer: agent_vaults reorg rollback', () => {
 
     expect(upserts.get(agentA)![5]).toBe((anchorFloat - postAnchorTransfer).toString());
   });
+
   it('ignores FloatTransferred from a contract this indexer does not own (#962)', async () => {
     const agentA = makeAddr();
     const agentB = makeAddr();
@@ -882,8 +883,21 @@ describe('EventIndexer: agent_vaults reorg rollback', () => {
     const anchorFloat = 5000n;
     const ownTransfer = 400n;
     const foreignTransfer = 900n;
+    const regValueA = encode(
+      nativeToScVal([nativeToScVal('kyc-a', { type: 'symbol' }), BigInt(1000), 'kenya']),
+    );
 
     const upserts = setupReorgContractEventsMock([
+      {
+        event_id: '000005-0001',
+        event_type: 'AgentRegistered',
+        address: agentA,
+        ledger: 5,
+        contract_id: AGENT_REGISTRY_CONTRACT,
+        topics: [scSymbol('AgentRegistered').toXDR('base64'), scAddress(agentA).toXDR('base64')],
+        value: regValueA,
+        amount: null,
+      },
       {
         event_id: '000010-0001',
         event_type: 'FloatMinted',

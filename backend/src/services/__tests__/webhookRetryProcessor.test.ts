@@ -243,8 +243,9 @@ describe('WebhookRetryProcessor', () => {
 
       // Both deliveries should have been processed (one failed, one succeeded)
       expect(mockQuery).toHaveBeenCalledTimes(3);
+      // Result updates only; the claim query is an UPDATE too.
       const updateCalls = mockQuery.mock.calls.filter((call) =>
-        (call[0] as string).includes('UPDATE'),
+        (call[0] as string).includes('SET attempt_count'),
       );
       expect(updateCalls).toHaveLength(2);
     });
@@ -286,8 +287,9 @@ describe('WebhookRetryProcessor', () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
 
       // Both deliveries should have been updated in DB
+      // Result updates only; the claim query is an UPDATE too.
       const updateCalls = mockQuery.mock.calls.filter((call) =>
-        (call[0] as string).includes('UPDATE'),
+        (call[0] as string).includes('SET attempt_count'),
       );
       expect(updateCalls).toHaveLength(2);
     });
