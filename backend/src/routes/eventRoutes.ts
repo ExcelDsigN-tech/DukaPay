@@ -15,11 +15,11 @@ import {
 const router = Router();
 
 const authorizeEventStream: RequestHandler = (req, res, next) => {
+  // Return the promise: Express only turns a rejected auth check into a 401 if it sees it.
   if (req.query.topic === 'public-solvency') {
-    agentSolvencyRateLimiter(req, res, next);
-    return;
+    return agentSolvencyRateLimiter(req, res, next);
   }
-  requireJwtAuth(req, res, next);
+  return requireJwtAuth(req, res, next);
 };
 
 /**
