@@ -6,6 +6,7 @@ import {
   scValToNative,
   Address,
   StrKey,
+  rpc,
 } from '@stellar/stellar-sdk';
 import logger from '../utils/logger.js';
 import { AppError } from '../errors/AppError.js';
@@ -172,6 +173,25 @@ export class TransactionSimulationService {
           simulatedAt: new Date().toISOString(),
         };
         return errorResult;
+      }
+
+      // Expired ledger entries must be restored first, so a transaction built
+      // from this result would not submit. Report it, and don't cache it.
+      if (rpc.Api.isSimulationRestore(simulation)) {
+        logger.withContext().warn('Transaction simulation requires a footprint restore', {
+          contractId,
+          function: function_,
+        });
+        return {
+          success: false,
+          gasEstimate: '0',
+          error:
+            'Contract data has expired and must be restored (RestoreFootprint) before this transaction can be submitted',
+          warnings: [],
+          balanceDeltas: [],
+          cached: false,
+          simulatedAt: new Date().toISOString(),
+        };
       }
 
       const warnings = extractWarnings(simulation);

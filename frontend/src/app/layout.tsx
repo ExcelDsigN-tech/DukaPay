@@ -7,22 +7,6 @@ import { getLocale } from "next-intl/server";
 import { THEME_STORAGE_KEY } from "./lib/theme";
 import { headers } from "next/headers";
 import { getSiteUrl } from "./lib/metadata";
-// app/page.tsx  (no 'use client' here)
-import dynamic from 'next/dynamic'
-import { Hero } from '@/components/Hero'          // server component, pure markup
-
-const BelowFold = dynamic(() => import('@/components/BelowFold'))      // code-split
-const Wallet = dynamic(() => import('@/components/WalletButton'), { ssr: false })
-
-export default function Page() {
-  return (
-    <>
-      <Hero />
-      <BelowFold />
-      <Wallet />
-    </>
-  )
-}
 
 // Self-hosted (latin subset) so builds don't depend on fonts.googleapis.com.
 // Trimmed to the weights the site uses (Geist 400-700, Sora 600-700) and, for Sora, to Latin-1
@@ -52,7 +36,6 @@ export const metadata: Metadata = {
   description:
     "Turn the corner shop into a bank branch. DukaPay is an open, auditable agent banking network on Stellar, where agents cash in and out against on-chain solvency, backing cross-border remittances and micro-loans.",
 };
-
 
 export default async function RootLayout({
   children,
