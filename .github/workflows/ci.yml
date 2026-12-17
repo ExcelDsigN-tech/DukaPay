@@ -359,7 +359,7 @@ jobs:
       - name: Run DB-backed integration tests
         # These suites are skipped without INTEGRATION_TESTS=true and a migrated
         # database, which only this job provides.
-        run: npm test -- crossContractReconciler.integration agentFloatConcurrency.integration
+        run: npm test -- crossContractReconciler.integration agentFloatConcurrency.integration webhookRetryClaim.integration
         working-directory: backend
         env:
           INTEGRATION_TESTS: 'true'

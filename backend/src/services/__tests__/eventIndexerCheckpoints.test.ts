@@ -78,6 +78,7 @@ beforeAll(async () => {
   }));
 
   jest.unstable_mockModule('@stellar/stellar-sdk', () => ({
+    Address: { fromString: jest.fn() },
     rpc: {
       Server: jest.fn<(...args: unknown[]) => unknown>().mockImplementation(() => ({
         getEvents: jest

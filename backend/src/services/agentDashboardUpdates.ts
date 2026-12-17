@@ -7,6 +7,11 @@ import { env } from '../config/env.js';
 
 const AGENT_DASHBOARD_PUBLISH_INTERVAL_MS = 10_000;
 
+// Agents whose summaries are fetched at once. Each uncached summary runs three
+// queries together, so a batch holds at most 6 pool connections and leaves the
+// rest of the default pool (DB_POOL_MAX=10) to request traffic.
+const AGENT_DASHBOARD_BATCH_SIZE = 2;
+
 interface AgentDashboardSummary {
   agentPublicKey: string;
   floatUtilization: {
@@ -116,6 +121,17 @@ async function fetchAgentDashboardSummary(
   }
 }
 
+async function publishAgentDashboardUpdate(agentPublicKey: string): Promise<boolean> {
+  const summary = await fetchAgentDashboardSummary(agentPublicKey);
+  if (!summary) return false;
+  await pubsubService.publish({
+    type: 'agent_dashboard_update',
+    agentPublicKey,
+    data: summary,
+  });
+  return true;
+}
+
 export async function publishAgentDashboardUpdates(): Promise<void> {
   try {
     const agentResult = await query(
@@ -128,19 +144,12 @@ export async function publishAgentDashboardUpdates(): Promise<void> {
       (row) => (row as { public_key: string }).public_key,
     );
 
-    const results = await Promise.all(
-      agentPublicKeys.map(async (agentPublicKey) => {
-        const summary = await fetchAgentDashboardSummary(agentPublicKey);
-        if (!summary) return false;
-        await pubsubService.publish({
-          type: 'agent_dashboard_update',
-          agentPublicKey,
-          data: summary,
-        });
-        return true;
-      }),
-    );
-    const published = results.filter(Boolean).length;
+    let published = 0;
+    for (let start = 0; start < agentPublicKeys.length; start += AGENT_DASHBOARD_BATCH_SIZE) {
+      const batch = agentPublicKeys.slice(start, start + AGENT_DASHBOARD_BATCH_SIZE);
+      const results = await Promise.all(batch.map(publishAgentDashboardUpdate));
+      published += results.filter(Boolean).length;
+    }
 
     logger.withContext().info('Published agent dashboard updates', {
       agentCount: agentPublicKeys.length,
