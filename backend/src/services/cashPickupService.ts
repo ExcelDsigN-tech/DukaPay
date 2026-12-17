@@ -227,7 +227,7 @@ export const cashPickupService = {
         input.amountStroops.toString(),
       ],
     );
-    return toClaim(result.rows[0] as ClaimRow, false);
+    return toClaim(result.rows[0] as ClaimRow, false, input.recipientAddress);
   },
 
   /**
@@ -506,7 +506,7 @@ export const cashPickupService = {
       throw AppError.conflict('Claim has already been redeemed');
     }
 
-    return toClaim(updated.rows[0] as ClaimRow, false);
+    return toClaim(updated.rows[0] as ClaimRow, false, agentAddress);
   },
 };
 
