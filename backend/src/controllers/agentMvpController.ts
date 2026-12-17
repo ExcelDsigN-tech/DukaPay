@@ -415,3 +415,9 @@ export const confirmCashPickupRedeem = asyncHandler(async (req: Request, res: Re
   const claim = await cashPickupService.confirmRedeemBurnFloat(claimId, agent, code, signedTxXdr);
   res.json({ success: true, data: claim });
 });
+
+export const unlockCashPickupClaim = asyncHandler(async (req: Request, res: Response) => {
+  const { claimId } = req.params as { claimId: string };
+  await cashPickupService.unlockClaim(claimId);
+  res.json({ success: true });
+});

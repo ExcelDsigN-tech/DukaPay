@@ -199,6 +199,24 @@ describe('notificationService', () => {
       expect(values?.[1]).toBe('loan_approved');
     });
 
+    it.each(['cash_pickup_ready', 'cash_pickup_redeemed'] as const)(
+      'applies the per-type override for %s',
+      async (type) => {
+        mockQuery.mockResolvedValueOnce({
+          rows: [{ ...row(true), type }],
+          rowCount: 1,
+        });
+        mockQuery.mockResolvedValueOnce(externalPrefs);
+
+        const notification = await notificationService.createNotification({ ...params, type });
+
+        const [sql, values] = mockQuery.mock.calls[0] as [string, unknown[]];
+        expect(sql).toContain("per_type_overrides ->> $2::text = 'false'");
+        expect(values?.[1]).toBe(type);
+        expect(notification?.type).toBe(type);
+      },
+    );
+
     it('skips every channel when the type is turned off', async () => {
       mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 0 });
 

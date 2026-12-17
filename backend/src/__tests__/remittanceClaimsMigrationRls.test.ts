@@ -1,53 +1,151 @@
-import { createRequire } from 'node:module';
-import { jest } from '@jest/globals';
+import { randomUUID } from 'node:crypto';
+import { runner as migrate } from 'node-pg-migrate';
+import { afterAll, beforeAll, expect, it } from '@jest/globals';
+import type { PoolClient } from 'pg';
+import { closePool, getClient } from '../db/connection.js';
+import { describeIfDb } from './helpers/dbProbe.js';
 
-const require = createRequire(import.meta.url);
-const migration = require('../../migrations/1818000000000_cash-pickup-remittance-claims.cjs');
+const rlsTestRole = 'dukapay_cash_pickup_rls_test';
 
-describe('1818000000000_cash-pickup-remittance-claims migration & RLS (#947)', () => {
-  it('applies remittance_claims, delivery_method, and RLS policies in up()', () => {
-    const sqlStatements: string[] = [];
-    const pgm = {
-      sql: jest.fn((stmt: string) => {
-        sqlStatements.push(stmt);
-      }),
-    };
+describeIfDb('remittance_claims RLS policies against PostgreSQL', () => {
+  let client: PoolClient;
 
-    migration.up(pgm);
-
-    const joined = sqlStatements.join('\n');
-    expect(joined).toContain('ALTER TABLE remittances');
-    expect(joined).toContain('delivery_method');
-    expect(joined).toContain("CHECK (delivery_method IN ('wallet', 'cash_pickup'))");
-    expect(joined).toContain('CREATE TABLE IF NOT EXISTS remittance_claims');
-    expect(joined).toContain('amount_stroops NUMERIC(38, 0)');
-    expect(joined).toContain("status IN ('pending_mint', 'credited', 'redeemed', 'failed')");
-    expect(joined).toContain('mint_tx_hash TEXT');
-    expect(joined).toContain('burn_tx_hash TEXT');
-    expect(joined).toContain('ALTER TABLE remittance_claims ENABLE ROW LEVEL SECURITY');
-    expect(joined).toContain('remittance_claims_rls_admin');
-    expect(joined).toContain('remittance_claims_rls_own_read');
-    expect(joined).toContain('recipient_address = public.dukapay_request_wallet()');
-    expect(joined).toContain('agent_address = public.dukapay_request_wallet()');
-    expect(joined).toContain('remittance_claims_rls_auditor_read');
-    expect(joined).toContain('public.dukapay_request_is_auditor()');
+  beforeAll(async () => {
+    client = await getClient();
+    await migrate({
+      dbClient: client,
+      migrationsTable: 'pgmigrations',
+      dir: 'migrations/*.cjs',
+      useGlob: true,
+      direction: 'up',
+      count: Infinity,
+    });
   });
 
-  it('has a working down() that drops policies, table, and added columns', () => {
-    const sqlStatements: string[] = [];
-    const pgm = {
-      sql: jest.fn((stmt: string) => {
-        sqlStatements.push(stmt);
-      }),
-    };
+  afterAll(async () => {
+    client?.release();
+    await closePool();
+  });
 
-    migration.down(pgm);
+  it('scopes recipient and agent reads, allows auditor reads, and blocks non-admin writes', async () => {
+    const recipient = 'rls-recipient-a';
+    const otherRecipient = 'rls-recipient-b';
+    const agent = 'rls-agent-a';
+    const otherAgent = 'rls-agent-b';
+    const rows = [
+      { id: randomUUID(), remittanceId: randomUUID(), recipient, agent },
+      {
+        id: randomUUID(),
+        remittanceId: randomUUID(),
+        recipient: otherRecipient,
+        agent: otherAgent,
+      },
+      {
+        id: randomUUID(),
+        remittanceId: randomUUID(),
+        recipient: 'rls-recipient-c',
+        agent,
+      },
+    ];
+    const insertRemittanceId = randomUUID();
 
-    const joined = sqlStatements.join('\n');
-    expect(joined).toContain('DROP POLICY IF EXISTS remittance_claims_rls_auditor_read');
-    expect(joined).toContain('DROP POLICY IF EXISTS remittance_claims_rls_own_read');
-    expect(joined).toContain('DROP POLICY IF EXISTS remittance_claims_rls_admin');
-    expect(joined).toContain('DROP TABLE IF EXISTS remittance_claims');
-    expect(joined).toContain('DROP COLUMN IF EXISTS delivery_method');
+    await client.query('BEGIN');
+    try {
+      await client.query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${rlsTestRole}') THEN
+            CREATE ROLE ${rlsTestRole} NOLOGIN NOSUPERUSER NOBYPASSRLS;
+          END IF;
+        END
+        $$
+      `);
+      await client.query(`
+        ALTER ROLE ${rlsTestRole} NOLOGIN NOSUPERUSER NOBYPASSRLS;
+        GRANT USAGE ON SCHEMA public TO ${rlsTestRole};
+        GRANT SELECT, INSERT, UPDATE ON remittance_claims TO ${rlsTestRole};
+        GRANT ${rlsTestRole} TO CURRENT_USER;
+      `);
+      await client.query('ALTER TABLE remittance_claims FORCE ROW LEVEL SECURITY');
+      await client.query(
+        `SELECT set_config('app.claims.role', 'admin', true),
+                set_config('app.claims.wallet', '', true)`,
+      );
+
+      for (const row of rows) {
+        await client.query(
+          `INSERT INTO remittances
+             (id, sender_id, recipient_address, amount, from_currency, to_currency, xdr)
+           VALUES ($1, 'rls-test-sender', $2, 1, 'XLM', 'XLM', 'rls-test-xdr')`,
+          [row.remittanceId, row.recipient],
+        );
+        await client.query(
+          `INSERT INTO remittance_claims
+             (id, remittance_id, recipient_address, agent_address, amount_stroops, status)
+           VALUES ($1, $2, $3, $4, 10000000, 'credited')`,
+          [row.id, row.remittanceId, row.recipient, row.agent],
+        );
+      }
+      await client.query(
+        `INSERT INTO remittances
+           (id, sender_id, recipient_address, amount, from_currency, to_currency, xdr)
+         VALUES ($1, 'rls-test-sender', $2, 1, 'XLM', 'XLM', 'rls-test-xdr')`,
+        [insertRemittanceId, recipient],
+      );
+
+      await client.query(`SET LOCAL ROLE ${rlsTestRole}`);
+
+      await client.query(
+        `SELECT set_config('app.claims.wallet', $1, true),
+                set_config('app.claims.role', 'borrower', true)`,
+        [recipient],
+      );
+      const recipientClaims = await client.query('SELECT id FROM remittance_claims ORDER BY id');
+      expect(recipientClaims.rows.map((row) => row.id)).toEqual([rows[0]?.id]);
+
+      await client.query(
+        `SELECT set_config('app.claims.wallet', $1, true),
+                set_config('app.claims.role', 'agent', true)`,
+        [agent],
+      );
+      const agentClaims = await client.query('SELECT id FROM remittance_claims ORDER BY id');
+      expect(agentClaims.rows.map((row) => row.id)).toEqual(
+        rows
+          .filter((row) => row.agent === agent)
+          .map((row) => row.id)
+          .sort(),
+      );
+
+      await client.query(
+        `SELECT set_config('app.claims.wallet', '', true),
+                set_config('app.claims.role', 'auditor', true)`,
+      );
+      const auditorClaims = await client.query('SELECT id FROM remittance_claims');
+      expect(auditorClaims.rowCount).toBe(rows.length);
+
+      await client.query(
+        `SELECT set_config('app.claims.wallet', $1, true),
+                set_config('app.claims.role', 'borrower', true)`,
+        [recipient],
+      );
+      const update = await client.query(
+        'UPDATE remittance_claims SET redeem_code = $2 WHERE id = $1',
+        [rows[0]?.id, 'RLS-UPDATE-BLOCKED'],
+      );
+      expect(update.rowCount).toBe(0);
+
+      await client.query('SAVEPOINT non_admin_insert');
+      await expect(
+        client.query(
+          `INSERT INTO remittance_claims
+             (remittance_id, recipient_address, agent_address, amount_stroops, status)
+           VALUES ($1, $2, $3, 10000000, 'credited')`,
+          [insertRemittanceId, recipient, agent],
+        ),
+      ).rejects.toMatchObject({ code: '42501' });
+      await client.query('ROLLBACK TO SAVEPOINT non_admin_insert');
+    } finally {
+      await client.query('ROLLBACK');
+    }
   });
 });

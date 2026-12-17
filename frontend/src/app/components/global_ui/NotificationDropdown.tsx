@@ -28,6 +28,8 @@ function NotificationIcon({ type }: { type: NotificationType }) {
     case "loan_approved":
       return <Check className="h-4 w-4 text-ok" />;
     case "repayment_confirmed":
+    case "cash_pickup_ready":
+    case "cash_pickup_redeemed":
       return <CheckCheck className="h-4 w-4 text-fg-muted" />;
     case "repayment_due":
       return <Clock className="h-4 w-4 text-warning" />;
@@ -45,6 +47,8 @@ function iconBg(type: NotificationType): string {
     case "loan_approved":
       return "bg-subtle";
     case "repayment_confirmed":
+    case "cash_pickup_ready":
+    case "cash_pickup_redeemed":
       return "bg-subtle";
     case "repayment_due":
       return "bg-subtle";

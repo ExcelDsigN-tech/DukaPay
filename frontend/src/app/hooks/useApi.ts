@@ -1572,7 +1572,9 @@ export type NotificationType =
   | "repayment_due"
   | "repayment_confirmed"
   | "loan_defaulted"
-  | "score_changed";
+  | "score_changed"
+  | "cash_pickup_ready"
+  | "cash_pickup_redeemed";
 
 export interface AppNotification {
   id: number;
@@ -2362,6 +2364,7 @@ export interface AgentDashboardData {
     ratio: number;
   };
   vault: {
+    available: boolean;
     collateral: number;
     float: number;
     maxFloat: number;

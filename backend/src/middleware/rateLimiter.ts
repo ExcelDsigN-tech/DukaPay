@@ -160,6 +160,23 @@ export const governancePendingRateLimiter = createReadRateLimiter({
   message: 'Too many governance requests, please try again later.',
 });
 
+/** Cash pickup code verification: limit guesses across claims per authenticated wallet. */
+export const cashPickupRedeemRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  keyGenerator: (req) => userOrIpKey(req as Parameters<typeof userOrIpKey>[0]),
+  message: {
+    success: false,
+    message: 'Too many cash pickup redemption attempts, please try again later.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res, _next, options) => {
+    res.setHeader('Retry-After', Math.ceil(options.windowMs / 1000));
+    res.status(429).json(options.message);
+  },
+});
+
 /** Public pool analytics (60/min per IP). */
 export const poolAnalyticsRateLimiter = createReadRateLimiter({
   max: 60,

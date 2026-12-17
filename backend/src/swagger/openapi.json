@@ -147,6 +147,34 @@
               }
             }
           },
+          "vault": {
+            "type": "object",
+            "properties": {
+              "available": {
+                "type": "boolean",
+                "description": "False when the contract vault read fails."
+              },
+              "collateral": {
+                "type": "number",
+                "description": "Whole tokens, up to 7 decimal places."
+              },
+              "float": {
+                "type": "number",
+                "description": "Whole tokens, up to 7 decimal places."
+              },
+              "maxFloat": {
+                "type": "number",
+                "description": "Whole tokens, up to 7 decimal places."
+              },
+              "headroom": {
+                "type": "number",
+                "description": "Whole tokens, up to 7 decimal places."
+              },
+              "haircutBps": {
+                "type": "integer"
+              }
+            }
+          },
           "collateralRatio": {
             "type": "object",
             "properties": {
@@ -1299,7 +1327,9 @@
               "repayment_confirmed",
               "loan_defaulted",
               "loan_liquidated",
-              "score_changed"
+              "score_changed",
+              "cash_pickup_ready",
+              "cash_pickup_redeemed"
             ]
           },
           "title": {
@@ -4423,7 +4453,10 @@
             "description": "Claim not found"
           },
           "409": {
-            "description": "Claim already redeemed"
+            "description": "Claim already redeemed or locked after invalid code attempts"
+          },
+          "429": {
+            "description": "Too many redemption attempts"
           }
         }
       }
@@ -4493,7 +4526,42 @@
             "description": "Not the assigned agent"
           },
           "409": {
-            "description": "Claim already redeemed"
+            "description": "Claim already redeemed or locked after invalid code attempts"
+          },
+          "429": {
+            "description": "Too many redemption attempts"
+          }
+        }
+      }
+    },
+    "/agents/cash-pickup/claims/{claimId}/unlock": {
+      "post": {
+        "summary": "Unlock a cash pickup claim after redeem-code lockout",
+        "tags": [
+          "Agent"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claimId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Claim unlocked"
+          },
+          "403": {
+            "description": "Admin role required"
           }
         }
       }
@@ -6609,7 +6677,9 @@
                 "repayment_due",
                 "repayment_confirmed",
                 "loan_defaulted",
-                "score_changed"
+                "score_changed",
+                "cash_pickup_ready",
+                "cash_pickup_redeemed"
               ]
             },
             "description": "Filter by notification type"
