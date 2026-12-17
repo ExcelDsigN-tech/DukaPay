@@ -14,6 +14,7 @@ const mockQuery = jest.fn();
 const mockBuildAgentVaultTx = jest.fn();
 const mockSubmitSignedTx = jest.fn();
 const mockValidateBurnFloatTx = jest.fn();
+const mockDecryptField = jest.fn().mockResolvedValue('ABCD2345');
 
 const agentKeypair = Keypair.random();
 const otherAgent = Keypair.random();
@@ -41,6 +42,18 @@ jest.unstable_mockModule('../services/sorobanService.js', () => ({
   },
 }));
 
+jest.unstable_mockModule('../services/piiCrypto.js', () => ({
+  deserializeEncryptedField: jest.fn(() => ({
+    ciphertext: Buffer.from('encrypted'),
+    gcm_nonce: Buffer.alloc(12),
+    dek_wrapped: Buffer.alloc(28),
+    dek_kek_id: 'test-kek',
+  })),
+  decryptField: mockDecryptField,
+  encryptField: jest.fn(),
+  serializeEncryptedField: jest.fn(),
+}));
+
 const { cashPickupService } = await import('../services/cashPickupService.js');
 
 const creditedClaim = {
@@ -50,7 +63,7 @@ const creditedClaim = {
   agent_address: agentKeypair.publicKey(),
   amount_stroops: '500000000',
   status: 'credited',
-  redeem_code: 'ABCD2345',
+  redeem_code: 'pii:v1:test-kek',
   mint_tx_hash: 'tx-mint-1',
   burn_tx_hash: null,
   mint_attempts: 1,
@@ -95,6 +108,31 @@ describe('Cash pickup redeem with one-time code and burn_float (#950)', () => {
     expect(claims).toHaveLength(1);
     expect(claims[0]?.amount).toBe(50);
     expect(claims[0]?.redeemCode).toBe('ABCD2345');
+  });
+
+  it('still shows and redeems a plaintext code stored by the previous release', async () => {
+    const plaintextClaim = { ...creditedClaim, redeem_code: 'WXYZ6789' };
+    mockQuery.mockResolvedValue({ rows: [plaintextClaim] });
+
+    const claims = await cashPickupService.getClaimsForRecipient(recipientKeypair.publicKey());
+    expect(claims[0]?.redeemCode).toBe('WXYZ6789');
+
+    await expect(
+      cashPickupService.verifyClaimForRedeem(
+        creditedClaim.id,
+        agentKeypair.publicKey(),
+        'wxyz6789',
+      ),
+    ).resolves.toEqual(plaintextClaim);
+    await expect(
+      cashPickupService.verifyClaimForRedeem(
+        creditedClaim.id,
+        agentKeypair.publicKey(),
+        'ABCD2345',
+      ),
+    ).rejects.toThrow('Invalid one-time redemption code');
+    expect(mockDecryptField).not.toHaveBeenCalled();
+    mockQuery.mockReset();
   });
 
   it('builds burn_float for exact claim amount_stroops when code matches', async () => {

@@ -389,7 +389,6 @@ async function logPiiAccess(
   } catch (err) {
     // Audit logging failure should not leak PII in error messages
     logger.withContext().warn('Failed to insert PII access audit log', {
-      actor,
       field,
       recordId,
       error: err instanceof Error ? err.message : String(err),

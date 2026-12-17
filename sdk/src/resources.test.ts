@@ -295,6 +295,17 @@ describe('LoansResource', () => {
     expect(get).toHaveBeenCalledWith('/loans/123');
   });
 
+  it('contests a default with only the reason expected by the API', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new LoansResource({ post } as unknown as HttpClient);
+
+    await resource.contestDefault(42, 'Payment was already made');
+
+    expect(post).toHaveBeenCalledWith('/loans/42/contest-default', {
+      reason: 'Payment was already made',
+    });
+  });
+
   it('throws ValidationError when loanId is invalid in buildRepay', () => {
     const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
 
@@ -548,37 +559,30 @@ describe('LoansResource', () => {
     const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
     const resource = new LoansResource({ post } as unknown as HttpClient);
 
-    await resource.contestDefault(42, 'This is a valid reason for contesting', VALID_ADDRESS);
+    await resource.contestDefault(42, 'This is a valid reason for contesting');
 
     expect(post).toHaveBeenCalledWith('/loans/42/contest-default', {
       reason: 'This is a valid reason for contesting',
-      borrowerPublicKey: VALID_ADDRESS,
     });
   });
 
   it('throws ValidationError when loanId is invalid in contestDefault', () => {
     const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
 
-    expect(() => resource.contestDefault(0, 'Valid reason here', VALID_ADDRESS)).toThrow(ValidationError);
+    expect(() => resource.contestDefault(0, 'Valid reason here')).toThrow(ValidationError);
   });
 
   it('throws ValidationError when reason is too short in contestDefault', () => {
     const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
 
-    expect(() => resource.contestDefault(42, 'Four', VALID_ADDRESS)).toThrow(ValidationError);
+    expect(() => resource.contestDefault(42, 'Four')).toThrow(ValidationError);
   });
 
   it('throws ValidationError when reason is too long in contestDefault', () => {
     const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
 
     const longReason = 'a'.repeat(501);
-    expect(() => resource.contestDefault(42, longReason, VALID_ADDRESS)).toThrow(ValidationError);
-  });
-
-  it('throws ValidationError when borrowerPublicKey is invalid in contestDefault', () => {
-    const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
-
-    expect(() => resource.contestDefault(42, 'Valid reason text', 'invalid-address')).toThrow(ValidationError);
+    expect(() => resource.contestDefault(42, longReason)).toThrow(ValidationError);
   });
 });
 

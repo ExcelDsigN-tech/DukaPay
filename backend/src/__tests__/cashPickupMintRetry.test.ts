@@ -9,6 +9,13 @@ const mockPollTransaction = jest.fn();
 const mockGetTransaction = jest.fn();
 const mockCreateNotification = jest.fn();
 const mockLoggerError = jest.fn();
+const mockEncryptField = jest.fn(async (plaintext: string) => ({
+  ciphertext: Buffer.from(plaintext),
+  gcm_nonce: Buffer.alloc(12),
+  dek_wrapped: Buffer.alloc(28),
+  dek_kek_id: 'test-kek',
+}));
+const mockSerializeEncryptedField = jest.fn(() => 'pii:v1:test-kek');
 
 const operatorKeypair = Keypair.random();
 const agentKeypair = Keypair.random();
@@ -44,6 +51,13 @@ jest.unstable_mockModule('../config/env.js', () => ({
 
 jest.unstable_mockModule('../services/notificationService.js', () => ({
   notificationService: { createNotification: mockCreateNotification },
+}));
+
+jest.unstable_mockModule('../services/piiCrypto.js', () => ({
+  encryptField: mockEncryptField,
+  serializeEncryptedField: mockSerializeEncryptedField,
+  decryptField: jest.fn(),
+  deserializeEncryptedField: jest.fn(),
 }));
 
 jest.unstable_mockModule('../utils/logger.js', () => ({
@@ -98,7 +112,19 @@ describe('Cash pickup mint_float and retry (#949)', () => {
     expect(res).toEqual({ ok: true, txHash: 'tx-mint-1' });
     expect(mockQuery).toHaveBeenCalledTimes(3);
     expect(mockQuery.mock.calls[1]?.[1]).toEqual(['claim-1', 'tx-mint-1']);
+    expect(mockQuery).toHaveBeenNthCalledWith(3, expect.stringContaining('redeem_code = $3'), [
+      'claim-1',
+      'tx-mint-1',
+      'pii:v1:test-kek',
+    ]);
     expect(mockCreateNotification).toHaveBeenCalledTimes(1);
+    const generatedCode = mockEncryptField.mock.calls[0]![0];
+    expect(generatedCode).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect(mockCreateNotification.mock.calls[0]?.[0]).toEqual(
+      expect.objectContaining({
+        message: expect.not.stringContaining(generatedCode),
+      }),
+    );
   });
 
   it('leaves claim at pending_mint and raises alert when mint_float fails', async () => {

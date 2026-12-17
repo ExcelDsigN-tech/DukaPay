@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import type { RequestHandler } from 'express';
 import { streamEvents, getEventStreamStatus } from '../controllers/eventStreamController.js';
 import { requireJwtAuth } from '../middleware/jwtAuth.js';
 import { requireApiKey } from '../middleware/auth.js';
+import { agentSolvencyRateLimiter } from '../middleware/rateLimiter.js';
 import { validateBody, validateParams, validateQuery } from '../middleware/validation.js';
 import {
   emptyEventBodySchema,
@@ -12,6 +14,14 @@ import {
 
 const router = Router();
 
+const authorizeEventStream: RequestHandler = (req, res, next) => {
+  // Return the promise: Express only turns a rejected auth check into a 401 if it sees it.
+  if (req.query.topic === 'public-solvency') {
+    return agentSolvencyRateLimiter(req, res, next);
+  }
+  return requireJwtAuth(req, res, next);
+};
+
 /**
  * @swagger
  * /events/stream:
@@ -19,7 +29,9 @@ const router = Router();
  *     summary: SSE stream for real-time loan events
  *     description: >
  *       Server-Sent Events endpoint for real-time loan event push.
- *       Auth MUST be provided via the Authorization: Bearer <token> header.
+ *       Auth MUST be provided via the Authorization: Bearer <token> header,
+ *       except for `topic=public-solvency`, which is public and emits only a
+ *       generic refresh signal when an agent-vault event is indexed.
  *       Borrowers receive only their own events; optional `?borrower=G...`
  *       must match the authenticated wallet.
  *       Admin users receive all events when borrower is omitted.
@@ -38,6 +50,12 @@ const router = Router();
  *           Borrower's Stellar address. When provided, only events for this
  *           borrower are streamed (JWT must match). When omitted, all events
  *           are streamed (admin JWT required).
+ *       - in: query
+ *         name: topic
+ *         schema:
+ *           type: string
+ *           enum: [public-solvency]
+ *         description: Public vault refresh-only stream; does not expose loan events.
  *       - in: header
  *         name: Last-Event-ID
  *         schema:
@@ -57,7 +75,7 @@ const router = Router();
  */
 router.get(
   '/stream',
-  requireJwtAuth,
+  authorizeEventStream,
   validateParams(emptyEventParamsSchema),
   validateQuery(streamEventsQuerySchema),
   validateBody(emptyEventBodySchema),

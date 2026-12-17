@@ -132,7 +132,7 @@ describe('SDK paths against the backend OpenAPI spec', () => {
     await loans.buildReleaseCollateral(42, ADDRESS);
     await loans.buildRefinance(42, 150, 2000, ADDRESS);
     await loans.buildExtend(42, 500, ADDRESS);
-    await loans.contestDefault(42, 'Valid reason text', ADDRESS);
+    await loans.contestDefault(42, 'Valid reason text');
     await loans.submit(42, 'signed-xdr');
     await loans.amortizationPreview({ amount: 250, termDays: 30 });
     await loans.amortizationSchedule(42);
