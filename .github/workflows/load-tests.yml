@@ -30,10 +30,42 @@ on:
         type: string
 
 jobs:
+  target:
+    name: Check Target API
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ inputs.test_env || 'staging' }}
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      # Without a URL, k6 falls back to localhost:3001, where nothing listens on
+      # the runner: every request fails instantly and the job hangs to its timeout.
+      - name: Check an API URL is configured
+        id: check
+        env:
+          TEST_ENV: ${{ inputs.test_env || 'staging' }}
+          TARGET_URL: ${{ inputs.target_url }}
+          STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+          PROD_API_URL: ${{ secrets.PROD_API_URL }}
+        run: |
+          if [ "$TEST_ENV" = production ]; then url="${TARGET_URL:-$PROD_API_URL}"; secret=PROD_API_URL
+          else url="${TARGET_URL:-$STAGING_API_URL}"; secret=STAGING_API_URL; fi
+          if [ -z "$url" ]; then
+            msg="No API URL for $TEST_ENV. Set the $secret secret on the $TEST_ENV environment or pass target_url."
+            echo "::warning title=Load tests skipped::$msg"
+            echo "Load tests skipped: $msg" >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
   load-test:
     name: Run Load Tests
+    needs: [target]
+    if: needs.target.outputs.ready == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The four scenarios are staged for about 79 minutes in total.
+    timeout-minutes: 100
     environment: ${{ inputs.test_env || 'staging' }}
     
     steps:
@@ -67,6 +99,7 @@ jobs:
           LOAD_PROFILE: ${{ inputs.load_profile || 'normal' }}
           TEST_AUTH_TOKEN: ${{ secrets.LOAD_TEST_AUTH_TOKEN }}
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+          PROD_API_URL: ${{ secrets.PROD_API_URL }}
           TARGET_URL: ${{ inputs.target_url }}
         run: k6 run scenarios/api-read.js
         continue-on-error: true
@@ -78,6 +111,7 @@ jobs:
           LOAD_PROFILE: ${{ inputs.load_profile || 'normal' }}
           TEST_AUTH_TOKEN: ${{ secrets.LOAD_TEST_AUTH_TOKEN }}
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+          PROD_API_URL: ${{ secrets.PROD_API_URL }}
           TARGET_URL: ${{ inputs.target_url }}
         run: k6 run scenarios/api-write.js
         continue-on-error: true
@@ -89,6 +123,7 @@ jobs:
           LOAD_PROFILE: ${{ inputs.load_profile || 'normal' }}
           TEST_AUTH_TOKEN: ${{ secrets.LOAD_TEST_AUTH_TOKEN }}
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+          PROD_API_URL: ${{ secrets.PROD_API_URL }}
           TARGET_URL: ${{ inputs.target_url }}
         run: k6 run scenarios/contract-calls.js
         continue-on-error: true
@@ -100,6 +135,7 @@ jobs:
           LOAD_PROFILE: ${{ inputs.load_profile || 'normal' }}
           TEST_AUTH_TOKEN: ${{ secrets.LOAD_TEST_AUTH_TOKEN }}
           STAGING_API_URL: ${{ secrets.STAGING_API_URL }}
+          PROD_API_URL: ${{ secrets.PROD_API_URL }}
           TARGET_URL: ${{ inputs.target_url }}
         run: k6 run scenarios/settlement-batch.js
         continue-on-error: true
