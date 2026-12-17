@@ -1,5 +1,5 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import { Account, Keypair, StrKey, nativeToScVal } from '@stellar/stellar-sdk';
 
 const mockCreateSorobanRpcServer = jest.fn();
 const mockCacheGet = jest.fn<(key: string) => Promise<null>>().mockResolvedValue(null);
@@ -84,5 +84,58 @@ describe('TransactionSimulationService input checks', () => {
 
   it('rejects an account ID passed as the contract ID', async () => {
     await expectBadRequest([SOURCE, 'balance', [], SOURCE], 'Invalid contract ID format');
+  });
+});
+
+describe('TransactionSimulationService simulation results', () => {
+  const simulationSuccess = {
+    transactionData: {},
+    minResourceFee: '100',
+    result: { auth: [], retval: nativeToScVal(7, { type: 'u32' }) },
+  };
+
+  function mockSimulation(simulation: unknown) {
+    mockCreateSorobanRpcServer.mockReturnValue({
+      getAccount: async () => new Account(SOURCE, '1'),
+      simulateTransaction: async () => simulation,
+    });
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('returns and caches a normal success', async () => {
+    mockSimulation(simulationSuccess);
+
+    const result = await new TransactionSimulationService().simulateTransaction(
+      CONTRACT_ID,
+      'balance',
+      [],
+      SOURCE,
+    );
+
+    expect(result).toMatchObject({ success: true, returnValue: 7, cached: false });
+    expect(result.error).toBeUndefined();
+    expect(mockCacheSet).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a restore-required result as an error and does not cache it', async () => {
+    mockSimulation({
+      ...simulationSuccess,
+      restorePreamble: { minResourceFee: '200', transactionData: {} },
+    });
+
+    const result = await new TransactionSimulationService().simulateTransaction(
+      CONTRACT_ID,
+      'balance',
+      [],
+      SOURCE,
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('must be restored');
+    expect(result.returnValue).toBeUndefined();
+    expect(mockCacheSet).not.toHaveBeenCalled();
   });
 });
