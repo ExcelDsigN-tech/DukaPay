@@ -325,9 +325,7 @@ describe('EventStreamService', () => {
     });
 
     expect(publicRes.write).toHaveBeenCalledTimes(1);
-    expect(publicRes.write).toHaveBeenCalledWith(
-      'data: {"type":"solvency_updated"}\n\n',
-    );
+    expect(publicRes.write).toHaveBeenCalledWith('data: {"type":"solvency_updated"}\n\n');
     unsubscribe();
   });
 });

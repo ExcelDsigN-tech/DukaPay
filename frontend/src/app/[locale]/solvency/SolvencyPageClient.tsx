@@ -123,9 +123,7 @@ export function SolvencyPageClient() {
             <section
               aria-labelledby="network-solvency-heading"
               className={`rounded-2xl border p-6 ${
-                solvency.totals.holds
-                  ? "border-ok/40 bg-ok/5"
-                  : "border-danger bg-danger/10"
+                solvency.totals.holds ? "border-ok/40 bg-ok/5" : "border-danger bg-danger/10"
               }`}
             >
               <h2 id="network-solvency-heading" className="text-lg font-medium">

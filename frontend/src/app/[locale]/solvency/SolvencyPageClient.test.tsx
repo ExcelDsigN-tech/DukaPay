@@ -7,6 +7,7 @@ jest.mock("../../hooks/useSSE", () => ({
 }));
 
 describe("SolvencyPageClient", () => {
+  const originalFetch = global.fetch;
   const responsePayload = {
     success: true,
     agents: [
@@ -23,14 +24,14 @@ describe("SolvencyPageClient", () => {
 
   beforeEach(() => {
     jest.mocked(useSSE).mockReturnValue("connected");
-    jest.spyOn(global, "fetch").mockResolvedValue({
+    global.fetch = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => responsePayload,
     } as Response);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    global.fetch = originalFetch;
   });
 
   it("shows public balances and flags a violated invariant without requiring a wallet", async () => {

@@ -140,6 +140,9 @@ function constantTimeEquals(a: string, b: string): boolean {
 
 async function decryptRedeemCode(row: ClaimRow, actor: string): Promise<string | null> {
   if (!row.redeem_code) return null;
+  // A backend still on the previous release can store a plaintext code after the
+  // encryption migration has run. Those claims must stay redeemable.
+  if (!row.redeem_code.startsWith('pii:v')) return row.redeem_code;
 
   const encrypted = deserializeEncryptedField(row.redeem_code);
   return decryptField(
@@ -427,9 +430,7 @@ export const cashPickupService = {
        ORDER BY created_at DESC`,
       [agentAddress],
     );
-    return Promise.all(
-      (result.rows as ClaimRow[]).map((row) => toClaim(row, false, agentAddress)),
-    );
+    return Promise.all((result.rows as ClaimRow[]).map((row) => toClaim(row, false, agentAddress)));
   },
 
   async verifyClaimForRedeem(

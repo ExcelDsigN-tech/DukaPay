@@ -1,5 +1,6 @@
 import type { Response } from 'express';
 import logger from '../utils/logger.js';
+import { PUBLIC_SOLVENCY_REFRESH_EVENTS } from '../utils/solvencyEvents.js';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,14 +44,6 @@ const publicSolvencyClients = new Set<ClientInfo>();
 /** All SSE clients grouped by authenticated user key for connection limiting */
 const userClients = new Map<string, Set<SseClient>>();
 
-export const PUBLIC_SOLVENCY_REFRESH_EVENTS: ReadonlySet<string> = new Set([
-  'CollateralDeposited',
-  'CollateralWithdrawn',
-  'FloatMinted',
-  'FloatBurned',
-  'FloatTransferred',
-  'VaultSettled',
-]);
 const MAX_PUBLIC_SOLVENCY_CONNECTIONS = 100;
 
 // ─── Event Stream Service ─────────────────────────────────────────────────────

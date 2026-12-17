@@ -9,7 +9,7 @@ import {
   type WebhookEventType,
   webhookService,
 } from './webhookService.js';
-import { eventStreamService, PUBLIC_SOLVENCY_REFRESH_EVENTS } from './eventStreamService.js';
+import { eventStreamService } from './eventStreamService.js';
 import { pubsubService } from './pubsubService.js';
 import { notificationService, type NotificationType } from './notificationService.js';
 import { sorobanService } from './sorobanService.js';
@@ -22,6 +22,7 @@ import { env } from '../config/env.js';
 import { reconcileAgentFloatTransfer } from './agentFloatReconciliation.js';
 import { cacheService } from './cacheService.js';
 import { CacheKeys } from '../utils/cacheKeys.js';
+import { PUBLIC_SOLVENCY_REFRESH_EVENTS } from '../utils/solvencyEvents.js';
 
 // Score a borrower without a scores row starts from the same baseline used by
 // updateUserScoresBulk's insert path.
