@@ -773,7 +773,8 @@ export class EventIndexer {
     );
 
     const anchorRow = anchorResult.rows[0] as
-      { value?: unknown; ledger?: unknown; event_id?: unknown } | undefined;
+      | { value?: unknown; ledger?: unknown; event_id?: unknown }
+      | undefined;
 
     let floatBalance = 0n;
     if (anchorRow && typeof anchorRow.value === 'string') {
