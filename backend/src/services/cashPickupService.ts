@@ -15,6 +15,13 @@ import { query } from '../db/connection.js';
 import { AppError } from '../errors/AppError.js';
 import { stroopsToAmount } from '../money/decimal.js';
 import logger from '../utils/logger.js';
+import { getRequestId } from '../utils/requestContext.js';
+import {
+  decryptField,
+  deserializeEncryptedField,
+  encryptField,
+  serializeEncryptedField,
+} from './piiCrypto.js';
 import { notificationService } from './notificationService.js';
 import { sorobanService } from './sorobanService.js';
 
@@ -131,7 +138,28 @@ function constantTimeEquals(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function toClaim(row: ClaimRow, includeCode: boolean): RemittanceClaim {
+async function decryptRedeemCode(row: ClaimRow, actor: string): Promise<string | null> {
+  if (!row.redeem_code) return null;
+
+  const encrypted = deserializeEncryptedField(row.redeem_code);
+  return decryptField(
+    row.id,
+    'remittance_claims.redeem_code',
+    encrypted.ciphertext,
+    encrypted.gcm_nonce,
+    encrypted.dek_wrapped,
+    encrypted.dek_kek_id,
+    actor,
+    'Cash pickup redemption code access',
+    getRequestId() ?? crypto.randomUUID(),
+  );
+}
+
+async function toClaim(
+  row: ClaimRow,
+  includeCode: boolean,
+  actor: string,
+): Promise<RemittanceClaim> {
   return {
     id: row.id,
     remittanceId: row.remittance_id,
@@ -140,7 +168,11 @@ function toClaim(row: ClaimRow, includeCode: boolean): RemittanceClaim {
     amountStroops: String(row.amount_stroops),
     amount: Number(stroopsToAmount(BigInt(row.amount_stroops))),
     status: row.status,
-    ...(includeCode ? { redeemCode: row.status === 'credited' ? row.redeem_code : null } : {}),
+    ...(includeCode
+      ? {
+          redeemCode: row.status === 'credited' ? await decryptRedeemCode(row, actor) : null,
+        }
+      : {}),
     mintTxHash: row.mint_tx_hash,
     burnTxHash: row.burn_tx_hash,
     mintAttempts: Number(row.mint_attempts ?? 0),
@@ -320,6 +352,7 @@ export const cashPickupService = {
     txHash: string,
   ): Promise<{ ok: boolean; txHash?: string; error?: string }> {
     const code = generateOneTimeCode();
+    const encryptedCode = serializeEncryptedField(await encryptField(code));
     const updated = await query(
       `UPDATE remittance_claims
        SET status = 'credited',
@@ -332,7 +365,7 @@ export const cashPickupService = {
            updated_at = NOW()
        WHERE id = $1 AND status = 'pending_mint'
        RETURNING *`,
-      [claim.id, txHash, code],
+      [claim.id, txHash, encryptedCode],
     );
 
     if (updated.rows[0]) {
@@ -341,7 +374,7 @@ export const cashPickupService = {
         userId: claim.recipient_address,
         type: 'repayment_confirmed',
         title: 'Cash Pickup Ready',
-        message: `Your cash pickup of ${displayAmount} is ready. Use one-time code ${code} at the assigned agent.`,
+        message: `Your cash pickup of ${displayAmount} is ready at the assigned agent.`,
         actionUrl: '/remittances',
       });
     }
@@ -382,7 +415,9 @@ export const cashPickupService = {
        ORDER BY created_at DESC`,
       [recipientAddress],
     );
-    return (result.rows as ClaimRow[]).map((row) => toClaim(row, true));
+    return Promise.all(
+      (result.rows as ClaimRow[]).map((row) => toClaim(row, true, recipientAddress)),
+    );
   },
 
   async getClaimsForAgent(agentAddress: string): Promise<RemittanceClaim[]> {
@@ -392,7 +427,9 @@ export const cashPickupService = {
        ORDER BY created_at DESC`,
       [agentAddress],
     );
-    return (result.rows as ClaimRow[]).map((row) => toClaim(row, false));
+    return Promise.all(
+      (result.rows as ClaimRow[]).map((row) => toClaim(row, false, agentAddress)),
+    );
   },
 
   async verifyClaimForRedeem(
@@ -415,7 +452,8 @@ export const cashPickupService = {
       throw AppError.badRequest(`Claim is ${claim.status} and cannot be redeemed`);
     }
     const normalizedCode = code.trim().toUpperCase();
-    if (!claim.redeem_code || !constantTimeEquals(claim.redeem_code, normalizedCode)) {
+    const expectedCode = await decryptRedeemCode(claim, agentAddress);
+    if (!expectedCode || !constantTimeEquals(expectedCode, normalizedCode)) {
       throw AppError.badRequest('Invalid one-time redemption code');
     }
     return claim;

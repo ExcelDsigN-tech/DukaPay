@@ -14,6 +14,7 @@ const mockQuery = jest.fn();
 const mockBuildAgentVaultTx = jest.fn();
 const mockSubmitSignedTx = jest.fn();
 const mockValidateBurnFloatTx = jest.fn();
+const mockDecryptField = jest.fn().mockResolvedValue('ABCD2345');
 
 const agentKeypair = Keypair.random();
 const otherAgent = Keypair.random();
@@ -41,6 +42,16 @@ jest.unstable_mockModule('../services/sorobanService.js', () => ({
   },
 }));
 
+jest.unstable_mockModule('../services/piiCrypto.js', () => ({
+  deserializeEncryptedField: jest.fn(() => ({
+    ciphertext: Buffer.from('encrypted'),
+    gcm_nonce: Buffer.alloc(12),
+    dek_wrapped: Buffer.alloc(28),
+    dek_kek_id: 'test-kek',
+  })),
+  decryptField: mockDecryptField,
+}));
+
 const { cashPickupService } = await import('../services/cashPickupService.js');
 
 const creditedClaim = {
@@ -50,7 +61,7 @@ const creditedClaim = {
   agent_address: agentKeypair.publicKey(),
   amount_stroops: '500000000',
   status: 'credited',
-  redeem_code: 'ABCD2345',
+  redeem_code: 'pii:v1:test-kek',
   mint_tx_hash: 'tx-mint-1',
   burn_tx_hash: null,
   mint_attempts: 1,

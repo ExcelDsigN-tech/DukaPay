@@ -41,6 +41,24 @@ const parseLastEventId = (req: Request): string | null => {
  * - Without `?borrower`: streams all events (requires API key for admin access)
  */
 export const streamEvents = asyncHandler(async (req: Request, res: Response) => {
+  if (req.query.topic === 'public-solvency') {
+    if (!eventStreamService.canOpenPublicSolvencyConnection()) {
+      throw new AppError('Maximum public solvency SSE connections reached', 429);
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+    res.write(`data: ${JSON.stringify({ type: 'init' })}\n\n`);
+
+    const unsubscribe = eventStreamService.subscribePublicSolvency(res);
+    req.on('close', unsubscribe);
+    req.on('error', unsubscribe);
+    return;
+  }
+
   const requestedBorrower = typeof req.query.borrower === 'string' ? req.query.borrower : undefined;
   const lastEventId = parseLastEventId(req);
   const userKey = req.user?.publicKey;

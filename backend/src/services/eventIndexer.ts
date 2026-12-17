@@ -9,7 +9,7 @@ import {
   type WebhookEventType,
   webhookService,
 } from './webhookService.js';
-import { eventStreamService } from './eventStreamService.js';
+import { eventStreamService, PUBLIC_SOLVENCY_REFRESH_EVENTS } from './eventStreamService.js';
 import { pubsubService } from './pubsubService.js';
 import { notificationService, type NotificationType } from './notificationService.js';
 import { sorobanService } from './sorobanService.js';
@@ -20,6 +20,8 @@ import { setPauseState } from '../middleware/pauseGuard.js';
 import { fromStroops } from '../money/decimal.js';
 import { env } from '../config/env.js';
 import { reconcileAgentFloatTransfer } from './agentFloatReconciliation.js';
+import { cacheService } from './cacheService.js';
+import { CacheKeys } from '../utils/cacheKeys.js';
 
 // Score a borrower without a scores row starts from the same baseline used by
 // updateUserScoresBulk's insert path.
@@ -1401,6 +1403,10 @@ export class EventIndexer {
           error,
         });
       });
+
+      if (PUBLIC_SOLVENCY_REFRESH_EVENTS.has(event.eventType)) {
+        await cacheService.delete(CacheKeys.publicSolvency());
+      }
 
       eventStreamService.broadcast({
         eventId: event.eventId,

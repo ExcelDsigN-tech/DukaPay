@@ -295,6 +295,17 @@ describe('LoansResource', () => {
     expect(get).toHaveBeenCalledWith('/loans/123');
   });
 
+  it('contests a default with only the reason expected by the API', async () => {
+    const post = vi.fn().mockResolvedValue({ unsignedTxXdr: 'test-xdr' });
+    const resource = new LoansResource({ post } as unknown as HttpClient);
+
+    await resource.contestDefault(42, 'Payment was already made');
+
+    expect(post).toHaveBeenCalledWith('/loans/42/contest-default', {
+      reason: 'Payment was already made',
+    });
+  });
+
   it('throws ValidationError when loanId is invalid in buildRepay', () => {
     const resource = new LoansResource({ post: vi.fn() } as unknown as HttpClient);
 

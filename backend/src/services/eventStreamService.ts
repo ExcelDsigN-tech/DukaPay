@@ -37,8 +37,21 @@ const borrowerClients = new Map<string, Set<ClientInfo>>();
 /** Admin SSE clients listening to all events */
 const adminClients = new Set<ClientInfo>();
 
+/** Public clients receive only a generic refresh signal for vault events. */
+const publicSolvencyClients = new Set<ClientInfo>();
+
 /** All SSE clients grouped by authenticated user key for connection limiting */
 const userClients = new Map<string, Set<SseClient>>();
+
+export const PUBLIC_SOLVENCY_REFRESH_EVENTS: ReadonlySet<string> = new Set([
+  'CollateralDeposited',
+  'CollateralWithdrawn',
+  'FloatMinted',
+  'FloatBurned',
+  'FloatTransferred',
+  'VaultSettled',
+]);
+const MAX_PUBLIC_SOLVENCY_CONNECTIONS = 100;
 
 // ─── Event Stream Service ─────────────────────────────────────────────────────
 
@@ -95,6 +108,9 @@ class EventStreamService {
     for (const client of adminClients) {
       all.push(client);
     }
+    for (const client of publicSolvencyClients) {
+      all.push(client);
+    }
     return all;
   }
 
@@ -106,6 +122,7 @@ class EventStreamService {
       }
     }
     adminClients.delete(clientInfo);
+    publicSolvencyClients.delete(clientInfo);
     const userSet = userClients.get(clientInfo.userKey);
     if (userSet) {
       userSet.delete(clientInfo.res);
@@ -170,6 +187,24 @@ class EventStreamService {
 
   getMaxConnectionsPerUser(): number {
     return MAX_CONNECTIONS_PER_USER;
+  }
+
+  canOpenPublicSolvencyConnection(): boolean {
+    return publicSolvencyClients.size < MAX_PUBLIC_SOLVENCY_CONNECTIONS;
+  }
+
+  /**
+   * Registers a public stream that receives only a generic vault refresh signal.
+   */
+  subscribePublicSolvency(res: SseClient): () => void {
+    const clientInfo: ClientInfo = { res, userKey: 'public-solvency' };
+    publicSolvencyClients.add(clientInfo);
+    this.startHeartbeat();
+
+    return () => {
+      publicSolvencyClients.delete(clientInfo);
+      this.stopHeartbeatIfEmpty();
+    };
   }
 
   /**
@@ -239,6 +274,17 @@ class EventStreamService {
    * - All events: to admin clients
    */
   broadcast(event: LoanEventPayload): void {
+    if (PUBLIC_SOLVENCY_REFRESH_EVENTS.has(event.eventType)) {
+      for (const clientInfo of publicSolvencyClients) {
+        try {
+          clientInfo.res.write('data: {"type":"solvency_updated"}\n\n');
+        } catch (err) {
+          logger.withContext().error('SSE write error (public solvency)', { err });
+          this.removeClient(clientInfo);
+        }
+      }
+    }
+
     const isPauseEvent = event.eventType === 'PoolPaused' || event.eventType === 'PoolUnpaused';
 
     if (isPauseEvent) {
@@ -304,15 +350,22 @@ class EventStreamService {
   }
 
   /** Returns the number of active SSE connections. */
-  getConnectionCount(): { borrower: number; admin: number; total: number } {
+  getConnectionCount(): {
+    borrower: number;
+    admin: number;
+    publicSolvency: number;
+    total: number;
+  } {
     let borrowerCount = 0;
     for (const clients of borrowerClients.values()) {
       borrowerCount += clients.size;
     }
+    const publicSolvency = publicSolvencyClients.size;
     return {
       borrower: borrowerCount,
       admin: adminClients.size,
-      total: borrowerCount + adminClients.size,
+      publicSolvency,
+      total: borrowerCount + adminClients.size + publicSolvency,
     };
   }
 
@@ -327,6 +380,9 @@ class EventStreamService {
     }
 
     for (const clientInfo of adminClients) {
+      clients.add(clientInfo);
+    }
+    for (const clientInfo of publicSolvencyClients) {
       clients.add(clientInfo);
     }
 
@@ -355,6 +411,7 @@ class EventStreamService {
 
     borrowerClients.clear();
     adminClients.clear();
+    publicSolvencyClients.clear();
     userClients.clear();
   }
 
@@ -362,6 +419,7 @@ class EventStreamService {
     this.stopHeartbeat();
     borrowerClients.clear();
     adminClients.clear();
+    publicSolvencyClients.clear();
     userClients.clear();
   }
 }
