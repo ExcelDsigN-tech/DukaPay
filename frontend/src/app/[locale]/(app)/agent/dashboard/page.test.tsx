@@ -98,5 +98,7 @@ describe("Agent dashboard vault availability", () => {
     expect(screen.queryByRole("meter", { name: "Outstanding float" })).not.toBeInTheDocument();
     expect(screen.getByText("Total loans")).toBeInTheDocument();
     expect(screen.getByText("Recent transactions")).toBeInTheDocument();
+    expect(screen.getByText("Collateral ratio")).toBeInTheDocument();
+    expect(screen.getByText("200.00%")).toBeInTheDocument();
   });
 });

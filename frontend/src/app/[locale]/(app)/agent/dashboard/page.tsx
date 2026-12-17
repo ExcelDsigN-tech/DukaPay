@@ -147,11 +147,6 @@ export default function AgentDashboardPage() {
                     label={t("vaultCollateral")}
                     value={formatCurrency(vault.collateral, locale)}
                   />
-                  <Figure
-                    label={t("collateralRatio")}
-                    value={formatPercent(data.collateralRatio.ratio * 100)}
-                    sub={`${formatCurrency(data.collateralRatio.totalCollateral, locale)} / ${formatCurrency(data.collateralRatio.totalDebt, locale)}`}
-                  />
                 </div>
               </div>
             ) : (
@@ -185,6 +180,11 @@ export default function AgentDashboardPage() {
                 label={t("floatUtilization")}
                 value={formatPercent(data.floatUtilization.utilizationPct)}
                 sub={`${formatCurrency(data.floatUtilization.allocated, locale)} / ${formatCurrency(data.floatUtilization.totalFloat, locale)}`}
+              />
+              <Figure
+                label={t("collateralRatio")}
+                value={formatPercent(data.collateralRatio.ratio * 100)}
+                sub={`${formatCurrency(data.collateralRatio.totalCollateral, locale)} / ${formatCurrency(data.collateralRatio.totalDebt, locale)}`}
               />
             </div>
           </section>
