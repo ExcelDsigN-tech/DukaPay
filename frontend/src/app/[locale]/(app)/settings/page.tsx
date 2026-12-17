@@ -28,6 +28,8 @@ interface NotificationPrefs {
   loanApproved: boolean;
   repaymentDue: boolean;
   repaymentConfirmed: boolean;
+  cashPickupReady: boolean;
+  cashPickupRedeemed: boolean;
   loanDefaulted: boolean;
   scoreChanged: boolean;
   email: boolean;
@@ -266,6 +268,8 @@ function NotificationsSection() {
     loanApproved: true,
     repaymentDue: true,
     repaymentConfirmed: true,
+    cashPickupReady: true,
+    cashPickupRedeemed: true,
     loanDefaulted: true,
     scoreChanged: false,
     email: false,
@@ -293,6 +297,8 @@ function NotificationsSection() {
       loanApproved: overrides.loan_approved ?? current.loanApproved,
       repaymentDue: overrides.repayment_due ?? current.repaymentDue,
       repaymentConfirmed: overrides.repayment_confirmed ?? current.repaymentConfirmed,
+      cashPickupReady: overrides.cash_pickup_ready ?? current.cashPickupReady,
+      cashPickupRedeemed: overrides.cash_pickup_redeemed ?? current.cashPickupRedeemed,
       loanDefaulted: overrides.loan_defaulted ?? current.loanDefaulted,
       scoreChanged: overrides.score_changed ?? current.scoreChanged,
     }));
@@ -308,6 +314,8 @@ function NotificationsSection() {
     loan_approved: prefs.loanApproved,
     repayment_due: prefs.repaymentDue,
     repayment_confirmed: prefs.repaymentConfirmed,
+    cash_pickup_ready: prefs.cashPickupReady,
+    cash_pickup_redeemed: prefs.cashPickupRedeemed,
     loan_defaulted: prefs.loanDefaulted,
     score_changed: prefs.scoreChanged,
   };
@@ -420,6 +428,18 @@ function NotificationsSection() {
               onChange={() => toggle("repaymentConfirmed")}
               label={t("notifications.repaymentConfirmed")}
               description={t("notifications.repaymentConfirmedDescription")}
+            />
+            <Toggle
+              checked={prefs.cashPickupReady}
+              onChange={() => toggle("cashPickupReady")}
+              label={t("notifications.cashPickupReady")}
+              description={t("notifications.cashPickupReadyDescription")}
+            />
+            <Toggle
+              checked={prefs.cashPickupRedeemed}
+              onChange={() => toggle("cashPickupRedeemed")}
+              label={t("notifications.cashPickupRedeemed")}
+              description={t("notifications.cashPickupRedeemedDescription")}
             />
             <Toggle
               checked={prefs.loanDefaulted}

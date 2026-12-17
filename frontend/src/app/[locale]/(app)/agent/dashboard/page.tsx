@@ -65,7 +65,9 @@ export default function AgentDashboardPage() {
 
   const vault = data?.vault;
   const floatPct =
-    vault && vault.maxFloat > 0 ? Math.min(100, (vault.float / vault.maxFloat) * 100) : 0;
+    vault?.available && vault.maxFloat > 0
+      ? Math.min(100, (vault.float / vault.maxFloat) * 100)
+      : 0;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
@@ -110,44 +112,55 @@ export default function AgentDashboardPage() {
       ) : (
         <>
           <section className="grid gap-4 lg:grid-cols-3">
-            <div className={`${panel} p-6 lg:col-span-2`}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-sm font-medium text-fg">{t("vaultFloat")}</h2>
-                <p className="text-xs tabular-nums text-fg-muted">
-                  {t("vaultMaxFloat")} {formatCurrency(vault.maxFloat, locale)}
+            {vault.available ? (
+              <div className={`${panel} p-6 lg:col-span-2`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-sm font-medium text-fg">{t("vaultFloat")}</h2>
+                  <p className="text-xs tabular-nums text-fg-muted">
+                    {t("vaultMaxFloat")} {formatCurrency(vault.maxFloat, locale)}
+                  </p>
+                </div>
+                <p className="mt-2 font-display text-4xl font-medium tabular-nums text-fg">
+                  {formatCurrency(vault.float, locale)}
+                </p>
+                <div
+                  role="meter"
+                  aria-label={t("vaultFloat")}
+                  aria-valuemin={0}
+                  aria-valuemax={vault.maxFloat}
+                  aria-valuenow={vault.float}
+                  className="mt-5 h-3 overflow-hidden rounded-full bg-subtle"
+                >
+                  <div
+                    className="h-full rounded-full bg-support"
+                    style={{ width: `${floatPct}%` }}
+                  />
+                </div>
+                <div className="mt-2 flex justify-between text-xs tabular-nums text-fg-muted">
+                  <span>{formatPercent(floatPct)}</span>
+                  <span>
+                    {t("vaultHeadroom")} {formatCurrency(vault.headroom, locale)}
+                  </span>
+                </div>
+                <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5">
+                  <Figure
+                    label={t("vaultCollateral")}
+                    value={formatCurrency(vault.collateral, locale)}
+                  />
+                  <Figure
+                    label={t("collateralRatio")}
+                    value={formatPercent(data.collateralRatio.ratio * 100)}
+                    sub={`${formatCurrency(data.collateralRatio.totalCollateral, locale)} / ${formatCurrency(data.collateralRatio.totalDebt, locale)}`}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className={`${panel} flex items-center p-6 lg:col-span-2`}>
+                <p role="status" className="text-sm text-fg-muted">
+                  {t("vaultUnavailable")}
                 </p>
               </div>
-              <p className="mt-2 font-display text-4xl font-medium tabular-nums text-fg">
-                {formatCurrency(vault.float, locale)}
-              </p>
-              <div
-                role="meter"
-                aria-label={t("vaultFloat")}
-                aria-valuemin={0}
-                aria-valuemax={vault.maxFloat}
-                aria-valuenow={vault.float}
-                className="mt-5 h-3 overflow-hidden rounded-full bg-subtle"
-              >
-                <div className="h-full rounded-full bg-support" style={{ width: `${floatPct}%` }} />
-              </div>
-              <div className="mt-2 flex justify-between text-xs tabular-nums text-fg-muted">
-                <span>{formatPercent(floatPct)}</span>
-                <span>
-                  {t("vaultHeadroom")} {formatCurrency(vault.headroom, locale)}
-                </span>
-              </div>
-              <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5">
-                <Figure
-                  label={t("vaultCollateral")}
-                  value={formatCurrency(vault.collateral, locale)}
-                />
-                <Figure
-                  label={t("collateralRatio")}
-                  value={formatPercent(data.collateralRatio.ratio * 100)}
-                  sub={`${formatCurrency(data.collateralRatio.totalCollateral, locale)} / ${formatCurrency(data.collateralRatio.totalDebt, locale)}`}
-                />
-              </div>
-            </div>
+            )}
 
             <div className={`${panel} space-y-5 p-6`}>
               <Figure

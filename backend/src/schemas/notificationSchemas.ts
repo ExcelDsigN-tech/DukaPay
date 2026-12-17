@@ -33,6 +33,8 @@ export const getNotificationsQuerySchema = z.object({
       'repayment_confirmed',
       'loan_defaulted',
       'score_changed',
+      'cash_pickup_ready',
+      'cash_pickup_redeemed',
     ])
     .optional(),
   status: z.enum(['unread', 'read', 'archived']).optional(),

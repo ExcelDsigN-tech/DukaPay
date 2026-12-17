@@ -23,6 +23,8 @@ const NOTIFICATION_TYPES: Array<NotificationType | "all"> = [
   "repayment_confirmed",
   "loan_defaulted",
   "score_changed",
+  "cash_pickup_ready",
+  "cash_pickup_redeemed",
 ];
 
 function notificationIcon(type: NotificationType) {
@@ -30,6 +32,8 @@ function notificationIcon(type: NotificationType) {
     case "loan_approved":
       return Check;
     case "repayment_confirmed":
+    case "cash_pickup_ready":
+    case "cash_pickup_redeemed":
       return CheckCheck;
     case "repayment_due":
       return Clock;
@@ -193,6 +197,8 @@ export default function NotificationsPage() {
                 repayment_confirmed: t("types.repayment_confirmed"),
                 loan_defaulted: t("types.loan_defaulted"),
                 score_changed: t("types.score_changed"),
+                cash_pickup_ready: t("types.cash_pickup_ready"),
+                cash_pickup_redeemed: t("types.cash_pickup_redeemed"),
               }[type]
             }
           </button>

@@ -11,7 +11,9 @@ export type NotificationType =
   | 'repayment_confirmed'
   | 'loan_defaulted'
   | 'loan_liquidated'
-  | 'score_changed';
+  | 'score_changed'
+  | 'cash_pickup_ready'
+  | 'cash_pickup_redeemed';
 
 export type NotificationStatus = 'unread' | 'read' | 'archived';
 
@@ -101,6 +103,14 @@ function buildEmailTemplate(
     score_changed: {
       subject: 'Your credit score has changed | DukaPay',
       html: `<h2>Credit Score Update</h2><p>${message}</p><p>Log in to see your updated score and history.</p>`,
+    },
+    cash_pickup_ready: {
+      subject: 'Cash pickup ready | DukaPay',
+      html: `<h2>Cash Pickup Ready</h2><p>${message}</p><p>Visit the assigned agent to collect your cash.</p>`,
+    },
+    cash_pickup_redeemed: {
+      subject: 'Cash pickup collected | DukaPay',
+      html: `<h2>Cash Pickup Collected</h2><p>${message}</p>`,
     },
   };
 

@@ -70,6 +70,16 @@ upgrade; changing the source default does not rewrite existing storage. Until
 then, repayment paths should treat the stored value as a residual deployment
 risk and monitor it explicitly.
 
+### 3.1.2 Cash pickup redeem-code guessing
+
+An agent or a caller with a stolen agent session could submit repeated guesses
+for a recipient's one-time cash pickup code. Each claim records failed guesses
+under a row lock and becomes unavailable after five failures; a wallet-keyed
+rate limit also covers both redeem endpoints. Lockout resets are available only
+through the admin-protected unlock route, and wrong-code attempts are committed
+before the API returns an error. Tests cover attempts, lockout, successful
+verification below the limit, and RLS isolation for claims.
+
 ### 3.2 Rate Limits and Failure Behavior
 - Public API endpoints return HTTP `429 Too Many Requests` when limits are breached.
 - Database connection pool exhaustion triggers fail-closed behavior (requests fail securely without exposing internal stack traces).

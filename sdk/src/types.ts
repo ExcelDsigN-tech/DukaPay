@@ -552,7 +552,9 @@ export type NotificationType =
   | 'repayment_confirmed'
   | 'loan_defaulted'
   | 'loan_liquidated'
-  | 'score_changed';
+  | 'score_changed'
+  | 'cash_pickup_ready'
+  | 'cash_pickup_redeemed';
 
 export type NotificationStatus = 'unread' | 'read' | 'archived';
 

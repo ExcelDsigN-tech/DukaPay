@@ -11,7 +11,7 @@ import {
 import type { PoolClient } from 'pg';
 import { createSorobanRpcServer, getStellarNetworkPassphrase } from '../config/stellar.js';
 import { env } from '../config/env.js';
-import { query } from '../db/connection.js';
+import { getClient, query } from '../db/connection.js';
 import { AppError } from '../errors/AppError.js';
 import { stroopsToAmount } from '../money/decimal.js';
 import logger from '../utils/logger.js';
@@ -21,25 +21,35 @@ import { sorobanService } from './sorobanService.js';
 export type ClaimStatus = 'pending_mint' | 'credited' | 'redeemed' | 'failed';
 
 const MAX_ATTEMPTS = 5;
-export type CodeCheck = 'ok' | 'wrong' | 'locked' | 'not_found';
+export type CodeCheck =
+  | 'ok'
+  | 'wrong'
+  | 'locked'
+  | 'not_found'
+  | 'wrong_agent'
+  | 'redeemed'
+  | 'not_credited';
 
 export async function checkRedeemCode(
   db: PoolClient,
   claimId: string,
   agentId: string,
   matches: (claim: ClaimRow) => boolean,
-): Promise<CodeCheck> {
+): Promise<{ result: CodeCheck; claim?: ClaimRow }> {
   await db.query('BEGIN');
   try {
     // Row lock stops parallel requests from getting extra guesses
     const { rows } = await db.query(
-      'SELECT * FROM remittance_claims WHERE id = $1 AND agent_address = $2 FOR UPDATE',
-      [claimId, agentId],
+      'SELECT * FROM remittance_claims WHERE id = $1 FOR UPDATE',
+      [claimId],
     );
     const claim = rows[0] as ClaimRow | undefined;
     let result: CodeCheck = 'ok';
 
     if (!claim) result = 'not_found';
+    else if (claim.agent_address !== agentId) result = 'wrong_agent';
+    else if (claim.status === 'redeemed') result = 'redeemed';
+    else if (claim.status !== 'credited') result = 'not_credited';
     else if (claim.redeem_locked_at) result = 'locked';
     else if (!matches(claim)) {
       const attempts = claim.redeem_attempts + 1;
@@ -51,12 +61,14 @@ export async function checkRedeemCode(
         [claimId, attempts, result === 'locked'],
       );
       if (result === 'locked') {
-        logger.withContext().warn('cash_pickup.claim_locked_alert', { claimId, agentId });
+        logger.withContext().warn('cash_pickup.claim_locked_alert', { claimId });
       }
     }
 
     await db.query('COMMIT'); // commit before the route returns an error
-    return result;
+    return claim && (result === 'ok' || result === 'not_credited')
+      ? { result, claim }
+      : { result };
   } catch (err) {
     await db.query('ROLLBACK');
     throw err;
@@ -66,7 +78,10 @@ export async function checkRedeemCode(
 /** For admin unlock, and in the same transaction as issuing a new code. */
 export const unlockClaim = (db: PoolClient, claimId: string) =>
   db.query(
-    'UPDATE remittance_claims SET redeem_attempts = 0, redeem_locked_at = NULL WHERE id = $1',
+    `UPDATE remittance_claims
+     SET redeem_attempts = 0, redeem_locked_at = NULL
+     WHERE id = $1
+     RETURNING id`,
     [claimId],
   );
 
@@ -325,6 +340,8 @@ export const cashPickupService = {
        SET status = 'credited',
            mint_tx_hash = $2,
            redeem_code = $3,
+           redeem_attempts = 0,
+           redeem_locked_at = NULL,
            credited_at = NOW(),
            mint_error = NULL,
            mint_attempts = mint_attempts + 1,
@@ -339,7 +356,7 @@ export const cashPickupService = {
       const displayAmount = stroopsToAmount(BigInt(claim.amount_stroops));
       await notificationService.createNotification({
         userId: claim.recipient_address,
-        type: 'repayment_confirmed',
+        type: 'cash_pickup_ready',
         title: 'Cash Pickup Ready',
         message: `Your cash pickup of ${displayAmount} is ready. Use one-time code ${code} at the assigned agent.`,
         actionUrl: '/remittances',
@@ -400,25 +417,38 @@ export const cashPickupService = {
     agentAddress: string,
     code: string,
   ): Promise<ClaimRow> {
-    const result = await query('SELECT * FROM remittance_claims WHERE id = $1', [claimId]);
-    const claim = result.rows[0] as ClaimRow | undefined;
-    if (!claim) {
-      throw AppError.notFound('Cash pickup claim not found');
-    }
-    if (claim.agent_address !== agentAddress) {
-      throw AppError.forbidden('You are not the assigned agent for this claim');
-    }
-    if (claim.status === 'redeemed') {
-      throw AppError.conflict('Claim has already been redeemed');
-    }
-    if (claim.status !== 'credited') {
-      throw AppError.badRequest(`Claim is ${claim.status} and cannot be redeemed`);
-    }
     const normalizedCode = code.trim().toUpperCase();
-    if (!claim.redeem_code || !constantTimeEquals(claim.redeem_code, normalizedCode)) {
-      throw AppError.badRequest('Invalid one-time redemption code');
+    const client = await getClient();
+    let check: Awaited<ReturnType<typeof checkRedeemCode>>;
+    try {
+      check = await checkRedeemCode(client, claimId, agentAddress, (claim) =>
+        Boolean(claim.redeem_code && constantTimeEquals(claim.redeem_code, normalizedCode)),
+      );
+    } finally {
+      client.release();
     }
-    return claim;
+
+    switch (check.result) {
+      case 'not_found':
+        throw AppError.notFound('Cash pickup claim not found');
+      case 'wrong_agent':
+        throw AppError.forbidden('You are not the assigned agent for this claim');
+      case 'redeemed':
+        throw AppError.conflict('Claim has already been redeemed');
+      case 'not_credited':
+        throw AppError.badRequest(
+          `Claim is ${check.claim?.status ?? 'not credited'} and cannot be redeemed`,
+        );
+      case 'locked':
+        throw AppError.conflict(
+          'Cash pickup claim is locked after too many invalid redemption attempts',
+        );
+      case 'wrong':
+        throw AppError.badRequest('Invalid one-time redemption code');
+      case 'ok':
+        if (!check.claim) throw new Error('Redeem code check succeeded without a claim');
+        return check.claim;
+    }
   },
 
   async buildRedeemBurnFloatTx(claimId: string, agentAddress: string, code: string) {
@@ -467,7 +497,32 @@ export const cashPickupService = {
       throw AppError.conflict('Claim has already been redeemed');
     }
 
-    return toClaim(updated.rows[0] as ClaimRow, false);
+    const redeemed = updated.rows[0] as ClaimRow;
+    const displayAmount = stroopsToAmount(BigInt(redeemed.amount_stroops));
+    await notificationService.createNotification({
+      userId: redeemed.recipient_address,
+      type: 'cash_pickup_redeemed',
+      title: 'Cash Pickup Redeemed',
+      message: `Your cash pickup of ${displayAmount} has been collected.`,
+      actionUrl: '/remittances',
+    });
+
+    return toClaim(redeemed, false);
+  },
+
+  async unlockClaim(claimId: string): Promise<void> {
+    const client = await getClient();
+    try {
+      await client.query('BEGIN');
+      const updated = await unlockClaim(client, claimId);
+      if (!updated.rowCount) throw AppError.notFound('Cash pickup claim not found');
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   },
 };
 

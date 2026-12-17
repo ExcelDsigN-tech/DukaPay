@@ -195,7 +195,9 @@
       "repayment_due": "Repayment due",
       "repayment_confirmed": "Repayment confirmed",
       "loan_defaulted": "Loan defaulted",
-      "score_changed": "Score changed"
+      "score_changed": "Score changed",
+      "cash_pickup_ready": "Cash pickup ready",
+      "cash_pickup_redeemed": "Cash pickup redeemed"
     },
     "empty": {
       "title": "No notifications found",
@@ -344,6 +346,10 @@
       "repaymentDueDescription": "Reminder before a payment is due",
       "repaymentConfirmed": "Repayment confirmed",
       "repaymentConfirmedDescription": "When a repayment is recorded on-chain",
+      "cashPickupReady": "Cash pickup ready",
+      "cashPickupReadyDescription": "When your cash pickup is credited and ready to collect",
+      "cashPickupRedeemed": "Cash pickup redeemed",
+      "cashPickupRedeemedDescription": "When your cash pickup is collected by an agent",
       "loanDefaulted": "Loan defaulted",
       "loanDefaultedDescription": "When a loan is marked as defaulted",
       "scoreChanged": "Credit score changed",
@@ -579,6 +585,7 @@
     "loading": "Loading dashboard…",
     "error": "Could not load dashboard data.",
     "noData": "No dashboard data available.",
+    "vaultUnavailable": "Vault data is unavailable right now. Please try again later.",
     "floatUtilization": "Float utilization",
     "totalEarnings": "Total earnings",
     "daily": "Daily",

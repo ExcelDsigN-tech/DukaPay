@@ -8,7 +8,9 @@ type NotificationType =
   | 'repayment_due'
   | 'repayment_confirmed'
   | 'loan_defaulted'
-  | 'score_changed';
+  | 'score_changed'
+  | 'cash_pickup_ready'
+  | 'cash_pickup_redeemed';
 
 interface DevUser {
   userId: string;

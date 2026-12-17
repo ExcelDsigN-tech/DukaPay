@@ -42,7 +42,7 @@ const router = Router();
  *         name: type
  *         schema:
  *           type: string
- *           enum: [loan_approved, repayment_due, repayment_confirmed, loan_defaulted, score_changed]
+ *           enum: [loan_approved, repayment_due, repayment_confirmed, loan_defaulted, score_changed, cash_pickup_ready, cash_pickup_redeemed]
  *         description: Filter by notification type
  *       - in: query
  *         name: status

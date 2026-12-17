@@ -82,6 +82,20 @@ export const swaggerSchemas = {
           },
         },
       },
+      vault: {
+        type: 'object',
+        properties: {
+          available: {
+            type: 'boolean',
+            description: 'False when the contract vault read fails.',
+          },
+          collateral: { type: 'number', description: 'Whole tokens, up to 7 decimal places.' },
+          float: { type: 'number', description: 'Whole tokens, up to 7 decimal places.' },
+          maxFloat: { type: 'number', description: 'Whole tokens, up to 7 decimal places.' },
+          headroom: { type: 'number', description: 'Whole tokens, up to 7 decimal places.' },
+          haircutBps: { type: 'integer' },
+        },
+      },
       collateralRatio: {
         type: 'object',
         properties: {
@@ -638,6 +652,8 @@ export const swaggerSchemas = {
           'loan_defaulted',
           'loan_liquidated',
           'score_changed',
+          'cash_pickup_ready',
+          'cash_pickup_redeemed',
         ],
       },
       title: { type: 'string' },

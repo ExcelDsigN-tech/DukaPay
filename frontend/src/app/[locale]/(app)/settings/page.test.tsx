@@ -128,7 +128,12 @@ describe("SettingsPage notification preferences", () => {
       smsEnabled: false,
       phone: null,
       inAppEnabled: false,
-      perTypeOverrides: { loan_approved: false, score_changed: true },
+      perTypeOverrides: {
+        loan_approved: false,
+        score_changed: true,
+        cash_pickup_ready: false,
+        cash_pickup_redeemed: true,
+      },
     };
   });
 
@@ -153,6 +158,14 @@ describe("SettingsPage notification preferences", () => {
       "aria-checked",
       "true",
     );
+    expect(screen.getByRole("switch", { name: "Cash pickup ready" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    expect(screen.getByRole("switch", { name: "Cash pickup redeemed" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
   });
 
   it("saves the in-app and per-event toggles", async () => {
@@ -174,6 +187,8 @@ describe("SettingsPage notification preferences", () => {
           loan_approved: true,
           repayment_due: true,
           repayment_confirmed: true,
+          cash_pickup_ready: true,
+          cash_pickup_redeemed: true,
           loan_defaulted: true,
           score_changed: true,
         },

@@ -8,7 +8,10 @@ import { requireJwtAuth } from '../middleware/jwtAuth.js';
 import { requireRole } from '../middleware/rbac.js';
 import { auditLog } from '../middleware/auditLog.js';
 import { validateBody, validateParams, validateQuery } from '../middleware/validation.js';
-import { agentSolvencyRateLimiter } from '../middleware/rateLimiter.js';
+import {
+  agentSolvencyRateLimiter,
+  cashPickupRedeemRateLimiter,
+} from '../middleware/rateLimiter.js';
 import {
   agentPublicKeyParamsSchema,
   assignBorrowerBodySchema,
@@ -20,6 +23,7 @@ import {
   agentApplicationIdParamsSchema,
   cashPickupRedeemBuildBodySchema,
   cashPickupRedeemConfirmBodySchema,
+  cashPickupClaimIdParamsSchema,
 } from '../schemas/agentSchemas.js';
 import {
   getAgentDashboard,
@@ -40,6 +44,7 @@ import {
   getAgentCashPickupClaims,
   buildCashPickupRedeemTx,
   confirmCashPickupRedeem,
+  unlockCashPickupClaim,
 } from '../controllers/agentMvpController.js';
 
 const router = Router();
@@ -626,11 +631,14 @@ router.get(
  *       404:
  *         description: Claim not found
  *       409:
- *         description: Claim already redeemed
+ *         description: Claim already redeemed or locked after invalid code attempts
+ *       429:
+ *         description: Too many redemption attempts
  */
 router.post(
   '/cash-pickup/redeem',
   requireJwtAuth,
+  cashPickupRedeemRateLimiter,
   validateParams(emptyAgentParamsSchema),
   validateQuery(emptyAgentQuerySchema),
   validateBody(cashPickupRedeemBuildBodySchema),
@@ -674,15 +682,45 @@ router.post(
  *       403:
  *         description: Not the assigned agent
  *       409:
- *         description: Claim already redeemed
+ *         description: Claim already redeemed or locked after invalid code attempts
+ *       429:
+ *         description: Too many redemption attempts
  */
 router.post(
   '/cash-pickup/redeem/confirm',
   requireJwtAuth,
+  cashPickupRedeemRateLimiter,
   validateParams(emptyAgentParamsSchema),
   validateQuery(emptyAgentQuerySchema),
   validateBody(cashPickupRedeemConfirmBodySchema),
   confirmCashPickupRedeem,
+);
+
+/**
+ * @swagger
+ * /agents/cash-pickup/claims/{claimId}/unlock:
+ *   post:
+ *     summary: Unlock a cash pickup claim after redeem-code lockout
+ *     tags: [Agent]
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: claimId
+ *         required: true
+ *         schema: { type: string, format: uuid }
+ *     responses:
+ *       200: { description: Claim unlocked }
+ *       403: { description: Admin role required }
+ */
+router.post(
+  '/cash-pickup/claims/:claimId/unlock',
+  requireJwtAuth,
+  requireRole('admin'),
+  validateParams(cashPickupClaimIdParamsSchema),
+  validateQuery(emptyAgentQuerySchema),
+  validateBody(emptyAgentBodySchema),
+  unlockCashPickupClaim,
 );
 
 export default router;
