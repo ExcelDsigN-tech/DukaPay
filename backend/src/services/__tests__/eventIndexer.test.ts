@@ -613,3 +613,28 @@ describe('EventIndexer – transaction atomicity via ingestRawEvents', () => {
     expect(call.message).toContain('200');
   });
 });
+
+describe('fetchEventsInRange filters', () => {
+  it('splits contract IDs into filters of at most 5 (Soroban RPC limit)', async () => {
+    const ids = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'];
+    const indexer = new EventIndexer({ rpcUrl: 'https://localhost:8000', contractIds: ids });
+    const getEvents = jest
+      .fn<(req: unknown) => Promise<{ events: unknown[] }>>()
+      .mockResolvedValue({ events: [] });
+    (indexer as unknown as { rpc: unknown }).rpc = { getEvents };
+
+    await (
+      indexer as unknown as {
+        fetchEventsInRange: (s: number, e: number) => Promise<unknown[]>;
+      }
+    ).fetchEventsInRange(1, 10);
+
+    const { filters } = getEvents.mock.calls[0]?.[0] as {
+      filters: { type: string; contractIds: string[] }[];
+    };
+    expect(filters).toEqual([
+      { type: 'contract', contractIds: ['C1', 'C2', 'C3', 'C4', 'C5'] },
+      { type: 'contract', contractIds: ['C6'] },
+    ]);
+  });
+});
