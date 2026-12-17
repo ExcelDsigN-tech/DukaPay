@@ -1115,7 +1115,12 @@ export class EventIndexer {
     let cursor: string | undefined;
     let hasMorePages = true;
 
-    const filters = [{ type: 'contract', contractIds: this.contractIds }];
+    // Soroban RPC accepts at most 5 contract IDs per filter (and 5 filters per
+    // request); filters are OR-ed, so splitting loses no events.
+    const filters = [];
+    for (let i = 0; i < this.contractIds.length; i += 5) {
+      filters.push({ type: 'contract', contractIds: this.contractIds.slice(i, i + 5) });
+    }
 
     while (hasMorePages) {
       // RPC rejects a ledger range together with a cursor, so later pages send
