@@ -12,6 +12,7 @@ import { withTransaction } from '../db/transaction.js';
 import { AppError } from '../errors/AppError.js';
 import logger from '../utils/logger.js';
 import { complianceService } from './complianceService.js';
+import { sorobanService } from './sorobanService.js';
 import { toRemittance } from './remittanceMapper.js';
 import { toStroops } from '../money/decimal.js';
 import { env } from '../config/env.js';
@@ -104,20 +105,43 @@ export const remittanceService = {
        FROM agent_vaults
        WHERE is_active = true
          AND LOWER(region) = LOWER($1)
-         AND ((collateral_balance * haircut_bps) / 10000) - float_balance >= $2::numeric
-       ORDER BY (((collateral_balance * haircut_bps) / 10000) - float_balance) DESC, agent_address ASC
-       LIMIT 1`,
-      [trimmedRegion, amountStroops.toString()],
+       ORDER BY agent_address ASC`,
+      [trimmedRegion],
     );
 
-    const agentAddress = result.rows[0]?.agent_address;
-    if (!agentAddress || typeof agentAddress !== 'string') {
+    const candidateAddresses = result.rows
+      .map((row) => row.agent_address)
+      .filter((addr): addr is string => typeof addr === 'string' && addr.length > 0);
+
+    if (candidateAddresses.length === 0) {
       throw AppError.badRequest(
         `No eligible cash pickup agent with sufficient headroom is available in region "${trimmedRegion}"`,
       );
     }
 
-    return agentAddress;
+    const invariants = await sorobanService.checkAgentVaultInvariants(candidateAddresses);
+    const eligible = invariants
+      .map((entry) => ({
+        agentPublicKey: entry.agentPublicKey,
+        holds: entry.holds,
+        headroomStroops: entry.maxAllowedStroops - entry.floatStroops,
+      }))
+      .filter((entry) => entry.holds && entry.headroomStroops >= amountStroops)
+      .sort((a, b) => {
+        if (b.headroomStroops !== a.headroomStroops) {
+          return b.headroomStroops > a.headroomStroops ? 1 : -1;
+        }
+        return a.agentPublicKey.localeCompare(b.agentPublicKey);
+      });
+
+    const selected = eligible[0]?.agentPublicKey;
+    if (!selected) {
+      throw AppError.badRequest(
+        `No eligible cash pickup agent with sufficient headroom is available in region "${trimmedRegion}"`,
+      );
+    }
+
+    return selected;
   },
 
   /**

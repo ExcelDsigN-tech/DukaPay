@@ -45,6 +45,10 @@ function transactionNotSuccessful(txHash: string, txStatus: string): AppError {
 class SorobanService {
   private static readonly FALLBACK_CREDIT_SCORE = 500;
   private static readonly SCORE_SIMULATION_RETRY_ATTEMPTS = 2;
+  private static readonly AGENT_VAULT_INVARIANTS_BATCH_SIZE = 50;
+  private static readonly READ_SIMULATION_FALLBACK_PUBLIC_KEY = StrKey.encodeEd25519PublicKey(
+    Buffer.alloc(32, 0),
+  );
 
   private getRpcServer() {
     return createSorobanRpcServer();
@@ -308,6 +312,121 @@ class SorobanService {
       functionName,
       args,
     );
+  }
+
+  private getAgentVaultReadSourcePublicKey(): string {
+    const operatorKey = env.AGENT_OPERATOR_PUBLIC_KEY?.trim();
+    if (operatorKey && StrKey.isValidEd25519PublicKey(operatorKey)) {
+      return operatorKey;
+    }
+    for (const secret of [env.SCORE_RECONCILIATION_SOURCE_SECRET, env.LOAN_MANAGER_ADMIN_SECRET]) {
+      const trimmed = secret?.trim();
+      if (!trimmed) continue;
+      try {
+        return Keypair.fromSecret(trimmed).publicKey();
+      } catch {
+        // Ignore non-Ed25519 placeholder secrets in test environments.
+      }
+    }
+    return SorobanService.READ_SIMULATION_FALLBACK_PUBLIC_KEY;
+  }
+
+  private async simulateAgentVaultRead(functionName: string, args: xdr.ScVal[]): Promise<unknown> {
+    const server = this.getRpcServer();
+    const contractId = this.getAgentVaultContractId();
+    const passphrase = this.getNetworkPassphrase();
+    const account = await server.getAccount(this.getAgentVaultReadSourcePublicKey());
+
+    const tx = new TransactionBuilder(account, {
+      fee: BASE_FEE,
+      networkPassphrase: passphrase,
+    })
+      .addOperation(
+        Operation.invokeContractFunction({
+          contract: contractId,
+          function: functionName,
+          args,
+        }),
+      )
+      .setTimeout(30)
+      .build();
+
+    const simulation = await server.simulateTransaction(tx);
+    if ('error' in simulation) {
+      throw AppError.internal(
+        `Failed to simulate agent_vault.${functionName}: ${String(simulation.error ?? '')}`,
+      );
+    }
+
+    return simulation.result?.retval ? scValToNative(simulation.result.retval) : null;
+  }
+
+  async checkAgentVaultInvariants(agentAddresses: string[]): Promise<
+    Array<{
+      agentPublicKey: string;
+      holds: boolean;
+      floatStroops: bigint;
+      maxAllowedStroops: bigint;
+    }>
+  > {
+    if (agentAddresses.length === 0) return [];
+
+    const results: Array<{
+      agentPublicKey: string;
+      holds: boolean;
+      floatStroops: bigint;
+      maxAllowedStroops: bigint;
+    }> = [];
+
+    for (
+      let i = 0;
+      i < agentAddresses.length;
+      i += SorobanService.AGENT_VAULT_INVARIANTS_BATCH_SIZE
+    ) {
+      const batch = agentAddresses.slice(i, i + SorobanService.AGENT_VAULT_INVARIANTS_BATCH_SIZE);
+      const agentsVec = xdr.ScVal.scvVec(
+        batch.map((addr) => nativeToScVal(Address.fromString(addr), { type: 'address' })),
+      );
+      const native = await this.simulateAgentVaultRead('check_invariants', [agentsVec]);
+      if (!Array.isArray(native)) {
+        throw AppError.internal('Invalid check_invariants response from agent_vault contract');
+      }
+      for (const entry of native) {
+        if (!Array.isArray(entry) || entry.length < 4) {
+          throw AppError.internal('Malformed check_invariants entry from agent_vault contract');
+        }
+        results.push({
+          agentPublicKey: String(entry[0]),
+          holds: Boolean(entry[1]),
+          floatStroops: BigInt(String(entry[2] ?? 0)),
+          maxAllowedStroops: BigInt(String(entry[3] ?? 0)),
+        });
+      }
+    }
+
+    return results;
+  }
+
+  async getAgentVaultOnChain(agentAddress: string): Promise<{
+    collateralStroops: bigint;
+    floatStroops: bigint;
+    haircutBps: number;
+    lastSettled: bigint;
+  }> {
+    const agentScVal = nativeToScVal(Address.fromString(agentAddress), { type: 'address' });
+    const native = (await this.simulateAgentVaultRead('get_vault', [agentScVal])) as Record<
+      string,
+      unknown
+    > | null;
+    if (!native || typeof native !== 'object') {
+      throw AppError.internal('Invalid get_vault response from agent_vault contract');
+    }
+    return {
+      collateralStroops: BigInt(String(native.collateral ?? 0)),
+      floatStroops: BigInt(String(native.float ?? 0)),
+      haircutBps: Number(native.haircut_bps ?? 0),
+      lastSettled: BigInt(String(native.last_settled ?? 0)),
+    };
   }
 
   private getScoreReadSourceKeypair(): Keypair {

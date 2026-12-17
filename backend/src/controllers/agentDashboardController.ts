@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { query } from '../db/connection.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { cacheService } from '../services/cacheService.js';
+import { sorobanService } from '../services/sorobanService.js';
 import { stroopsToAmount } from '../money/decimal.js';
 import { isMoneyEvent } from '../money/eventAmounts.js';
 
@@ -78,7 +79,7 @@ export const getAgentDashboard = asyncHandler(async (req: Request, res: Response
     settlementsResult,
     collateralResult,
     transactionsResult,
-    vaultResult,
+    onChainVault,
   ] = await Promise.all([
     // Float utilization: total deposits allocated vs pool size
     query(
@@ -153,12 +154,7 @@ export const getAgentDashboard = asyncHandler(async (req: Request, res: Response
        LIMIT 20`,
       [agentPublicKey],
     ),
-    query(
-      `SELECT collateral_balance, float_balance, haircut_bps
-         FROM agent_vaults
-        WHERE agent_address = $1`,
-      [agentPublicKey],
-    ).catch(() => ({ rows: [{}] })),
+    sorobanService.getAgentVaultOnChain(agentPublicKey),
   ]);
 
   const floatRow = floatResult.rows[0] as Record<string, unknown>;
@@ -166,7 +162,6 @@ export const getAgentDashboard = asyncHandler(async (req: Request, res: Response
   const portfolioRow = portfolioResult.rows[0] as Record<string, unknown> | undefined;
   const settlementsRow = settlementsResult.rows[0] as Record<string, unknown>;
   const collateralRow = collateralResult.rows[0] as Record<string, unknown>;
-  const vaultRow = vaultResult.rows[0] as Record<string, unknown> | undefined;
 
   // contract_events amounts are stroops; the API returns whole tokens.
   const totalFloat = stroopsToAmount(floatRow.total_float as string | number | null);
@@ -178,9 +173,9 @@ export const getAgentDashboard = asyncHandler(async (req: Request, res: Response
   const totalCollateral = stroopsToAmount(collateralRow.total_collateral as string | number | null);
   const collateralRatio = totalDebt > 0 ? totalCollateral / totalDebt : 0;
 
-  const vaultCollateralStroops = BigInt(String(vaultRow?.collateral_balance ?? 0));
-  const vaultFloatStroops = BigInt(String(vaultRow?.float_balance ?? 0));
-  const vaultHaircutBps = BigInt(String(vaultRow?.haircut_bps ?? 0));
+  const vaultCollateralStroops = onChainVault.collateralStroops;
+  const vaultFloatStroops = onChainVault.floatStroops;
+  const vaultHaircutBps = BigInt(onChainVault.haircutBps);
   const maxFloatStroops = (vaultCollateralStroops * vaultHaircutBps) / 10_000n;
   const headroomStroops =
     maxFloatStroops > vaultFloatStroops ? maxFloatStroops - vaultFloatStroops : 0n;

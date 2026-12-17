@@ -21,6 +21,15 @@ const OTHER_ADMIN = Keypair.random().publicKey();
 const AGENT = Keypair.random().publicKey();
 const OTHER_AGENT = Keypair.random().publicKey();
 const BORROWER = Keypair.random().publicKey();
+const mockDbQuery = jest.fn(
+  async (_sql: string, _params?: unknown[]) =>
+    ({ rows: [] as Record<string, unknown>[], rowCount: 0 }) as {
+      rows: Record<string, unknown>[];
+      rowCount: number;
+    },
+);
+const mockCacheGet = jest.fn(async (_key: string) => null as unknown);
+const mockCacheSet = jest.fn(async (_key: string, _value: unknown, _ttl?: number) => {});
 
 process.env.JWT_SECRET = 'test-jwt-secret-min-32-chars-long!!';
 process.env.ADMIN_WALLETS = `${OPERATOR.publicKey()},${OTHER_ADMIN}`;
@@ -77,13 +86,22 @@ jest.unstable_mockModule('../config/stellar.js', () => ({
 }));
 
 jest.unstable_mockModule('../db/connection.js', () => ({
-  default: { query: jest.fn(async () => ({ rows: [], rowCount: 0 })) },
-  query: jest.fn(async () => ({ rows: [], rowCount: 0 })),
+  default: { query: mockDbQuery },
+  query: mockDbQuery,
+}));
+
+jest.unstable_mockModule('../services/cacheService.js', () => ({
+  cacheService: {
+    get: mockCacheGet,
+    set: mockCacheSet,
+    delete: jest.fn(async () => {}),
+  },
 }));
 
 const { default: agentRoutes } = await import('../routes/agentRoutes.js');
 const { errorHandler } = await import('../middleware/errorHandler.js');
 const { generateJwtToken } = await import('../services/authService.js');
+const { sorobanService } = await import('../services/sorobanService.js');
 
 function buildApp() {
   const app = express();
@@ -206,5 +224,138 @@ describe('POST /api/agents/vault', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('SOLVENCY_VIOLATED');
     spy.mockRestore();
+  });
+});
+
+describe('GET /api/agents/solvency', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    ['holds', true, '10000000'],
+    ['is violated', false, '25000000'],
+  ] as const)('reports contract invariant when it %s', async (_label, holds, floatStroops) => {
+    mockDbQuery.mockResolvedValueOnce({
+      rows: [{ agent_address: AGENT, collateral_balance: '20000000' }],
+      rowCount: 1,
+    });
+    const invariantCheck = jest
+      .spyOn(sorobanService, 'checkAgentVaultInvariants')
+      .mockResolvedValueOnce([
+        {
+          agentPublicKey: AGENT,
+          holds,
+          floatStroops: BigInt(floatStroops),
+          maxAllowedStroops: 20_000_000n,
+        },
+      ]);
+
+    const res = await request(buildApp()).get('/api/agents/solvency');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      success: true,
+      source: 'contract',
+      agents: [
+        {
+          agentPublicKey: AGENT,
+          collateral: 2,
+          float: Number(BigInt(floatStroops)) / 10_000_000,
+          maxAllowed: 2,
+          holds,
+        },
+      ],
+      totals: {
+        collateral: 2,
+        float: Number(BigInt(floatStroops)) / 10_000_000,
+        maxAllowed: 2,
+        holds,
+      },
+    });
+    expect(invariantCheck).toHaveBeenCalledWith([AGENT]);
+    expect(mockDbQuery.mock.calls[0][0]).not.toContain('haircut_bps');
+    expect(mockCacheSet).toHaveBeenCalledWith(
+      'agents:solvency',
+      expect.objectContaining({ agents: expect.any(Array) }),
+      30,
+    );
+  });
+
+  it('returns empty totals without simulating when there are no active agents', async () => {
+    const invariantCheck = jest.spyOn(sorobanService, 'checkAgentVaultInvariants');
+
+    const res = await request(buildApp()).get('/api/agents/solvency');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      success: true,
+      source: 'contract',
+      agents: [],
+      totals: { collateral: 0, float: 0, maxAllowed: 0, holds: true },
+    });
+    expect(invariantCheck).not.toHaveBeenCalled();
+    expect(mockCacheSet).toHaveBeenCalledWith(
+      'agents:solvency',
+      expect.objectContaining({ agents: [] }),
+      30,
+    );
+  });
+});
+
+describe('agent dashboard vault data', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('uses the contract vault haircut and balances instead of database projections', async () => {
+    mockDbQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes('total_float')) {
+        return {
+          rows: [{ total_float: '0', total_withdrawn: '0', deposit_count: '0' }],
+          rowCount: 1,
+        };
+      }
+      if (sql.includes("event_type = 'LoanRepaid' AND created_at")) {
+        return { rows: [{ daily: '0', weekly: '0', monthly: '0', total: '0' }], rowCount: 1 };
+      }
+      if (sql.includes('total_loans')) {
+        return {
+          rows: [
+            {
+              total_loans: '0',
+              active_loans: '0',
+              defaulted_loans: '0',
+              total_outstanding: '0',
+            },
+          ],
+          rowCount: 1,
+        };
+      }
+      if (sql.includes('settlement_count')) {
+        return { rows: [{ settlement_count: '0', total_value: '0' }], rowCount: 1 };
+      }
+      if (sql.includes('total_collateral')) {
+        return { rows: [{ total_collateral: '0', total_debt: '0' }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const vaultRead = jest.spyOn(sorobanService, 'getAgentVaultOnChain').mockResolvedValueOnce({
+      collateralStroops: 20_000_000n,
+      floatStroops: 10_000_000n,
+      haircutBps: 7_500,
+      lastSettled: 0n,
+    });
+
+    const response = await request(buildApp())
+      .get('/api/agents/dashboard')
+      .set('Authorization', `Bearer ${generateJwtToken(AGENT)}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.vault).toEqual({
+      collateral: 2,
+      float: 1,
+      maxFloat: 1.5,
+      headroom: 0.5,
+      haircutBps: 7_500,
+    });
+    expect(vaultRead).toHaveBeenCalledWith(AGENT);
+    expect(mockDbQuery.mock.calls.some(([sql]) => sql.includes('agent_vaults'))).toBe(false);
   });
 });

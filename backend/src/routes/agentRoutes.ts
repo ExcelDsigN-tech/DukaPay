@@ -8,6 +8,7 @@ import { requireJwtAuth } from '../middleware/jwtAuth.js';
 import { requireRole } from '../middleware/rbac.js';
 import { auditLog } from '../middleware/auditLog.js';
 import { validateBody, validateParams, validateQuery } from '../middleware/validation.js';
+import { agentSolvencyRateLimiter } from '../middleware/rateLimiter.js';
 import {
   agentPublicKeyParamsSchema,
   assignBorrowerBodySchema,
@@ -47,13 +48,20 @@ const router = Router();
  * @swagger
  * /agents/solvency:
  *   get:
- *     summary: Get the public solvency projection for active agents
+ *     summary: Get the public solvency check for active agents from the agent_vault contract
+ *     description: >
+ *       Queries active agents from agent_vaults and simulates
+ *       check_invariants on contracts/agent_vault to return per-agent holds,
+ *       float and maxAllowed plus aggregate totals. Rate-limited per IP and
+ *       cached for 30 seconds.
  *     tags: [Agents]
  *     responses:
  *       200:
- *         description: Solvency projection
+ *         description: Solvency check result
+ *       429:
+ *         description: Too many solvency requests
  */
-router.get('/solvency', getPublicSolvency);
+router.get('/solvency', agentSolvencyRateLimiter, getPublicSolvency);
 
 /**
  * @swagger

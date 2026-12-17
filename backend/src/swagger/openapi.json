@@ -3700,13 +3700,17 @@
     },
     "/agents/solvency": {
       "get": {
-        "summary": "Get the public solvency projection for active agents",
+        "summary": "Get the public solvency check for active agents from the agent_vault contract",
+        "description": "Queries active agents from agent_vaults and simulates check_invariants on contracts/agent_vault to return per-agent holds, float and maxAllowed plus aggregate totals. Rate-limited per IP and cached for 30 seconds.\n",
         "tags": [
           "Agents"
         ],
         "responses": {
           "200": {
-            "description": "Solvency projection"
+            "description": "Solvency check result"
+          },
+          "429": {
+            "description": "Too many solvency requests"
           }
         }
       }
