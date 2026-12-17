@@ -127,12 +127,19 @@ describe('SDK paths against the backend OpenAPI spec', () => {
     await loans.get(42);
     await loans.buildRepay(42, 100, ADDRESS);
     await loans.buildCancel(42);
+    await loans.requestLoan(100, ADDRESS, 1000);
+    await loans.buildDepositCollateral(42, 50, ADDRESS);
+    await loans.buildReleaseCollateral(42, ADDRESS);
+    await loans.buildRefinance(42, 150, 2000, ADDRESS);
+    await loans.buildExtend(42, 500, ADDRESS);
+    await loans.contestDefault(42, 'Valid reason text', ADDRESS);
     await loans.submit(42, 'signed-xdr');
     await loans.amortizationPreview({ amount: 250, termDays: 30 });
     await loans.amortizationSchedule(42);
     await loans.repaymentPreview(42);
     await loans.events(42);
 
+    const contractAddress = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCAYZG';
     await pool.stats(ADDRESS);
     await pool.analytics();
     await pool.depositor(ADDRESS);
@@ -140,6 +147,11 @@ describe('SDK paths against the backend OpenAPI spec', () => {
     await pool.sharePrice(ADDRESS);
     await pool.buildDeposit({ token: ADDRESS, amount: '100', from: ADDRESS });
     await pool.buildWithdraw({ token: ADDRESS, shares: '50', from: ADDRESS });
+    await pool.buildEmergencyWithdraw({
+      depositorPublicKey: ADDRESS,
+      token: contractAddress,
+      shares: 25.5,
+    });
 
     await scores.get(ADDRESS);
     await scores.history(ADDRESS);
@@ -200,7 +212,7 @@ describe('SDK paths against the backend OpenAPI spec', () => {
 
     // Sanity check on the fixture itself: a renamed SDK method would otherwise
     // silently stop being exercised.
-    expect(calls.length).toBeGreaterThanOrEqual(54);
+    expect(calls.length).toBeGreaterThanOrEqual(61);
 
     const mismatches = calls
       .map((call) => {
