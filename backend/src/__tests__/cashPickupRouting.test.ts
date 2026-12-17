@@ -11,6 +11,14 @@ import {
 const mockQuery = jest.fn();
 const mockWithTransaction = jest.fn();
 const mockGetAccount = jest.fn();
+const mockCheckAgentVaultInvariants = jest.fn(async (agentAddresses: string[]) =>
+  agentAddresses.map((agentPublicKey) => ({
+    agentPublicKey,
+    holds: true,
+    floatStroops: 0n,
+    maxAllowedStroops: 10_000_000_000_000n,
+  })),
+);
 
 jest.unstable_mockModule('../db/connection.js', () => ({
   default: { query: mockQuery },
@@ -27,7 +35,12 @@ jest.unstable_mockModule('../db/transaction.js', () => ({
 
 jest.unstable_mockModule('../config/stellar.js', () => ({
   getStellarNetworkPassphrase: () => Networks.TESTNET,
+  getStellarRpcUrl: () => 'http://localhost:8000',
   createSorobanRpcServer: () => ({ getAccount: mockGetAccount }),
+}));
+
+jest.unstable_mockModule('../services/sorobanService.js', () => ({
+  sorobanService: { checkAgentVaultInvariants: mockCheckAgentVaultInvariants },
 }));
 
 jest.unstable_mockModule('../services/complianceService.js', () => ({
@@ -92,7 +105,8 @@ describe('Cash pickup agent routing and payment destination (#948)', () => {
     expect(created.deliveryMethod).toBe('cash_pickup');
     expect(created.agentAddress).toBe(agent);
     expect(mockQuery).toHaveBeenCalledTimes(1);
-    expect(mockQuery.mock.calls[0]?.[1]).toEqual(['LAGOS', '1000000000']);
+    expect(mockQuery.mock.calls[0]?.[1]).toEqual(['LAGOS']);
+    expect(mockCheckAgentVaultInvariants).toHaveBeenCalledWith([agent]);
   });
 
   it('rejects before payment when no eligible agent qualifies in region', async () => {

@@ -3,6 +3,8 @@ import { StrKey } from '@stellar/stellar-sdk';
 import { stroopsToAmount, toStroops } from '../money/decimal.js';
 import { sorobanService } from '../services/sorobanService.js';
 import { cashPickupService } from '../services/cashPickupService.js';
+import { cacheService } from '../services/cacheService.js';
+import { CacheKeys } from '../utils/cacheKeys.js';
 import { AppError } from '../errors/AppError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -137,55 +139,112 @@ export const buildAgentVaultAction = (
     res.json({ success: true, ...result });
   });
 
+const PUBLIC_SOLVENCY_CACHE_TTL_SECONDS = 30;
+
+interface PublicSolvencyPayload {
+  agents: Array<{
+    agentPublicKey: string;
+    collateral: number;
+    float: number;
+    maxAllowed: number;
+    holds: boolean;
+  }>;
+  totals: {
+    collateral: number;
+    float: number;
+    maxAllowed: number;
+    holds: boolean;
+  };
+}
+
 export const getPublicSolvency = asyncHandler(async (_req: Request, res: Response) => {
+  const cacheKey = CacheKeys.publicSolvency();
+  const cached = await cacheService.get<PublicSolvencyPayload>(cacheKey);
+  if (cached) {
+    res.json({
+      success: true,
+      source: 'cache',
+      ...cached,
+    });
+    return;
+  }
+
   const result = await query(
-    `SELECT agent_address, float_balance, collateral_balance, haircut_bps, is_active
+    `SELECT agent_address, collateral_balance
        FROM agent_vaults
       WHERE is_active = true
       ORDER BY agent_address ASC`,
   );
-  const agents = result.rows.map((row) => {
-    const collateralStroops = BigInt(String(row.collateral_balance ?? 0));
-    const floatStroops = BigInt(String(row.float_balance ?? 0));
-    const haircutBps = BigInt(String(row.haircut_bps ?? 0));
-    const maxAllowedStroops = (collateralStroops * haircutBps) / 10_000n;
-    const collateral = stroopsToAmount(collateralStroops);
-    const float = stroopsToAmount(floatStroops);
-    const maxAllowed = stroopsToAmount(maxAllowedStroops);
+
+  if (result.rows.length === 0) {
+    const emptyPayload: PublicSolvencyPayload = {
+      agents: [],
+      totals: {
+        collateral: 0,
+        float: 0,
+        maxAllowed: 0,
+        holds: true,
+      },
+    };
+    await cacheService.set(cacheKey, emptyPayload, PUBLIC_SOLVENCY_CACHE_TTL_SECONDS);
+    res.json({
+      success: true,
+      source: 'contract',
+      ...emptyPayload,
+    });
+    return;
+  }
+
+  const agentAddresses = result.rows.map((row) => String(row.agent_address));
+  const collateralByAgent = new Map(
+    result.rows.map((row) => [
+      String(row.agent_address),
+      BigInt(String(row.collateral_balance ?? 0)),
+    ]),
+  );
+
+  const invariants = await sorobanService.checkAgentVaultInvariants(agentAddresses);
+  const invariantByAgent = new Map(invariants.map((entry) => [entry.agentPublicKey, entry]));
+
+  let totalCollateralStroops = 0n;
+  let totalFloatStroops = 0n;
+  let totalMaxAllowedStroops = 0n;
+
+  const agents = agentAddresses.map((agentPublicKey) => {
+    const entry = invariantByAgent.get(agentPublicKey);
+    if (!entry) {
+      throw AppError.internal('Missing check_invariants result for an active agent');
+    }
+    const collateralStroops = collateralByAgent.get(agentPublicKey) ?? 0n;
+    totalCollateralStroops += collateralStroops;
+    totalFloatStroops += entry.floatStroops;
+    totalMaxAllowedStroops += entry.maxAllowedStroops;
+
     return {
-      agentPublicKey: String(row.agent_address),
-      collateral,
-      float,
-      maxAllowed,
-      holds: floatStroops <= maxAllowedStroops,
-      haircutBps: Number(haircutBps),
+      agentPublicKey,
+      collateral: stroopsToAmount(collateralStroops),
+      float: stroopsToAmount(entry.floatStroops),
+      maxAllowed: stroopsToAmount(entry.maxAllowedStroops),
+      holds: entry.holds,
     };
   });
-  const totalCollateralStroops = result.rows.reduce(
-    (sum, row) => sum + BigInt(String(row.collateral_balance ?? 0)),
-    0n,
-  );
-  const totalFloatStroops = result.rows.reduce(
-    (sum, row) => sum + BigInt(String(row.float_balance ?? 0)),
-    0n,
-  );
-  const totalCollateral = stroopsToAmount(totalCollateralStroops);
-  const totalFloat = stroopsToAmount(totalFloatStroops);
-  const totalMaxAllowedStroops = result.rows.reduce((sum, row) => {
-    const collateral = BigInt(String(row.collateral_balance ?? 0));
-    const haircut = BigInt(String(row.haircut_bps ?? 0));
-    return sum + (collateral * haircut) / 10_000n;
-  }, 0n);
-  res.json({
-    success: true,
-    source: 'indexed-agent-vaults',
+
+  const payload: PublicSolvencyPayload = {
     agents,
     totals: {
-      collateral: totalCollateral,
-      float: totalFloat,
+      collateral: stroopsToAmount(totalCollateralStroops),
+      float: stroopsToAmount(totalFloatStroops),
       maxAllowed: stroopsToAmount(totalMaxAllowedStroops),
-      holds: totalFloatStroops <= totalMaxAllowedStroops,
+      holds: agents.every((agent) => agent.holds),
     },
+  };
+
+  await cacheService.set(cacheKey, payload, PUBLIC_SOLVENCY_CACHE_TTL_SECONDS);
+
+  res.json({
+    success: true,
+    source: 'contract',
+    ...payload,
   });
 });
 

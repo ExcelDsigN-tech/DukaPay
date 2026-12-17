@@ -166,6 +166,12 @@ export const poolAnalyticsRateLimiter = createReadRateLimiter({
   message: 'Too many analytics requests, please try again later.',
 });
 
+/** Public agent solvency reads (60/min per IP). */
+export const agentSolvencyRateLimiter = createReadRateLimiter({
+  max: 60,
+  message: 'Too many solvency requests, please try again later.',
+});
+
 /** Credit score reads: per wallet (60/min). */
 export const scoreReadRateLimiter = createReadRateLimiter({
   max: 60,

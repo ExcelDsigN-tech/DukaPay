@@ -28,6 +28,9 @@ export const CacheKeys = {
   // Agent Dashboard (getAgentDashboard) - 30s TTL
   agentDashboard: (agentAddress: string) => `agent:dashboard:${agentAddress}`,
 
+  // Public agent solvency check (getPublicSolvency) - 30s TTL
+  publicSolvency: () => 'agents:solvency',
+
   // Idempotency / unsigned-tx keys – loan
   pendingLoanTx: (borrower: string, amount: number) => `pending_loan_tx:${borrower}:${amount}`,
 
@@ -92,6 +95,7 @@ export async function invalidateOnWithdraw(_depositor: string): Promise<void> {
 export async function invalidateOnAgentMutation(agentAddress: string): Promise<void> {
   await Promise.all([
     cacheService.delete(CacheKeys.agentDashboard(agentAddress)),
+    cacheService.delete(CacheKeys.publicSolvency()),
     cacheService.delete(CacheKeys.analytics()),
   ]);
 }

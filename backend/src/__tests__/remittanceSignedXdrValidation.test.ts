@@ -23,6 +23,7 @@ jest.unstable_mockModule('../db/connection.js', () => ({
 
 jest.unstable_mockModule('../config/stellar.js', () => ({
   getStellarNetworkPassphrase: () => Networks.TESTNET,
+  getStellarRpcUrl: () => 'http://localhost:8000',
   createSorobanRpcServer: jest.fn(),
 }));
 
