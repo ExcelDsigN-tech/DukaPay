@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { rpc as SorobanRpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, rpc as SorobanRpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type PoolClient, query, withTransaction } from '../db/connection.js';
 import logger from '../utils/logger.js';
 import { createRequestId, runWithRequestContext } from '../utils/requestContext.js';
@@ -756,7 +756,8 @@ export class EventIndexer {
    * Rebuilds one agent's float balance using bigint arithmetic:
    * take the latest surviving resulting-balance event (`FloatMinted`,
    * `FloatBurned`, or `VaultSettled`) as the anchor (0n if none), then replay
-   * every surviving `FloatTransferred` after it in `(ledger, event_id)` order.
+   * every surviving `FloatTransferred` to or from the agent in this indexer's
+   * contracts after it, in `(ledger, event_id)` order.
    */
   private async recomputeAgentFloatBalance(
     client: PoolClient,
@@ -772,8 +773,7 @@ export class EventIndexer {
     );
 
     const anchorRow = anchorResult.rows[0] as
-      | { value?: unknown; ledger?: unknown; event_id?: unknown }
-      | undefined;
+      { value?: unknown; ledger?: unknown; event_id?: unknown } | undefined;
 
     let floatBalance = 0n;
     if (anchorRow && typeof anchorRow.value === 'string') {
@@ -793,25 +793,30 @@ export class EventIndexer {
       anchorRow.ledger !== undefined &&
       typeof anchorRow.event_id === 'string';
 
+    // Only this agent's transfers from the contracts this indexer owns: the
+    // sender is the stored `address` (topics[1]) and the receiver is
+    // topics[2], stored as the base64 XDR of its ScVal.
+    const params: unknown[] = [
+      this.contractIds,
+      agentAddress,
+      this.encodeTopicAddress(agentAddress),
+    ];
+    if (hasAnchorCursor) params.push(anchorRow.ledger, anchorRow.event_id);
     const transfersResult = await client.query(
-      hasAnchorCursor
-        ? `SELECT event_id, ledger, address, topics, amount, value
-           FROM contract_events
-           WHERE event_type = 'FloatTransferred'
-             AND (ledger > $1 OR (ledger = $1 AND event_id > $2))
-           ORDER BY ledger ASC, event_id ASC`
-        : `SELECT event_id, ledger, address, topics, amount, value
-           FROM contract_events
-           WHERE event_type = 'FloatTransferred'
-           ORDER BY ledger ASC, event_id ASC`,
-      hasAnchorCursor ? [anchorRow.ledger, anchorRow.event_id] : [],
+      `SELECT event_id, ledger, address, topics, amount, value
+       FROM contract_events
+       WHERE event_type = 'FloatTransferred'
+         AND contract_id = ANY($1::text[])
+         AND (address = $2 OR topics->>2 = $3)
+         ${hasAnchorCursor ? 'AND (ledger > $4 OR (ledger = $4 AND event_id > $5))' : ''}
+       ORDER BY ledger ASC, event_id ASC`,
+      params,
     );
 
     for (const row of transfersResult.rows) {
       const from =
         (typeof row.address === 'string' && row.address) || this.decodeTopicAddress(row.topics, 1);
       const to = this.decodeTopicAddress(row.topics, 2);
-      if (from !== agentAddress && to !== agentAddress) continue;
 
       const amount = this.parseNumericBigInt(row.amount, row.value);
       if (amount === undefined) continue;
@@ -821,6 +826,15 @@ export class EventIndexer {
     }
 
     return floatBalance.toString();
+  }
+
+  /** Base64 XDR of `address` as an ScVal topic, or null if it is not a valid address. */
+  private encodeTopicAddress(address: string): string | null {
+    try {
+      return Address.fromString(address).toScVal().toXDR('base64');
+    } catch {
+      return null;
+    }
   }
 
   private decodeTopicAddress(topics: unknown, index: number): string | undefined {

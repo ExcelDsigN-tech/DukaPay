@@ -582,10 +582,13 @@ describe('EventIndexer: agent_vaults reorg rollback', () => {
     amount: string | null;
   }
 
+  let transferQueries: { sql: string; params: unknown[] }[] = [];
+
   /** Simulates `contract_events` + `agent_vaults` queries in memory for reorg tests. */
   function setupReorgContractEventsMock(initialRows: StoredReorgRow[]) {
     let rows = [...initialRows];
     const upserts = new Map<string, unknown[]>();
+    transferQueries = [];
 
     mockQuery.mockImplementation(async (sql: string, params: unknown[] = []) => {
       if (sql === 'BEGIN' || sql === 'COMMIT') return { rows: [], rowCount: 0 };
@@ -641,11 +644,17 @@ describe('EventIndexer: agent_vaults reorg rollback', () => {
       }
 
       if (sql.includes("event_type = 'FloatTransferred'")) {
-        const anchorLedger = params[0] as number | undefined;
-        const anchorEventId = params[1] as string | undefined;
+        transferQueries.push({ sql, params });
+        const contractIds = params[0] as string[];
+        const agent = params[1] as string;
+        const agentTopic = params[2] as string | null;
+        const anchorLedger = params[3] as number | undefined;
+        const anchorEventId = params[4] as string | undefined;
         const matching = rows
           .filter((r) => {
             if (r.event_type !== 'FloatTransferred') return false;
+            if (!contractIds.includes(r.contract_id)) return false;
+            if (r.address !== agent && r.topics[2] !== agentTopic) return false;
             if (anchorLedger === undefined || anchorEventId === undefined) return true;
             return (
               r.ledger > anchorLedger || (r.ledger === anchorLedger && r.event_id > anchorEventId)
@@ -865,5 +874,89 @@ describe('EventIndexer: agent_vaults reorg rollback', () => {
     ).rollbackFromLedger(100);
 
     expect(upserts.get(agentA)![5]).toBe((anchorFloat - postAnchorTransfer).toString());
+  });
+  it('ignores FloatTransferred from a contract this indexer does not own (#962)', async () => {
+    const agentA = makeAddr();
+    const agentB = makeAddr();
+    const encode = (val: ReturnType<typeof nativeToScVal>) => val.toXDR('base64');
+    const anchorFloat = 5000n;
+    const ownTransfer = 400n;
+    const foreignTransfer = 900n;
+
+    const upserts = setupReorgContractEventsMock([
+      {
+        event_id: '000010-0001',
+        event_type: 'FloatMinted',
+        address: agentA,
+        ledger: 10,
+        contract_id: AGENT_VAULT_CONTRACT,
+        topics: [scSymbol('FloatMinted').toXDR('base64'), scAddress(agentA).toXDR('base64')],
+        value: encode(nativeToScVal([anchorFloat, anchorFloat])),
+        amount: anchorFloat.toString(),
+      },
+      {
+        event_id: '000020-0001',
+        event_type: 'FloatTransferred',
+        address: agentA,
+        ledger: 20,
+        contract_id: AGENT_VAULT_CONTRACT,
+        topics: [
+          scSymbol('FloatTransferred').toXDR('base64'),
+          scAddress(agentA).toXDR('base64'),
+          scAddress(agentB).toXDR('base64'),
+        ],
+        value: encode(scI128(ownTransfer)),
+        amount: ownTransfer.toString(),
+      },
+      {
+        // Same agents and event name, but emitted by a contract outside
+        // this indexer's set: must not move agentA's float.
+        event_id: '000030-0001',
+        event_type: 'FloatTransferred',
+        address: agentB,
+        ledger: 30,
+        contract_id: 'CFOREIGNVAULT',
+        topics: [
+          scSymbol('FloatTransferred').toXDR('base64'),
+          scAddress(agentB).toXDR('base64'),
+          scAddress(agentA).toXDR('base64'),
+        ],
+        value: encode(scI128(foreignTransfer)),
+        amount: foreignTransfer.toString(),
+      },
+      {
+        event_id: '000100-0001',
+        event_type: 'FloatTransferred',
+        address: agentA,
+        ledger: 100,
+        contract_id: AGENT_VAULT_CONTRACT,
+        topics: [
+          scSymbol('FloatTransferred').toXDR('base64'),
+          scAddress(agentA).toXDR('base64'),
+          scAddress(agentB).toXDR('base64'),
+        ],
+        value: encode(scI128(700n)),
+        amount: '700',
+      },
+    ]);
+
+    const indexer = makeIndexer();
+    await (
+      indexer as unknown as { rollbackFromLedger: (ledger: number) => Promise<void> }
+    ).rollbackFromLedger(100);
+
+    expect(upserts.get(agentA)![5]).toBe((anchorFloat - ownTransfer).toString());
+
+    // The scoping happens in SQL, not in a JS filter over every transfer.
+    const queryForA = transferQueries.find((q) => q.params[1] === agentA)!;
+    expect(queryForA.sql).toContain('contract_id = ANY($1::text[])');
+    expect(queryForA.sql).toContain('AND (address = $2 OR topics->>2 = $3)');
+    expect(queryForA.sql).toContain('ORDER BY ledger ASC, event_id ASC');
+    expect(queryForA.params[0]).toEqual([
+      AGENT_VAULT_CONTRACT,
+      AGENT_REGISTRY_CONTRACT,
+      LENDING_POOL_CONTRACT,
+    ]);
+    expect(queryForA.params[2]).toBe(scAddress(agentA).toXDR('base64'));
   });
 });
