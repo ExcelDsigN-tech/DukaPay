@@ -8,6 +8,7 @@ import {
   TransactionBuilder,
   nativeToScVal,
 } from '@stellar/stellar-sdk';
+import type { PoolClient } from 'pg';
 import { createSorobanRpcServer, getStellarNetworkPassphrase } from '../config/stellar.js';
 import { env } from '../config/env.js';
 import { query } from '../db/connection.js';
@@ -19,8 +20,6 @@ import { sorobanService } from './sorobanService.js';
 
 export type ClaimStatus = 'pending_mint' | 'credited' | 'redeemed' | 'failed';
 
-import type { PoolClient } from 'pg';
-
 const MAX_ATTEMPTS = 5;
 export type CodeCheck = 'ok' | 'wrong' | 'locked' | 'not_found';
 
@@ -28,16 +27,16 @@ export async function checkRedeemCode(
   db: PoolClient,
   claimId: string,
   agentId: string,
-  matches: (claim: any) => boolean, // your existing code comparison
+  matches: (claim: ClaimRow) => boolean,
 ): Promise<CodeCheck> {
   await db.query('BEGIN');
   try {
     // Row lock stops parallel requests from getting extra guesses
     const { rows } = await db.query(
-      'SELECT * FROM remittance_claims WHERE id = $1 AND agent_id = $2 FOR UPDATE',
+      'SELECT * FROM remittance_claims WHERE id = $1 AND agent_address = $2 FOR UPDATE',
       [claimId, agentId],
     );
-    const claim = rows[0];
+    const claim = rows[0] as ClaimRow | undefined;
     let result: CodeCheck = 'ok';
 
     if (!claim) result = 'not_found';
@@ -51,7 +50,9 @@ export async function checkRedeemCode(
          WHERE id = $1`,
         [claimId, attempts, result === 'locked'],
       );
-      if (result === 'locked') console.warn('cash pickup claim locked', { claimId, agentId });
+      if (result === 'locked') {
+        logger.withContext().warn('cash_pickup.claim_locked_alert', { claimId, agentId });
+      }
     }
 
     await db.query('COMMIT'); // commit before the route returns an error
@@ -102,6 +103,8 @@ interface ClaimRow {
   mint_error: string | null;
   credited_at: Date | null;
   redeemed_at: Date | null;
+  redeem_attempts: number;
+  redeem_locked_at: Date | null;
   created_at: Date;
   updated_at: Date;
 }
