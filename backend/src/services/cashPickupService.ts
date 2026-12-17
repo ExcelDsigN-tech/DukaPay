@@ -8,6 +8,7 @@ import {
   TransactionBuilder,
   nativeToScVal,
 } from '@stellar/stellar-sdk';
+import type { PoolClient } from 'pg';
 import { createSorobanRpcServer, getStellarNetworkPassphrase } from '../config/stellar.js';
 import { env } from '../config/env.js';
 import { query } from '../db/connection.js';
@@ -18,6 +19,56 @@ import { notificationService } from './notificationService.js';
 import { sorobanService } from './sorobanService.js';
 
 export type ClaimStatus = 'pending_mint' | 'credited' | 'redeemed' | 'failed';
+
+const MAX_ATTEMPTS = 5;
+export type CodeCheck = 'ok' | 'wrong' | 'locked' | 'not_found';
+
+export async function checkRedeemCode(
+  db: PoolClient,
+  claimId: string,
+  agentId: string,
+  matches: (claim: ClaimRow) => boolean,
+): Promise<CodeCheck> {
+  await db.query('BEGIN');
+  try {
+    // Row lock stops parallel requests from getting extra guesses
+    const { rows } = await db.query(
+      'SELECT * FROM remittance_claims WHERE id = $1 AND agent_address = $2 FOR UPDATE',
+      [claimId, agentId],
+    );
+    const claim = rows[0] as ClaimRow | undefined;
+    let result: CodeCheck = 'ok';
+
+    if (!claim) result = 'not_found';
+    else if (claim.redeem_locked_at) result = 'locked';
+    else if (!matches(claim)) {
+      const attempts = claim.redeem_attempts + 1;
+      result = attempts >= MAX_ATTEMPTS ? 'locked' : 'wrong';
+      await db.query(
+        `UPDATE remittance_claims SET redeem_attempts = $2,
+           redeem_locked_at = CASE WHEN $3::boolean THEN now() END
+         WHERE id = $1`,
+        [claimId, attempts, result === 'locked'],
+      );
+      if (result === 'locked') {
+        logger.withContext().warn('cash_pickup.claim_locked_alert', { claimId, agentId });
+      }
+    }
+
+    await db.query('COMMIT'); // commit before the route returns an error
+    return result;
+  } catch (err) {
+    await db.query('ROLLBACK');
+    throw err;
+  }
+}
+
+/** For admin unlock, and in the same transaction as issuing a new code. */
+export const unlockClaim = (db: PoolClient, claimId: string) =>
+  db.query(
+    'UPDATE remittance_claims SET redeem_attempts = 0, redeem_locked_at = NULL WHERE id = $1',
+    [claimId],
+  );
 
 export interface RemittanceClaim {
   id: string;
@@ -52,6 +103,8 @@ interface ClaimRow {
   mint_error: string | null;
   credited_at: Date | null;
   redeemed_at: Date | null;
+  redeem_attempts: number;
+  redeem_locked_at: Date | null;
   created_at: Date;
   updated_at: Date;
 }
