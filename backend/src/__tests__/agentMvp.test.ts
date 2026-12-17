@@ -302,9 +302,8 @@ describe('GET /api/agents/solvency', () => {
 });
 
 describe('agent dashboard vault data', () => {
-  beforeEach(() => jest.clearAllMocks());
-
-  it('uses the contract vault haircut and balances instead of database projections', async () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
     mockDbQuery.mockImplementation(async (sql: string) => {
       if (sql.includes('total_float')) {
         return {
@@ -336,6 +335,9 @@ describe('agent dashboard vault data', () => {
       }
       return { rows: [], rowCount: 0 };
     });
+  });
+
+  it('uses the contract vault haircut and balances instead of database projections', async () => {
     const vaultRead = jest.spyOn(sorobanService, 'getAgentVaultOnChain').mockResolvedValueOnce({
       collateralStroops: 20_000_000n,
       floatStroops: 10_000_000n,
@@ -349,6 +351,7 @@ describe('agent dashboard vault data', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.vault).toEqual({
+      available: true,
       collateral: 2,
       float: 1,
       maxFloat: 1.5,
@@ -357,5 +360,26 @@ describe('agent dashboard vault data', () => {
     });
     expect(vaultRead).toHaveBeenCalledWith(AGENT);
     expect(mockDbQuery.mock.calls.some(([sql]) => sql.includes('agent_vaults'))).toBe(false);
+  });
+
+  it('still returns the dashboard when the contract vault read fails', async () => {
+    jest
+      .spyOn(sorobanService, 'getAgentVaultOnChain')
+      .mockRejectedValueOnce(new Error('RPC unavailable'));
+
+    const response = await request(buildApp())
+      .get('/api/agents/dashboard')
+      .set('Authorization', `Bearer ${generateJwtToken(AGENT)}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.agentPublicKey).toBe(AGENT);
+    expect(response.body.vault).toEqual({
+      available: false,
+      collateral: 0,
+      float: 0,
+      maxFloat: 0,
+      headroom: 0,
+      haircutBps: 0,
+    });
   });
 });
