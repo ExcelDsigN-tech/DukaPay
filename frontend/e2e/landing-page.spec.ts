@@ -102,9 +102,7 @@ test.describe("Landing Page", () => {
       .toEqual({ inViewport: true, uncovered: true });
 
     // Where CSS view timelines pin the hero, focus must also scroll back to it.
-    const heroIsPinned = await page.evaluate(() =>
-      CSS.supports("animation-timeline", "view()"),
-    );
+    const heroIsPinned = await page.evaluate(() => CSS.supports("animation-timeline", "view()"));
     if (heroIsPinned) {
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(100);
     }

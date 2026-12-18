@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { ipKeyGenerator } from 'express-rate-limit';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { query } from '../db/connection.js';
 import { AppError } from '../errors/AppError.js';
@@ -42,7 +43,8 @@ const parseLastEventId = (req: Request): string | null => {
  */
 export const streamEvents = asyncHandler(async (req: Request, res: Response) => {
   if (req.query.topic === 'public-solvency') {
-    if (!eventStreamService.canOpenPublicSolvencyConnection()) {
+    const ip = ipKeyGenerator(req.ip ?? 'unknown');
+    if (!eventStreamService.canOpenPublicSolvencyConnection(ip)) {
       throw new AppError('Maximum public solvency SSE connections reached', 429);
     }
 
@@ -53,7 +55,7 @@ export const streamEvents = asyncHandler(async (req: Request, res: Response) => 
     res.flushHeaders();
     res.write(`data: ${JSON.stringify({ type: 'init' })}\n\n`);
 
-    const unsubscribe = eventStreamService.subscribePublicSolvency(res);
+    const unsubscribe = eventStreamService.subscribePublicSolvency(res, ip);
     req.on('close', unsubscribe);
     req.on('error', unsubscribe);
     return;

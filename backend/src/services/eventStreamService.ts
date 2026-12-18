@@ -28,6 +28,8 @@ type SseClient = Response;
 interface ClientInfo {
   res: SseClient;
   userKey: string;
+  /** Client IP key, set only for public solvency streams. */
+  ip?: string;
 }
 
 const MAX_CONNECTIONS_PER_USER = 3;
@@ -45,6 +47,7 @@ const publicSolvencyClients = new Set<ClientInfo>();
 const userClients = new Map<string, Set<SseClient>>();
 
 const MAX_PUBLIC_SOLVENCY_CONNECTIONS = 100;
+const MAX_PUBLIC_SOLVENCY_CONNECTIONS_PER_IP = 3;
 
 // ─── Event Stream Service ─────────────────────────────────────────────────────
 
@@ -182,15 +185,32 @@ class EventStreamService {
     return MAX_CONNECTIONS_PER_USER;
   }
 
-  canOpenPublicSolvencyConnection(): boolean {
-    return publicSolvencyClients.size < MAX_PUBLIC_SOLVENCY_CONNECTIONS;
+  canOpenPublicSolvencyConnection(ip: string): boolean {
+    return (
+      publicSolvencyClients.size < MAX_PUBLIC_SOLVENCY_CONNECTIONS &&
+      this.getPublicSolvencyConnectionCount(ip) < MAX_PUBLIC_SOLVENCY_CONNECTIONS_PER_IP
+    );
+  }
+
+  getPublicSolvencyConnectionCount(ip: string): number {
+    let count = 0;
+    for (const client of publicSolvencyClients) {
+      if (client.ip === ip) {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  getMaxPublicSolvencyConnectionsPerIp(): number {
+    return MAX_PUBLIC_SOLVENCY_CONNECTIONS_PER_IP;
   }
 
   /**
    * Registers a public stream that receives only a generic vault refresh signal.
    */
-  subscribePublicSolvency(res: SseClient): () => void {
-    const clientInfo: ClientInfo = { res, userKey: 'public-solvency' };
+  subscribePublicSolvency(res: SseClient, ip: string): () => void {
+    const clientInfo: ClientInfo = { res, userKey: 'public-solvency', ip };
     publicSolvencyClients.add(clientInfo);
     this.startHeartbeat();
 

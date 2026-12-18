@@ -82,6 +82,9 @@ pub enum LoanError {
     /// A global, contract, or function-level circuit-breaker pause is active.
     CircuitBreakerTripped = 29,
     ReentrancyGuardTriggered = 30,
+    /// Closing this loan by dust forgiveness would push the borrower past
+    /// their lifetime forgiveness cap. Paying the full remaining debt still works.
+    DustForgivenessLimitReached = 31,
 }
 
 #[contracttype]
@@ -161,6 +164,8 @@ pub enum DataKey {
     ReentrancyLock,
     /// Address of the multisig governance contract authorized to call set_admin.
     GovernanceContract,
+    /// Total stroops forgiven as rounding dust across all of a borrower's loans.
+    DustForgiven(Address),
 }
 
 #[contract]
@@ -194,6 +199,10 @@ impl LoanManager {
     /// closes the loan and forgives the rest (see repay). Fixed, not admin-settable,
     /// so raising the minimum repayment can't raise what gets forgiven.
     const DUST_THRESHOLD: i128 = 100;
+    /// In stroops. Lifetime cap on dust forgiven per borrower, across all loans.
+    /// Without it a borrower could take many tiny loans and have up to
+    /// DUST_THRESHOLD - 1 stroops forgiven on each one.
+    const MAX_DUST_FORGIVEN_PER_BORROWER: i128 = 10 * Self::DUST_THRESHOLD;
     /// Minimum partial repayment, in stroops: 1 USDC. A payment that clears the
     /// whole remaining debt is always accepted, even below this.
     const DEFAULT_MIN_REPAYMENT_AMOUNT: i128 = money::STROOP_SCALE;
@@ -661,6 +670,29 @@ impl LoanManager {
 
         env.storage().instance().set(&key, &updated);
         Self::bump_instance_ttl(env);
+    }
+
+    fn dust_forgiven(env: &Env, borrower: &Address) -> i128 {
+        let key = DataKey::DustForgiven(borrower.clone());
+        if env.storage().persistent().has(&key) {
+            let total = env.storage().persistent().get(&key).unwrap_or(0i128);
+            Self::bump_persistent_ttl(env, &key);
+            total
+        } else {
+            0
+        }
+    }
+
+    fn record_dust_forgiven(env: &Env, borrower: &Address, forgiven: i128) {
+        if forgiven <= 0 {
+            return;
+        }
+        let key = DataKey::DustForgiven(borrower.clone());
+        let total = Self::dust_forgiven(env, borrower)
+            .checked_add(forgiven)
+            .expect("dust forgiven overflow");
+        env.storage().persistent().set(&key, &total);
+        Self::bump_persistent_ttl(env, &key);
     }
 
     fn borrower_loan_count(env: &Env, borrower: &Address) -> u32 {
@@ -1393,8 +1425,10 @@ impl LoanManager {
     /// and NFT contract to be unpaused. The loan must be [`LoanStatus::Approved`]
     /// and owned by `borrower`. The repayment is split proportionally across
     /// principal, accrued interest, and accrued late fees; if the remaining debt
-    /// is at or below the configured minimum repayment amount, the final payment
-    /// may forgive rounding dust and mark the loan [`LoanStatus::Repaid`].
+    /// is at or below the dust threshold, the final payment may forgive rounding
+    /// dust and mark the loan [`LoanStatus::Repaid`]. Forgiven dust counts toward
+    /// a lifetime cap per borrower; once the cap is reached the borrower has to
+    /// pay the full remaining debt.
     ///
     /// Returns [`LoanError::ContractPaused`], [`LoanError::PoolPaused`], or
     /// [`LoanError::NftPaused`] when pause checks fail; [`LoanError::InvalidAmount`]
@@ -1402,8 +1436,10 @@ impl LoanManager {
     /// unknown; [`LoanError::BorrowerMismatch`] when `borrower` does not own the
     /// loan; [`LoanError::LoanNotActive`] when the loan is not approved;
     /// [`LoanError::LoanPastDue`] after the default window; [`LoanError::AmountTooLarge`]
-    /// if interest accrual overflows; and [`LoanError::RepaymentExceedsDebt`]
-    /// when `amount` exceeds current debt.
+    /// if interest accrual overflows; [`LoanError::RepaymentExceedsDebt`]
+    /// when `amount` exceeds current debt; and
+    /// [`LoanError::DustForgivenessLimitReached`] when forgiving the rest would
+    /// exceed the borrower's lifetime dust cap.
     pub fn repay(env: Env, borrower: Address, loan_id: u32, amount: i128) -> Result<(), LoanError> {
         use soroban_sdk::token::TokenClient;
 
@@ -1452,6 +1488,19 @@ impl LoanManager {
         // Allow below-minimum repayment only when it fully clears the remaining debt
         // or when the remaining debt itself is just small rounding dust.
         let is_rounding_dust_forgiveness = total_debt <= Self::DUST_THRESHOLD;
+        let dust_to_forgive = if is_rounding_dust_forgiveness {
+            total_debt - amount
+        } else {
+            0
+        };
+        if dust_to_forgive > 0 {
+            let forgiven_after = Self::dust_forgiven(&env, &borrower)
+                .checked_add(dust_to_forgive)
+                .expect("dust forgiven overflow");
+            if forgiven_after > Self::MAX_DUST_FORGIVEN_PER_BORROWER {
+                return Err(LoanError::DustForgivenessLimitReached);
+            }
+        }
 
         if amount < total_debt && amount < min_repayment_amount && !is_rounding_dust_forgiveness {
             panic!("repayment amount below minimum");
@@ -1525,6 +1574,7 @@ impl LoanManager {
             Self::adjust_total_outstanding(&env, &token, -loan.amount);
             loan.status = LoanStatus::Repaid;
             Self::decrement_borrower_loan_count(&env, &loan.borrower);
+            Self::record_dust_forgiven(&env, &loan.borrower, dust_to_forgive);
         }
 
         // ── EFFECTS committed to storage before any cross-contract call ─────────
@@ -2394,6 +2444,11 @@ impl LoanManager {
 
     pub fn get_min_repayment_amount(env: Env) -> i128 {
         Self::min_repayment_amount(&env)
+    }
+
+    /// Total stroops forgiven as rounding dust across all of `borrower`'s loans.
+    pub fn get_dust_forgiven(env: Env, borrower: Address) -> i128 {
+        Self::dust_forgiven(&env, &borrower)
     }
 
     pub fn set_max_loans_per_borrower(env: Env, max_loans: u32) -> Result<(), LoanError> {
