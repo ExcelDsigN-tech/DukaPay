@@ -4115,6 +4115,123 @@ fn test_partial_repayment_below_one_usdc_is_rejected() {
     assert_eq!(manager.get_loan(&loan_id).principal_paid, usdc(1));
 }
 
+// ─── #1034: dust forgiveness is capped per borrower across loans ─────────────
+
+struct DustSetup<'a> {
+    manager: LoanManagerClient<'a>,
+    pool: LendingPoolClient<'a>,
+    token: Address,
+    borrower: Address,
+}
+
+fn dust_setup(env: &Env) -> DustSetup<'_> {
+    let (manager, nft_client, pool_id, token, _admin) = setup_test(env);
+    let borrower = Address::generate(env);
+    nft_client.mint(
+        &borrower,
+        &600,
+        &soroban_sdk::BytesN::from_array(env, &[0u8; 32]),
+        &String::from_str(env, "ipfs://QmTest"),
+        &create_test_commitment(env, 1),
+        &None,
+    );
+    seed_pool(env, &pool_id, &token, usdc(1_000));
+    StellarAssetClient::new(env, &token).mint(&borrower, &usdc(1_000));
+    DustSetup {
+        manager,
+        pool: LendingPoolClient::new(env, &pool_id),
+        token,
+        borrower,
+    }
+}
+
+fn approve_new_loan(s: &DustSetup, principal: i128) -> u32 {
+    let loan_id = s.manager.request_loan(&s.borrower, &principal, &17280);
+    s.manager.approve_loan(&loan_id);
+    loan_id
+}
+
+#[test]
+fn test_dust_forgiveness_is_capped_across_sequential_loans() {
+    let env = Env::default();
+    env.mock_all_auths_allowing_non_root_auth();
+    let s = dust_setup(&env);
+    let assets_before = s.pool.get_pool_stats(&s.token).total_managed_assets;
+
+    // Ten 100-stroop loans closed with 1 stroop each forgive 990 stroops.
+    for i in 1..=10 {
+        let loan_id = approve_new_loan(&s, 100);
+        s.manager.repay(&s.borrower, &loan_id, &1);
+        assert_eq!(s.manager.get_loan(&loan_id).status, LoanStatus::Repaid);
+        assert_eq!(s.manager.get_dust_forgiven(&s.borrower), 99 * i);
+    }
+
+    // The eleventh would forgive another 99 and pass the 1,000-stroop cap.
+    let loan_id = approve_new_loan(&s, 100);
+    assert_eq!(
+        s.manager.try_repay(&s.borrower, &loan_id, &1),
+        Err(Ok(LoanError::DustForgivenessLimitReached))
+    );
+    let loan = s.manager.get_loan(&loan_id);
+    assert_eq!(loan.status, LoanStatus::Approved);
+    assert_eq!(loan.principal_paid, 0);
+    assert_eq!(s.manager.get_dust_forgiven(&s.borrower), 990);
+
+    // Forgiving exactly up to the cap is still allowed.
+    s.manager.repay(&s.borrower, &loan_id, &90);
+    assert_eq!(s.manager.get_loan(&loan_id).status, LoanStatus::Repaid);
+    assert_eq!(s.manager.get_dust_forgiven(&s.borrower), 1_000);
+
+    // Outstanding debt is cleared and the pool booked exactly the forgiven
+    // principal as a loss.
+    assert_eq!(s.manager.get_total_outstanding(&s.token), 0);
+    assert_eq!(
+        s.pool.get_pool_stats(&s.token).total_managed_assets,
+        assets_before - 1_000
+    );
+}
+
+#[test]
+fn test_full_payoff_below_minimum_still_works_after_dust_cap() {
+    let env = Env::default();
+    env.mock_all_auths_allowing_non_root_auth();
+    let s = dust_setup(&env);
+
+    for _ in 0..10 {
+        let loan_id = approve_new_loan(&s, 100);
+        s.manager.repay(&s.borrower, &loan_id, &1);
+    }
+    let assets_after_dust = s.pool.get_pool_stats(&s.token).total_managed_assets;
+
+    // A full payoff below the 1 USDC minimum forgives nothing, so the cap does
+    // not block it.
+    let loan_id = approve_new_loan(&s, 100);
+    s.manager.repay(&s.borrower, &loan_id, &100);
+    assert_eq!(s.manager.get_loan(&loan_id).status, LoanStatus::Repaid);
+    assert_eq!(s.manager.get_dust_forgiven(&s.borrower), 990);
+    assert_eq!(s.manager.get_total_outstanding(&s.token), 0);
+    assert_eq!(
+        s.pool.get_pool_stats(&s.token).total_managed_assets,
+        assets_after_dust
+    );
+}
+
+#[test]
+fn test_dust_cap_is_tracked_per_borrower() {
+    let env = Env::default();
+    env.mock_all_auths_allowing_non_root_auth();
+    let s = dust_setup(&env);
+
+    for _ in 0..10 {
+        let loan_id = approve_new_loan(&s, 100);
+        s.manager.repay(&s.borrower, &loan_id, &1);
+    }
+    assert_eq!(s.manager.get_dust_forgiven(&s.borrower), 990);
+
+    let other = Address::generate(&env);
+    assert_eq!(s.manager.get_dust_forgiven(&other), 0);
+}
+
 #[test]
 fn test_full_payoff_below_one_usdc_is_accepted() {
     let env = Env::default();

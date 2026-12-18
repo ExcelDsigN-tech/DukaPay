@@ -251,6 +251,10 @@ describe("LandingPage", () => {
       "href",
       "/en/lend",
     );
+    expect(within(footer).getByRole("link", { name: L.footer.solvency })).toHaveAttribute(
+      "href",
+      "/en/solvency",
+    );
     expect(within(footer).getByText(L.footer.disclaimer)).toBeInTheDocument();
   });
 });
