@@ -5,19 +5,9 @@ use lending_pool::{LendingPool, LendingPoolClient};
 use libfuzzer_sys::fuzz_target;
 use soroban_sdk::testutils::Address as _;
 use soroban_sdk::token::{Client as TokenClient, StellarAssetClient};
-use soroban_sdk::{Address, Env, IntoVal, Symbol, Val};
+use soroban_sdk::{Address, Env};
 
 const N_USERS: usize = 8;
-
-macro_rules! rcall {
-    ($env:expr, $client:expr, $func:expr, ($($arg:expr),*)) => {
-        $env.try_invoke_contract::<Val, Val>(
-            &$client.address,
-            &Symbol::new($env, $func),
-            ($($arg.clone(),)*).into_val($env)
-        )
-    };
-}
 
 #[derive(Arbitrary, Debug)]
 enum FuzzAction {
@@ -60,6 +50,8 @@ fuzz_target!(|data: FuzzAction| {
     let pool_admin = Address::generate(&env);
     let pool_id = env.register(LendingPool, (&pool_admin,));
     let pool_client = LendingPoolClient::new(&env, &pool_id);
+    // Disable the default 1,440-ledger withdrawal cooldown so withdrawals can succeed in fuzz runs.
+    pool_client.set_withdrawal_cooldown(&0);
 
     // A stable pool of users so separate operations in one run hit the same accounts.
     let users: std::vec::Vec<Address> = (0..N_USERS).map(|_| Address::generate(&env)).collect();
@@ -79,7 +71,7 @@ fuzz_target!(|data: FuzzAction| {
                 return;
             }
 
-            let result = rcall!(&env, pool_client, "deposit", (user, amount));
+            let result = pool_client.try_deposit(&user, &token_id, &amount, &0);
 
             if result.is_ok() {
                 // Verify invariant: deposit should increase user balance
@@ -110,29 +102,48 @@ fuzz_target!(|data: FuzzAction| {
                 None => return,
             };
             // Setup only: skip amounts the token contract itself refuses to mint.
-            if stellar_asset_client.try_mint(&user, &deposit_amount).is_err() {
+            if stellar_asset_client
+                .try_mint(&user, &deposit_amount)
+                .is_err()
+            {
                 return;
             }
-            pool_client.deposit(&user, &token_id, &deposit_amount, &0);
+            if pool_client
+                .try_deposit(&user, &token_id, &deposit_amount, &0)
+                .is_err()
+            {
+                return;
+            }
 
+            let shares_before = pool_client.get_shares(&user, &token_id);
             let balance_before = pool_client.get_deposit(&user, &token_id);
-            let result = rcall!(&env, pool_client, "withdraw", (user, amount));
+            let pool_balance_before = token_client.balance(&pool_id);
+            let result = pool_client.try_withdraw(&user, &token_id, &amount, &0);
 
             if result.is_ok() {
+                let shares_after = pool_client.get_shares(&user, &token_id);
                 let balance_after = pool_client.get_deposit(&user, &token_id);
+                let pool_balance_after = token_client.balance(&pool_id);
 
-                // Verify invariant: balance should decrease by withdrawal amount
+                // Verify invariant: shares decrease by the exact withdrawn share count
                 assert_eq!(
-                    balance_before - amount,
-                    balance_after,
-                    "Balance should decrease by withdrawal amount"
+                    shares_before - amount,
+                    shares_after,
+                    "Shares should decrease by withdrawn share amount"
                 );
                 assert!(balance_after >= 0, "Balance should never be negative");
+                assert!(
+                    balance_after <= balance_before,
+                    "Deposit balance should not increase on withdrawal"
+                );
 
-                // Verify pool token balance
+                // Verify pool token balance matches remaining deposit value
+                assert!(
+                    pool_balance_after < pool_balance_before,
+                    "Pool token balance should decrease after withdrawal"
+                );
                 assert_eq!(
-                    token_client.balance(&pool_id),
-                    deposit_amount - amount,
+                    pool_balance_after, balance_after,
                     "Pool token balance mismatch after withdrawal"
                 );
             }
@@ -158,10 +169,13 @@ fuzz_target!(|data: FuzzAction| {
                     }
 
                     // Setup only: skip amounts the token contract itself refuses to mint.
-                    if stellar_asset_client.try_mint(&user_addr, &op.amount).is_err() {
+                    if stellar_asset_client
+                        .try_mint(&user_addr, &op.amount)
+                        .is_err()
+                    {
                         continue;
                     }
-                    let result = rcall!(&env, pool_client, "deposit", (user_addr, op.amount));
+                    let result = pool_client.try_deposit(&user_addr, &token_id, &op.amount, &0);
                     if result.is_ok() {
                         total_expected_deposits += op.amount;
                     }
@@ -170,18 +184,23 @@ fuzz_target!(|data: FuzzAction| {
                         continue;
                     }
 
-                    // Attempt withdrawal
-                    let result = rcall!(&env, pool_client, "withdraw", (user_addr, op.amount));
+                    // Attempt withdrawal (op.amount is shares)
+                    let pool_before = token_client.balance(&pool_id);
+                    let result = pool_client.try_withdraw(&user_addr, &token_id, &op.amount, &0);
                     if result.is_ok() {
-                        total_expected_deposits -= op.amount;
+                        let withdrawn_assets = pool_before - token_client.balance(&pool_id);
+                        assert!(
+                            withdrawn_assets >= 0,
+                            "Pool token balance must not increase on withdrawal"
+                        );
+                        total_expected_deposits -= withdrawn_assets;
                     } else {
-                        // If it fails, balance should be verified or we just continue
-                        let balance = pool_client.get_deposit(&user_addr, &token_id);
-                        if balance < op.amount {
-                            // Expected failure
-                        } else {
-                            // Unexpected failure (this might happen if auth fails or other logic)
-                        }
+                        // Failed withdrawals must not alter the pool token balance
+                        assert_eq!(
+                            token_client.balance(&pool_id),
+                            pool_before,
+                            "Failed withdrawal must not change pool token balance"
+                        );
                     }
                 }
             }

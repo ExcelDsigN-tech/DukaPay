@@ -68,11 +68,45 @@ test.describe("Landing Page", () => {
     await page.addInitScript(() => window.localStorage.clear());
     await page.goto("/en");
 
-    // The next section has slid over the pinned hero by here.
+    // On browsers supporting view() timelines, the next section has slid over
+    // the pinned hero by here; elsewhere the hero stays static above it.
     await page.evaluate(() => window.scrollTo(0, 2900));
     await page.getByRole("link", { name: "Read the code" }).focus();
     await page.keyboard.press("Shift+Tab");
 
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(100);
+    // In every browser, the focused hero link must be inside the viewport and
+    // not covered by another element.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const el = document.activeElement;
+          if (!(el instanceof HTMLElement)) {
+            return { inViewport: false, uncovered: false };
+          }
+          const rect = el.getBoundingClientRect();
+          const inViewport =
+            rect.width > 0 &&
+            rect.height > 0 &&
+            rect.top >= 0 &&
+            rect.left >= 0 &&
+            rect.bottom <= window.innerHeight &&
+            rect.right <= window.innerWidth;
+          const hit = document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          );
+          const uncovered = hit !== null && (hit === el || el.contains(hit));
+          return { inViewport, uncovered };
+        }),
+      )
+      .toEqual({ inViewport: true, uncovered: true });
+
+    // Where CSS view timelines pin the hero, focus must also scroll back to it.
+    const heroIsPinned = await page.evaluate(() =>
+      CSS.supports("animation-timeline", "view()"),
+    );
+    if (heroIsPinned) {
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(100);
+    }
   });
 });
