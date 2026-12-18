@@ -440,6 +440,7 @@ export function LandingSections() {
                 <FooterLink href={`/${locale}/send-remittance`}>{t("nav.send")}</FooterLink>
                 <FooterLink href={`/${locale}/lend`}>{t("nav.lend")}</FooterLink>
                 <FooterLink href={`/${locale}/kingdom`}>{t("nav.kingdom")}</FooterLink>
+                <FooterLink href={`/${locale}/solvency`}>{t("footer.solvency")}</FooterLink>
               </FooterColumn>
               <FooterColumn title={t("footer.openSource")}>
                 <a

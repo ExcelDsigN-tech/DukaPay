@@ -973,6 +973,7 @@
       "product": "Product",
       "openSource": "Open source",
       "github": "GitHub",
+      "solvency": "Agent solvency",
       "copyright": "© {year} DukaPay",
       "disclaimer": "Testnet only. Not financial advice.",
       "stellarNotice": "“Stellar” is a trademark of the Stellar Development Foundation. DukaPay is independent software, not affiliated with, sponsored or endorsed by the Stellar Development Foundation."

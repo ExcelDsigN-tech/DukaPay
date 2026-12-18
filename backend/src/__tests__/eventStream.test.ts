@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { jest } from '@jest/globals';
 import { Keypair } from '@stellar/stellar-sdk';
+import { ipKeyGenerator } from 'express-rate-limit';
 import { generateJwtToken } from '../services/authService.js';
 
 type MockQueryResult = { rows: unknown[]; rowCount?: number };
@@ -61,6 +62,23 @@ describe('GET /api/events/stream', () => {
       .set(bearer(Keypair.random().publicKey()));
 
     expect(response.status).toBe(403);
+  });
+
+  it('returns 429 when this IP already holds the maximum public solvency streams', async () => {
+    // supertest connects from the loopback address
+    const ip = ipKeyGenerator('::ffff:127.0.0.1');
+    const max = eventStreamService.getMaxPublicSolvencyConnectionsPerIp();
+    for (let i = 0; i < max; i += 1) {
+      eventStreamService.subscribePublicSolvency(
+        { write: jest.fn() } as unknown as import('express').Response,
+        ip,
+      );
+    }
+
+    const response = await request(app).get('/api/events/stream?topic=public-solvency');
+
+    expect(response.status).toBe(429);
+    expect(eventStreamService.getPublicSolvencyConnectionCount(ip)).toBe(max);
   });
 });
 
@@ -327,5 +345,44 @@ describe('EventStreamService', () => {
     expect(publicRes.write).toHaveBeenCalledTimes(1);
     expect(publicRes.write).toHaveBeenCalledWith('data: {"type":"solvency_updated"}\n\n');
     unsubscribe();
+  });
+
+  describe('public solvency connections per IP', () => {
+    const publicRes = () => ({ write: jest.fn() }) as unknown as import('express').Response;
+
+    it('limits one IP but still lets a second IP connect', () => {
+      const max = eventStreamService.getMaxPublicSolvencyConnectionsPerIp();
+      for (let i = 0; i < max; i += 1) {
+        expect(eventStreamService.canOpenPublicSolvencyConnection('203.0.113.1')).toBe(true);
+        eventStreamService.subscribePublicSolvency(publicRes(), '203.0.113.1');
+      }
+
+      expect(eventStreamService.canOpenPublicSolvencyConnection('203.0.113.1')).toBe(false);
+      expect(eventStreamService.canOpenPublicSolvencyConnection('203.0.113.2')).toBe(true);
+      eventStreamService.subscribePublicSolvency(publicRes(), '203.0.113.2');
+      expect(eventStreamService.getConnectionCount().publicSolvency).toBe(max + 1);
+    });
+
+    it('frees the slot when a stream closes, even if close and error both fire', () => {
+      const max = eventStreamService.getMaxPublicSolvencyConnectionsPerIp();
+      const unsubscribes = Array.from({ length: max }, () =>
+        eventStreamService.subscribePublicSolvency(publicRes(), '203.0.113.1'),
+      );
+      expect(eventStreamService.canOpenPublicSolvencyConnection('203.0.113.1')).toBe(false);
+
+      unsubscribes[0]!();
+      unsubscribes[0]!();
+
+      expect(eventStreamService.getPublicSolvencyConnectionCount('203.0.113.1')).toBe(max - 1);
+      expect(eventStreamService.canOpenPublicSolvencyConnection('203.0.113.1')).toBe(true);
+    });
+
+    it('keeps the total cap across many IPs', () => {
+      for (let i = 0; i < 100; i += 1) {
+        eventStreamService.subscribePublicSolvency(publicRes(), `198.51.100.${i}`);
+      }
+
+      expect(eventStreamService.canOpenPublicSolvencyConnection('203.0.113.9')).toBe(false);
+    });
   });
 });
