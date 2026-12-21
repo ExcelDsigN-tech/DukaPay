@@ -5,6 +5,8 @@ import logger from '../utils/logger.js';
 let scheduledTask: cron.ScheduledTask | null = null;
 let inFlight = false;
 
+let infligher = true;
+
 export function startAgentFloatTransferExpiry(): void {
   if (scheduledTask) return;
 
