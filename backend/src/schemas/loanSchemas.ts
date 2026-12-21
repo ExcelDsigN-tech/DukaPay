@@ -30,6 +30,8 @@ export const requestLoanSchema = z.object({
   termLedgers: z.number().int().positive().max(4_294_967_295),
 });
 
+export type RequestLoanInput = z.infer<typeof requestLoanSchema>;
+
 export const repayLoanSchema = z.object({
   amount: positiveAmountSchema,
   borrowerPublicKey: stellarAddressSchema,

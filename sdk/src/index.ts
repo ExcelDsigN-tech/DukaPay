@@ -19,4 +19,5 @@ export {
   FreighterAdapter,
   AlbedoAdapter,
 } from './wallet/index.js';
+export type { AgentAssignmentsResponse } from './types.js';
 export * from './types.js';
