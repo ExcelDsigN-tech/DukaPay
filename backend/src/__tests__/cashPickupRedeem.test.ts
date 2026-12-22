@@ -377,6 +377,21 @@ describe('Cash pickup redeem with one-time code and burn_float (#950)', () => {
     expect(mockValidateBurnFloatTx).not.toHaveBeenCalled();
   });
 
+  it('confirm reports locked, not credited, on the wrong code that locks the claim', async () => {
+    setRedeemClaim({ redeem_attempts: 4 });
+
+    const result = await cashPickupService.confirmRedeemBurnFloat(
+      creditedClaim.id,
+      agentKeypair.publicKey(),
+      'WRONGCOD',
+      signedBurnTx(agentKeypair),
+    );
+
+    expect(redeemClaim.redeem_locked_at).toBeInstanceOf(Date);
+    expect(result.status).toBe('locked');
+    expect(mockSubmitSignedTx).not.toHaveBeenCalled();
+  });
+
   it('uses the cash pickup ready notification type when a claim is credited', async () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ ...creditedClaim, redeem_code: 'NEWCODE' }] });
     const pendingClaim = { ...creditedClaim, status: 'pending_mint' as const };

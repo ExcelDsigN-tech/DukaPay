@@ -546,7 +546,9 @@ export const cashPickupService = {
     // show it, instead of a generic conflict. Nothing is burned while locked.
     if (!check.ok) {
       if (check.reason === 'locked' && check.claim) {
-        return toClaim(check.claim, false, agentAddress);
+        // The row was read before this attempt set redeem_locked_at, so the
+        // status is forced here rather than derived from the stale row.
+        return { ...(await toClaim(check.claim, false, agentAddress)), status: 'locked' };
       }
       throw redeemCheckError(check.reason, check.claim);
     }
