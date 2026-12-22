@@ -2238,3 +2238,37 @@ fn test_decrease_score_rejects_unauthorized_minter() {
     let res = client.try_decrease_score(&user, &50, &Some(unauthorized));
     assert_eq!(res, Err(Ok(NftError::UnauthorizedMinter)));
 }
+
+#[test]
+fn test_update_score_rejects_unauthorized_minter() {
+    let env = Env::default();
+    env.mock_all_auths();
+
+    let admin = Address::generate(&env);
+    let user = Address::generate(&env);
+    let unauthorized_minter = Address::generate(&env);
+    let authorized_minter = Address::generate(&env);
+
+    let contract_id = env.register(RemittanceNFT, (&admin,));
+    let client = RemittanceNFTClient::new(&env, &contract_id);
+
+    client.mint(
+        &user,
+        &500,
+        &create_test_hash(&env, 26),
+        &create_test_uri(&env),
+        &create_test_commitment(&env, 1),
+        &None,
+    );
+
+    // Called directly on the contract, an unregistered minter is rejected on-chain
+    // and the score is left unchanged.
+    let result = client.try_update_score(&user, &usdc(250), &Some(unauthorized_minter));
+    assert_eq!(result, Err(Ok(NftError::UnauthorizedMinter)));
+    assert_eq!(client.get_score(&user), 500);
+
+    // Once the admin authorizes it, the same call succeeds.
+    client.authorize_minter(&authorized_minter);
+    client.update_score(&user, &usdc(250), &Some(authorized_minter));
+    assert_eq!(client.get_score(&user), 502);
+}
