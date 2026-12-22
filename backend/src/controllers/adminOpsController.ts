@@ -75,6 +75,9 @@ export const listUsers = asyncHandler(async (req: Request, res: Response) => {
   const roleFilter = typeof req.query.role === 'string' ? req.query.role : undefined;
   const statusFilter = typeof req.query.status === 'string' ? req.query.status : undefined;
   const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+  if (search !== undefined && search.length > 100) {
+    throw AppError.validation('Search query must be at most 100 characters', 'search');
+  }
   const limit = Math.min(Number(req.query.limit ?? 50), 200);
   const offset = Number(req.query.offset ?? 0);
 

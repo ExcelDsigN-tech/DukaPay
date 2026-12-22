@@ -1,5 +1,6 @@
 import { cacheService } from './cacheService.js';
 import { type PoolClient, query } from '../db/connection.js';
+import { MAX_SCORE, MIN_SCORE } from './scoreDecayService.js';
 import logger from '../utils/logger.js';
 
 /**
@@ -33,7 +34,7 @@ export async function updateUserScoresBulk(
   // Clamped the initial raw value payload insertion step to prevent violating constraints on initial inserts
   const valuePlaceholders = Array.from(
     { length: params.length / 2 },
-    (_, i) => `($${i * 2 + 1}, LEAST(850, GREATEST(300, 500 + $${i * 2 + 2})))`,
+    (_, i) => `($${i * 2 + 1}, LEAST(${MAX_SCORE}, GREATEST(${MIN_SCORE}, 500 + $${i * 2 + 2})))`,
   ).join(', ');
 
   const sql = `
@@ -41,7 +42,7 @@ export async function updateUserScoresBulk(
     VALUES ${valuePlaceholders}
     ON CONFLICT (borrower)
     DO UPDATE SET
-      score = LEAST(850, GREATEST(300, scores.score + (EXCLUDED.score - 500))),
+      score = LEAST(${MAX_SCORE}, GREATEST(${MIN_SCORE}, scores.score + (EXCLUDED.score - 500))),
       updated_at = CURRENT_TIMESTAMP`;
 
   try {

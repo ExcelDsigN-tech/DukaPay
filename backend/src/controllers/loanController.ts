@@ -10,6 +10,7 @@ import {
   rejectLoanSchema,
   markLoanDefaultedSchema,
   contestDefaultSchema,
+  requestLoanSchema,
 } from '../schemas/loanSchemas.js';
 import { createCursorPaginatedResponse, parseCursorQueryParams } from '../utils/pagination.js';
 import logger from '../utils/logger.js';
@@ -842,11 +843,7 @@ export const getLoanAmortizationSchedule = asyncHandler(async (req: Request, res
  * POST /api/loans/request
  */
 export const requestLoan = asyncHandler(async (req: Request, res: Response) => {
-  const { amount, borrowerPublicKey, termLedgers } = req.body as {
-    amount: number;
-    borrowerPublicKey: string;
-    termLedgers: number;
-  };
+  const { amount, borrowerPublicKey, termLedgers } = requestLoanSchema.parse(req.body);
 
   if (borrowerPublicKey !== req.user?.publicKey) {
     throw AppError.forbidden(
