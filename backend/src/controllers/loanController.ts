@@ -10,7 +10,7 @@ import {
   rejectLoanSchema,
   markLoanDefaultedSchema,
   contestDefaultSchema,
-  type RequestLoanInput,
+  requestLoanSchema,
 } from '../schemas/loanSchemas.js';
 import { createCursorPaginatedResponse, parseCursorQueryParams } from '../utils/pagination.js';
 import logger from '../utils/logger.js';
@@ -34,8 +34,6 @@ interface LoanTermConfig {
   defaultFeeRateBps: number;
   ledgerCloseSeconds: number;
 }
-
-type RequestLoanRequest = Request<unknown, unknown, RequestLoanInput>;
 
 function getLoanTermConfig(): LoanTermConfig {
   const defaultTermLedgers = env.DEFAULT_TERM_LEDGERS;
@@ -844,8 +842,8 @@ export const getLoanAmortizationSchedule = asyncHandler(async (req: Request, res
 /**
  * POST /api/loans/request
  */
-export const requestLoan = asyncHandler(async (req: RequestLoanRequest, res: Response) => {
-  const { amount, borrowerPublicKey, termLedgers } = req.body;
+export const requestLoan = asyncHandler(async (req: Request, res: Response) => {
+  const { amount, borrowerPublicKey, termLedgers } = requestLoanSchema.parse(req.body);
 
   if (borrowerPublicKey !== req.user?.publicKey) {
     throw AppError.forbidden(

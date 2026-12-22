@@ -7,13 +7,7 @@ const validateSource = (schema: ZodType, source: ValidationSource) => {
   return (req: Request, _res: Response, next: NextFunction) => {
     try {
       const data = source === 'body' ? req.body : source === 'query' ? req.query : req.params;
-      const parsed = schema.parse(data);
-      Object.defineProperty(req, source, {
-        value: parsed,
-        configurable: true,
-        enumerable: true,
-        writable: true,
-      });
+      schema.parse(data);
       next();
     } catch (error) {
       next(error);
