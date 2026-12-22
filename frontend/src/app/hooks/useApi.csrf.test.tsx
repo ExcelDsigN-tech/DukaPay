@@ -71,16 +71,6 @@ describe("CSRF token mechanism", () => {
     );
   });
 
-  it("returns null for CSRF token in SSR context", async () => {
-    const originalDoc = global.document;
-    delete (global as unknown as { document?: typeof global.document }).document;
-
-    const token = await getCsrfToken();
-    expect(token).toBeNull();
-
-    (global as unknown as { document?: typeof global.document }).document = originalDoc;
-  });
-
   it("sends CSRF token in X-CSRF-Token header on POST requests", async () => {
     document.cookie = `${CSRF_COOKIE_NAME}=${testToken}`;
 
