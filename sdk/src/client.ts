@@ -175,7 +175,7 @@ export class DukaPayClient {
    */
   private async attachNotificationPreferences(): Promise<void> {
     if (!this.session || this.session.notificationPreferences != null) return;
-    let preferences: NotificationPreferences | null = null;
+    let preferences: NotificationPreferences | null;
     try {
       preferences = await this.notifications.getPreferences();
     } catch {

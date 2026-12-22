@@ -231,7 +231,7 @@ async function recordMintFailure(claim: ClaimRow, errorMessage: string): Promise
 
 type RedeemCheck =
   | { ok: true; claim: ClaimRow }
-  | { ok: false; reason: Exclude<CodeCheck, 'ok'>; claim?: ClaimRow };
+  | { ok: false; reason: Exclude<CodeCheck, 'ok'>; claim?: ClaimRow | undefined };
 
 /** Runs the one-time-code check once, returning the claim or the reason it failed. */
 async function resolveRedeemCheck(
