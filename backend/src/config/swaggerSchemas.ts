@@ -516,7 +516,12 @@ export const swaggerSchemas = {
       agentAddress: { type: 'string' },
       amountStroops: { type: 'string', description: 'Amount in stroops (integer string)' },
       amount: { type: 'number' },
-      status: { type: 'string', enum: ['pending_mint', 'credited', 'redeemed', 'failed'] },
+      status: {
+        type: 'string',
+        enum: ['pending_mint', 'credited', 'redeemed', 'failed', 'locked'],
+        description:
+          'A credited claim whose one-time code is locked after too many invalid attempts is reported as `locked`.',
+      },
       redeemCode: {
         type: 'string',
         nullable: true,

@@ -9,7 +9,8 @@ import {
   RemittanceResource,
   ScoresResource,
 } from './resources.js';
-import type { Session, SimulationResult } from './types.js';
+import type { NotificationPreferences, Session, SimulationResult } from './types.js';
+import { DukaPayError } from './errors.js';
 import { assertWallet, type StellarNetwork, type WalletAdapter } from './wallet/index.js';
 
 export interface DukaPayClientOptions {
@@ -62,15 +63,7 @@ export class DukaPayClient {
       token: () => this.session?.token,
       onUnauthorized: async () => {
         if (!this.session?.refreshToken) return null;
-        try {
-          const newSession = await this.auth.refresh(this.session.refreshToken);
-          this.setSession(newSession);
-          return newSession;
-        } catch (err) {
-          // A failed refresh ends the session rather than leaving a dead token.
-          this.setSession(null);
-          throw err;
-        }
+        return this.refreshSession();
       },
       ...opts.http,
     });
@@ -111,6 +104,17 @@ export class DukaPayClient {
     return Boolean(this.session?.token);
   }
 
+  /**
+   * Rotates the access and refresh tokens with the stored refresh token,
+   * keeping the rest of the session (address, scopes, notification
+   * preferences). Clears the session if the refresh fails.
+   */
+  async refresh(): Promise<Session> {
+    const session = await this.refreshSession();
+    await this.attachNotificationPreferences();
+    return this.session ?? session;
+  }
+
   async address(): Promise<string | null> {
     if (this.session?.address) return this.session.address;
     return this.wallet ? this.wallet.getAddress() : null;
@@ -125,7 +129,8 @@ export class DukaPayClient {
       const { signature } = await this.wallet.signMessage(message);
       const session = await this.auth.login({ publicKey: address, message, signature });
       this.setSession(session);
-      return session;
+      await this.attachNotificationPreferences();
+      return this.session ?? session;
     } catch (error) {
       this.setSession(null);
       await this.wallet.disconnect().catch(() => {});
@@ -139,6 +144,45 @@ export class DukaPayClient {
     } finally {
       this.setSession(null);
       await this.wallet?.disconnect().catch(() => {});
+    }
+  }
+
+  /**
+   * Rotates the tokens and merges the result over the current session, so
+   * fields the refresh response omits (address, scopes, notification
+   * preferences) survive. Clears the session if the refresh fails.
+   */
+  private async refreshSession(): Promise<Session> {
+    const refreshToken = this.session?.refreshToken;
+    if (!refreshToken) {
+      throw new DukaPayError('No refresh token available; log in again', { status: 401 });
+    }
+    try {
+      const refreshed = await this.auth.refresh(refreshToken);
+      const merged: Session = { ...this.session, ...refreshed };
+      this.setSession(merged);
+      return merged;
+    } catch (err) {
+      // A failed refresh ends the session rather than leaving a dead token.
+      this.setSession(null);
+      throw err;
+    }
+  }
+
+  /**
+   * Fetches the wallet's notification preferences and stores them on the
+   * session. Best-effort: a failure must not undo a successful login/refresh.
+   */
+  private async attachNotificationPreferences(): Promise<void> {
+    if (!this.session || this.session.notificationPreferences != null) return;
+    let preferences: NotificationPreferences | null = null;
+    try {
+      preferences = await this.notifications.getPreferences();
+    } catch {
+      return;
+    }
+    if (preferences && this.session) {
+      this.setSession({ ...this.session, notificationPreferences: preferences });
     }
   }
 

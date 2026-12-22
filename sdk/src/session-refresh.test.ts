@@ -2,15 +2,40 @@ import { describe, expect, it, vi } from 'vitest';
 import { DukaPayClient } from './client.js';
 import { DukaPayError } from './errors.js';
 import { HttpClient } from './http.js';
-import type { Session } from './types.js';
+import type { NotificationPreferences, Session } from './types.js';
+import type { WalletAdapter } from './wallet/index.js';
+
+const ADDRESS = 'GDZST3XVCDTUJ76ZAV2HA72KYRF5KKDTDQH2CBLFGEXU5PZC3T7KRMHQ';
 
 const SESSION: Session = {
   token: 'access-token',
   refreshToken: 'refresh-token',
   expiresAt: '2099-01-01T00:00:00.000Z',
-  address: 'GDZST3XVCDTUJ76ZAV2HA72KYRF5KKDTDQH2CBLFGEXU5PZC3T7KRMHQ',
+  address: ADDRESS,
   scopes: [],
 };
+
+const PREFERENCES: NotificationPreferences = {
+  emailEnabled: true,
+  smsEnabled: false,
+  phone: null,
+  inAppEnabled: true,
+  perTypeOverrides: { 'loan.approved': true },
+};
+
+function makeWallet(): WalletAdapter {
+  return {
+    id: 'test',
+    name: 'Test Wallet',
+    isAvailable: async () => true,
+    connect: async () => ADDRESS,
+    disconnect: async () => {},
+    getAddress: async () => ADDRESS,
+    getNetwork: async () => 'testnet',
+    signMessage: async () => ({ signature: 'signature', address: ADDRESS }),
+    signTransaction: async (xdr: string) => xdr,
+  };
+}
 
 function json(status: number, body: unknown = { message: 'unauthorized' }): Response {
   return new Response(JSON.stringify(body), {
@@ -118,5 +143,72 @@ describe('401 session refresh', () => {
     );
     const refreshCalls = fetchMock.mock.calls.filter(([input]) => String(input).includes('/auth/refresh'));
     expect(refreshCalls).toHaveLength(1);
+  });
+});
+
+describe('notification preferences across sessions', () => {
+  it('attaches notification preferences after wallet login', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/auth/challenge')) return json(200, { message: 'sign me' });
+      if (url.includes('/auth/login')) return json(200, SESSION);
+      if (url.includes('/notifications/preferences')) return json(200, PREFERENCES);
+      return json(404, { message: 'not found' });
+    });
+    const client = new DukaPayClient({
+      baseUrl: 'https://api.example',
+      wallet: makeWallet(),
+      http: { fetch: fetchMock, timeoutMs: 1_000 },
+    });
+
+    const session = await client.loginWithWallet();
+
+    expect(session.notificationPreferences).toEqual(PREFERENCES);
+    expect(client.getSession()?.notificationPreferences).toEqual(PREFERENCES);
+  });
+
+  it('keeps notification preferences across an explicit refresh', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) return json(200, { ...SESSION, token: 'new-access' });
+      if (url.includes('/notifications/preferences')) return json(200, PREFERENCES);
+      return json(404, { message: 'not found' });
+    });
+    const client = new DukaPayClient({
+      baseUrl: 'https://api.example',
+      http: { fetch: fetchMock, timeoutMs: 1_000 },
+    });
+    client.setSession({ ...SESSION, notificationPreferences: PREFERENCES });
+
+    const session = await client.refresh();
+
+    expect(session.token).toBe('new-access');
+    expect(session.notificationPreferences).toEqual(PREFERENCES);
+    const preferenceCalls = fetchMock.mock.calls.filter(([input]) =>
+      String(input).includes('/notifications/preferences'),
+    );
+    expect(preferenceCalls).toHaveLength(0);
+  });
+
+  it('keeps notification preferences across an automatic 401 refresh', async () => {
+    let requests = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/auth/refresh')) return json(200, { ...SESSION, token: 'fresh' });
+      if (url.includes('/me')) {
+        requests += 1;
+        return requests === 1 ? json(401) : json(200, { ok: true });
+      }
+      return json(404, { message: 'not found' });
+    });
+    const client = new DukaPayClient({
+      baseUrl: 'https://api.example',
+      http: { fetch: fetchMock, timeoutMs: 1_000 },
+    });
+    client.setSession({ ...SESSION, notificationPreferences: PREFERENCES });
+
+    await client.http.get('/me');
+
+    expect(client.getSession()?.notificationPreferences).toEqual(PREFERENCES);
   });
 });

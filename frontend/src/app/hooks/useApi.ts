@@ -299,7 +299,7 @@ export interface CashPickupClaim {
   agentAddress: string;
   amountStroops: string;
   amount: number;
-  status: "pending_mint" | "credited" | "redeemed" | "failed";
+  status: "pending_mint" | "credited" | "redeemed" | "failed" | "locked";
   redeemCode?: string | null;
   mintTxHash?: string | null;
   burnTxHash?: string | null;

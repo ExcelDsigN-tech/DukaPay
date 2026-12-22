@@ -42,17 +42,26 @@ export function CashPickupRedeemPanel({ onRedeemed }: CashPickupRedeemPanelProps
 
       const signedTxXdr = await signTransaction(built.unsignedTxXdr);
 
-      await apiFetch("/agents/cash-pickup/redeem/confirm", {
-        method: "POST",
-        body: JSON.stringify({
-          claimId: activeClaimId,
-          code: code.trim().toUpperCase(),
-          signedTxXdr,
-        }),
-      });
+      const confirmed = await apiFetch<{ data?: { status?: string } }>(
+        "/agents/cash-pickup/redeem/confirm",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            claimId: activeClaimId,
+            code: code.trim().toUpperCase(),
+            signedTxXdr,
+          }),
+        },
+      );
 
-      setMessage(t("cashPickupRedeemed"));
-      setCode("");
+      // A locked claim comes back as a 200 with a `locked` status instead of being
+      // redeemed, so it must not be reported as a successful hand-over.
+      if (confirmed?.data?.status === "locked") {
+        setMessage(t("cashPickupLocked"));
+      } else {
+        setMessage(t("cashPickupRedeemed"));
+        setCode("");
+      }
       await refetch();
       await onRedeemed?.();
     } catch (error) {

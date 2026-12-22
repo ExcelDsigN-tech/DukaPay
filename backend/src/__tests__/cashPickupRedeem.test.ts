@@ -348,6 +348,35 @@ describe('Cash pickup redeem with one-time code and burn_float (#950)', () => {
     expect(redeemClaim.redeem_locked_at).toBeNull();
   });
 
+  it('reports a locked status on the agent claim list only while redeem_locked_at is set', async () => {
+    mockQuery.mockResolvedValueOnce({
+      rows: [
+        { ...creditedClaim, redeem_attempts: 5, redeem_locked_at: new Date() },
+        { ...creditedClaim, id: 'locked-2' },
+      ],
+    });
+
+    const claims = await cashPickupService.getClaimsForAgent(agentKeypair.publicKey());
+
+    expect(claims[0]?.status).toBe('locked');
+    expect(claims[1]?.status).toBe('credited');
+  });
+
+  it('confirm returns the locked status instead of submitting a burn when the claim is locked', async () => {
+    setRedeemClaim({ redeem_attempts: 5, redeem_locked_at: new Date() });
+
+    const result = await cashPickupService.confirmRedeemBurnFloat(
+      creditedClaim.id,
+      agentKeypair.publicKey(),
+      'ABCD2345',
+      signedBurnTx(agentKeypair),
+    );
+
+    expect(result.status).toBe('locked');
+    expect(mockSubmitSignedTx).not.toHaveBeenCalled();
+    expect(mockValidateBurnFloatTx).not.toHaveBeenCalled();
+  });
+
   it('uses the cash pickup ready notification type when a claim is credited', async () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ ...creditedClaim, redeem_code: 'NEWCODE' }] });
     const pendingClaim = { ...creditedClaim, status: 'pending_mint' as const };

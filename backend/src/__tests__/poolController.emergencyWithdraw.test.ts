@@ -17,8 +17,16 @@ jest.unstable_mockModule('../services/sorobanService.js', () => ({
   },
 }));
 
+const mockQuery =
+  jest.fn<
+    (
+      sql: string,
+      params?: unknown[],
+    ) => Promise<{ rows: Record<string, unknown>[]; rowCount: number }>
+  >();
+
 jest.unstable_mockModule('../db/connection.js', () => ({
-  query: jest.fn(),
+  query: mockQuery,
   getClient: jest.fn(),
 }));
 
@@ -45,6 +53,8 @@ describe('emergencyWithdrawFromPool', () => {
   });
 
   it('builds an unsigned emergency withdraw transaction', async () => {
+    // Depositor holds 6,000 shares (stroops) — comfortably above the 500 requested.
+    mockQuery.mockResolvedValue({ rows: [{ balance: '60000000000' }], rowCount: 1 });
     mockBuildEmergencyWithdrawTx.mockResolvedValue({
       unsignedTxXdr: 'AAAAAgAAAAtlbWVyZ2VuY3lfd2l0aGRyYXc=',
       networkPassphrase: 'Test SDF Network ; September 2015',
@@ -108,5 +118,32 @@ describe('emergencyWithdrawFromPool', () => {
 
     expect(mockBuildEmergencyWithdrawTx).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
+  });
+
+  it('rejects a withdrawal larger than the available pool balance', async () => {
+    // Depositor holds only 100 shares, but asks to withdraw 500.
+    mockQuery.mockResolvedValue({ rows: [{ balance: '1000000000' }], rowCount: 1 });
+
+    const req = {
+      body: {
+        depositorPublicKey: 'GDEPOSITOR123',
+        token: 'GTOKEN456',
+        shares: 500,
+      },
+      user: { publicKey: 'GDEPOSITOR123' },
+    } as unknown as Request;
+    const res = createMockResponse();
+    const next = jest.fn<(err?: unknown) => void>();
+
+    emergencyWithdrawFromPool(req, res, next as unknown as NextFunction);
+    await flushAsync();
+
+    expect(mockBuildEmergencyWithdrawTx).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: 400,
+        message: expect.stringContaining('exceeds your available pool balance'),
+      }),
+    );
   });
 });

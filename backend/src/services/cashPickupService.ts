@@ -27,6 +27,13 @@ import { sorobanService } from './sorobanService.js';
 
 export type ClaimStatus = 'pending_mint' | 'credited' | 'redeemed' | 'failed';
 
+/**
+ * Client-facing claim status. A credited claim whose one-time code is locked
+ * after too many invalid attempts is reported as `locked` so the UI can show it
+ * instead of a claim that looks redeemable.
+ */
+export type ClaimViewStatus = ClaimStatus | 'locked';
+
 const MAX_ATTEMPTS = 5;
 export type CodeCheck =
   | 'ok'
@@ -72,7 +79,7 @@ export async function checkRedeemCode(
     }
 
     await db.query('COMMIT'); // commit before the route returns an error
-    return claim && (result === 'ok' || result === 'not_credited') ? { result, claim } : { result };
+    return claim ? { result, claim } : { result };
   } catch (err) {
     await db.query('ROLLBACK');
     throw err;
@@ -96,7 +103,7 @@ export interface RemittanceClaim {
   agentAddress: string;
   amountStroops: string;
   amount: number;
-  status: ClaimStatus;
+  status: ClaimViewStatus;
   redeemCode?: string | null;
   mintTxHash?: string | null;
   burnTxHash?: string | null;
@@ -175,6 +182,9 @@ async function toClaim(
   includeCode: boolean,
   actor: string,
 ): Promise<RemittanceClaim> {
+  // A credited claim locked after too many invalid attempts is surfaced as
+  // `locked`, not `credited`, so callers can tell it apart from a redeemable one.
+  const locked = row.status === 'credited' && row.redeem_locked_at !== null;
   return {
     id: row.id,
     remittanceId: row.remittance_id,
@@ -182,7 +192,7 @@ async function toClaim(
     agentAddress: row.agent_address,
     amountStroops: String(row.amount_stroops),
     amount: Number(stroopsToAmount(BigInt(row.amount_stroops))),
-    status: row.status,
+    status: locked ? 'locked' : row.status,
     ...(includeCode
       ? {
           redeemCode: row.status === 'credited' ? await decryptRedeemCode(row, actor) : null,
@@ -217,6 +227,56 @@ async function recordMintFailure(claim: ClaimRow, errorMessage: string): Promise
     attempts,
     error: errorMessage,
   });
+}
+
+type RedeemCheck =
+  | { ok: true; claim: ClaimRow }
+  | { ok: false; reason: Exclude<CodeCheck, 'ok'>; claim?: ClaimRow };
+
+/** Runs the one-time-code check once, returning the claim or the reason it failed. */
+async function resolveRedeemCheck(
+  claimId: string,
+  agentAddress: string,
+  code: string,
+): Promise<RedeemCheck> {
+  const normalizedCode = code.trim().toUpperCase();
+  const client = await getClient();
+  let check: Awaited<ReturnType<typeof checkRedeemCode>>;
+  try {
+    check = await checkRedeemCode(client, claimId, agentAddress, async (claim) => {
+      const expectedCode = await decryptRedeemCode(claim, agentAddress);
+      return Boolean(expectedCode && constantTimeEquals(expectedCode, normalizedCode));
+    });
+  } finally {
+    client.release();
+  }
+
+  if (check.result === 'ok') {
+    if (!check.claim) throw new Error('Redeem code check succeeded without a claim');
+    return { ok: true, claim: check.claim };
+  }
+  return { ok: false, reason: check.result, claim: check.claim };
+}
+
+function redeemCheckError(reason: Exclude<CodeCheck, 'ok'>, claim?: ClaimRow): AppError {
+  switch (reason) {
+    case 'not_found':
+      return AppError.notFound('Cash pickup claim not found');
+    case 'wrong_agent':
+      return AppError.forbidden('You are not the assigned agent for this claim');
+    case 'redeemed':
+      return AppError.conflict('Claim has already been redeemed');
+    case 'not_credited':
+      return AppError.badRequest(
+        `Claim is ${claim?.status ?? 'not credited'} and cannot be redeemed`,
+      );
+    case 'locked':
+      return AppError.conflict(
+        'Cash pickup claim is locked after too many invalid redemption attempts',
+      );
+    case 'wrong':
+      return AppError.badRequest('Invalid one-time redemption code');
+  }
 }
 
 export const cashPickupService = {
@@ -452,39 +512,9 @@ export const cashPickupService = {
     agentAddress: string,
     code: string,
   ): Promise<ClaimRow> {
-    const normalizedCode = code.trim().toUpperCase();
-    const client = await getClient();
-    let check: Awaited<ReturnType<typeof checkRedeemCode>>;
-    try {
-      check = await checkRedeemCode(client, claimId, agentAddress, async (claim) => {
-        const expectedCode = await decryptRedeemCode(claim, agentAddress);
-        return Boolean(expectedCode && constantTimeEquals(expectedCode, normalizedCode));
-      });
-    } finally {
-      client.release();
-    }
-
-    switch (check.result) {
-      case 'not_found':
-        throw AppError.notFound('Cash pickup claim not found');
-      case 'wrong_agent':
-        throw AppError.forbidden('You are not the assigned agent for this claim');
-      case 'redeemed':
-        throw AppError.conflict('Claim has already been redeemed');
-      case 'not_credited':
-        throw AppError.badRequest(
-          `Claim is ${check.claim?.status ?? 'not credited'} and cannot be redeemed`,
-        );
-      case 'locked':
-        throw AppError.conflict(
-          'Cash pickup claim is locked after too many invalid redemption attempts',
-        );
-      case 'wrong':
-        throw AppError.badRequest('Invalid one-time redemption code');
-      case 'ok':
-        if (!check.claim) throw new Error('Redeem code check succeeded without a claim');
-        return check.claim;
-    }
+    const check = await resolveRedeemCheck(claimId, agentAddress, code);
+    if (check.ok) return check.claim;
+    throw redeemCheckError(check.reason, check.claim);
   },
 
   async buildRedeemBurnFloatTx(claimId: string, agentAddress: string, code: string) {
@@ -510,7 +540,18 @@ export const cashPickupService = {
     code: string,
     signedTxXdr: string,
   ): Promise<RemittanceClaim> {
-    const claim = await this.verifyClaimForRedeem(claimId, agentAddress, code);
+    const check = await resolveRedeemCheck(claimId, agentAddress, code);
+
+    // A locked claim is reported back with the `locked` status so the caller can
+    // show it, instead of a generic conflict. Nothing is burned while locked.
+    if (!check.ok) {
+      if (check.reason === 'locked' && check.claim) {
+        return toClaim(check.claim, false, agentAddress);
+      }
+      throw redeemCheckError(check.reason, check.claim);
+    }
+
+    const claim = check.claim;
 
     // Exactly burn_float(agent, claim amount) on the agent vault, from the agent.
     sorobanService.validateBurnFloatTx(signedTxXdr, agentAddress, BigInt(claim.amount_stroops));

@@ -653,6 +653,8 @@ router.post(
  *     description: >
  *       The signed transaction must be exactly burn_float(agent, claim amount)
  *       on the agent vault. The claim becomes redeemed only after it confirms.
+ *       A claim whose one-time code is locked is returned with a `locked` status
+ *       and no burn is submitted.
  *     tags: [Agent]
  *     security:
  *       - BearerAuth: []
@@ -669,7 +671,9 @@ router.post(
  *               signedTxXdr: { type: string }
  *     responses:
  *       200:
- *         description: Claim redeemed
+ *         description: >
+ *           Claim redeemed, or the claim returned with a `locked` status when its
+ *           one-time code is locked.
  *         content:
  *           application/json:
  *             schema:

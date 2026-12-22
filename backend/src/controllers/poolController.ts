@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { query } from '../db/connection.js';
 import { withStellarAndDbTransaction } from '../db/transaction.js';
 import { AppError } from '../errors/AppError.js';
+import { ErrorCode } from '../errors/errorCodes.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sorobanService } from '../services/sorobanService.js';
 import { cacheService } from '../services/cacheService.js';
@@ -11,7 +12,7 @@ import {
   normalizeYieldHistoryDays,
 } from '../services/yieldHistoryService.js';
 import logger from '../utils/logger.js';
-import { amountToStroops, stroopsToAmount } from '../money/decimal.js';
+import { amountToStroops, stroopsToAmount, toWholeStroops } from '../money/decimal.js';
 import { invalidateOnDeposit, invalidateOnWithdraw } from '../utils/cacheKeys.js';
 import { env } from '../config/env.js';
 
@@ -240,6 +241,45 @@ export const depositToPool = asyncHandler(async (req: Request, res: Response) =>
 });
 
 /**
+ * Net pool position for a depositor (deposits minus withdrawals) as whole
+ * stroops, derived from indexed pool events. Used to reject a withdrawal the
+ * depositor cannot cover before building an on-chain transaction the pool
+ * contract would only revert with a generic `MinAssetsNotMet`.
+ */
+async function getDepositorAvailableBalanceStroops(depositorPublicKey: string): Promise<bigint> {
+  const result = await query(
+    `SELECT
+       COALESCE(SUM(CASE WHEN event_type = 'Deposit' THEN CAST(amount AS NUMERIC) ELSE 0 END), 0)
+         - COALESCE(SUM(CASE WHEN event_type = 'Withdraw' THEN CAST(amount AS NUMERIC) ELSE 0 END), 0)
+       AS balance
+     FROM contract_events
+     WHERE event_type IN ('Deposit', 'Withdraw')
+       AND address = $1`,
+    [depositorPublicKey],
+  );
+  return toWholeStroops(result.rows[0]?.balance);
+}
+
+/**
+ * Reject a withdrawal larger than the depositor's available pool balance with
+ * an explicit message, instead of letting the on-chain call revert with an
+ * opaque `MinAssetsNotMet` error the user cannot act on.
+ */
+async function assertWithdrawalWithinBalance(
+  depositorPublicKey: string,
+  amount: number,
+): Promise<void> {
+  const availableStroops = await getDepositorAvailableBalanceStroops(depositorPublicKey);
+  const requestedStroops = amountToStroops(amount);
+  if (requestedStroops > availableStroops) {
+    throw AppError.badRequest(
+      `Withdrawal amount ${stroopsToAmount(requestedStroops)} exceeds your available pool balance of ${stroopsToAmount(availableStroops)}`,
+      ErrorCode.INSUFFICIENT_BALANCE,
+    );
+  }
+}
+
+/**
  * POST /api/pool/build-withdraw
  * Build an unsigned LendingPool withdraw transaction.
  */
@@ -260,6 +300,8 @@ export const withdrawFromPool = asyncHandler(async (req: Request, res: Response)
   if (depositorPublicKey !== req.user?.publicKey) {
     throw AppError.forbidden('depositorPublicKey must match your authenticated wallet');
   }
+
+  await assertWithdrawalWithinBalance(depositorPublicKey, amount);
 
   const result = await sorobanService.buildWithdrawTx(
     depositorPublicKey,
@@ -303,6 +345,8 @@ export const emergencyWithdrawFromPool = asyncHandler(async (req: Request, res: 
   if (depositorPublicKey !== req.user?.publicKey) {
     throw AppError.forbidden('depositorPublicKey must match your authenticated wallet');
   }
+
+  await assertWithdrawalWithinBalance(depositorPublicKey, shares);
 
   const result = await sorobanService.buildEmergencyWithdrawTx(
     depositorPublicKey,
