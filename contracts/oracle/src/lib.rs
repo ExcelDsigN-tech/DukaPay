@@ -799,6 +799,66 @@ mod test {
         );
     }
 
+    // ── InsufficientSources ──────────────────────────────────────────────────
+
+    #[test]
+    fn one_fresh_source_is_insufficient() {
+        let (env, oracle_id, asset) = setup();
+        submit(
+            &env,
+            &oracle_id,
+            symbol_short!("pyth"),
+            asset.clone(),
+            10_000_000,
+        )
+        .unwrap();
+        assert_eq!(
+            get_price_result(&env, &oracle_id, asset),
+            Err(OracleError::InsufficientSources)
+        );
+    }
+
+    #[test]
+    fn two_fresh_sources_return_a_price() {
+        let (env, oracle_id, asset) = setup();
+        for source in [symbol_short!("pyth"), symbol_short!("chain")] {
+            submit(&env, &oracle_id, source, asset.clone(), 10_000_000).unwrap();
+        }
+        assert_eq!(get_price_result(&env, &oracle_id, asset), Ok(10_000_000));
+    }
+
+    #[test]
+    fn price_reverts_to_insufficient_when_one_of_two_sources_goes_stale() {
+        let (env, oracle_id, asset) = setup();
+        for source in [symbol_short!("pyth"), symbol_short!("chain")] {
+            submit(&env, &oracle_id, source, asset.clone(), 10_000_000).unwrap();
+        }
+
+        // Only `chain` keeps reporting, which also keeps the aggregate fresh, so
+        // the failure below cannot be mistaken for `StalePrice`.
+        bump(&env, MAX_SOURCE_AGE_SECS);
+        submit(
+            &env,
+            &oracle_id,
+            symbol_short!("chain"),
+            asset.clone(),
+            10_000_000,
+        )
+        .unwrap();
+
+        // `pyth` is exactly at the age limit and still counts.
+        assert_eq!(
+            get_price_result(&env, &oracle_id, asset.clone()),
+            Ok(10_000_000)
+        );
+
+        bump(&env, 1);
+        assert_eq!(
+            get_price_result(&env, &oracle_id, asset),
+            Err(OracleError::InsufficientSources)
+        );
+    }
+
     #[test]
     fn unauthorized_source_rejected() {
         let (env, oracle_id, asset) = setup();
