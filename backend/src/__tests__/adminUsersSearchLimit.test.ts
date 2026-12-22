@@ -19,6 +19,15 @@ const createMockResponse = (): Response =>
     json: jest.fn().mockReturnThis(),
   }) as unknown as Response;
 
+const flushAsync = async (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+const callListUsers = async (req: Request, res: Response): Promise<jest.Mock> => {
+  const next = jest.fn();
+  listUsers(req, res, next as unknown as NextFunction);
+  await flushAsync();
+  return next;
+};
+
 const createMockRequest = (overrides: Partial<Request> = {}): Request =>
   ({
     query: {},
@@ -60,9 +69,10 @@ describe('Admin Users Search Length Limit', () => {
     });
     const res = createMockResponse();
 
-    await listUsers(req, res);
+    const next = await callListUsers(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(200);
+    expect(next).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ users: expect.any(Array) }));
   });
 
   it('should reject search query of 101 characters with 400', async () => {
@@ -73,9 +83,13 @@ describe('Admin Users Search Length Limit', () => {
     });
     const res = createMockResponse();
 
-    await listUsers(req, res);
+    const next = await callListUsers(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(400);
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 400, errorCode: 'VALIDATION_ERROR', field: 'search' }),
+    );
+    expect(res.json).not.toHaveBeenCalled();
+    expect(mockQuery).not.toHaveBeenCalled();
   });
 
   it('should accept request without search parameter', async () => {
@@ -90,8 +104,9 @@ describe('Admin Users Search Length Limit', () => {
     });
     const res = createMockResponse();
 
-    await listUsers(req, res);
+    const next = await callListUsers(req, res);
 
-    expect(res.status).toHaveBeenCalledWith(200);
+    expect(next).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ users: expect.any(Array) }));
   });
 });
