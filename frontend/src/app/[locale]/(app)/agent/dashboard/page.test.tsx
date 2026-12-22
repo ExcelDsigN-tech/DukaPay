@@ -101,4 +101,19 @@ describe("Agent dashboard vault availability", () => {
     expect(screen.getByText("Collateral ratio")).toBeInTheDocument();
     expect(screen.getByText("200.00%")).toBeInTheDocument();
   });
+
+  it("shows an em dash instead of zero for metrics that cannot be computed", () => {
+    mockDashboardData = {
+      ...dashboardData(false, 0),
+      floatUtilization: { totalFloat: 0, allocated: 0, utilizationPct: 0 },
+      collateralRatio: { totalCollateral: 0, totalDebt: 0, ratio: 0 },
+    };
+
+    renderWithIntl(<AgentDashboardPage />);
+
+    // Float utilization and collateral ratio both have a zero denominator here,
+    // so they must read as unavailable rather than a misleading 0.00%.
+    expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("0.00%")).not.toBeInTheDocument();
+  });
 });

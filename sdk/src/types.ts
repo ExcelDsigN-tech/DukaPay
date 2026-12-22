@@ -31,6 +31,12 @@ export interface Session {
   expiresAt: string;
   address: Address;
   scopes: string[];
+  /**
+   * The wallet's notification preferences. `/auth/login` and `/auth/refresh`
+   * do not return them, so the client attaches them at login and carries them
+   * across refreshes instead of dropping them.
+   */
+  notificationPreferences?: NotificationPreferences | null;
 }
 
 // ── Loans ─────────────────────────────────────────────────────────────────────

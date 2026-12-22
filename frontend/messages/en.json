@@ -654,7 +654,8 @@
     "cashPickupCodePlaceholder": "8-character code",
     "cashPickupRedeemButton": "Hand over cash and sign",
     "cashPickupMissingInput": "Select a claim and enter the recipient's one-time code.",
-    "cashPickupRedeemed": "Cash pickup redeemed and float settled"
+    "cashPickupRedeemed": "Cash pickup redeemed and float settled",
+    "cashPickupLocked": "This claim is locked after too many invalid codes. An admin must unlock it before it can be redeemed."
   },
   "Governance": {
     "title": "Governance console",

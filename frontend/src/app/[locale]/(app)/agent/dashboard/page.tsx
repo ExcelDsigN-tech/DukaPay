@@ -12,7 +12,8 @@ import { AgentApplicationPanel } from "../../../../components/agent/AgentApplica
 import { useAgentVaultStream } from "../../../../hooks/useAgentVaultStream";
 import { Button } from "../../../../components/ui/Button";
 
-function formatPercent(value: number): string {
+function formatPercent(value: number | null): string {
+  if (value == null || !Number.isFinite(value)) return "—";
   return `${value.toFixed(2)}%`;
 }
 
@@ -68,6 +69,13 @@ export default function AgentDashboardPage() {
     vault?.available && vault.maxFloat > 0
       ? Math.min(100, (vault.float / vault.maxFloat) * 100)
       : 0;
+
+  // A zero denominator means the metric cannot be computed yet, not that it is 0.
+  // Render an em dash for those instead of a misleading "0.00%".
+  const floatUtilizationPct =
+    data && data.floatUtilization.totalFloat > 0 ? data.floatUtilization.utilizationPct : null;
+  const collateralRatioPct =
+    data && data.collateralRatio.totalDebt > 0 ? data.collateralRatio.ratio * 100 : null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-10">
@@ -178,13 +186,21 @@ export default function AgentDashboardPage() {
               </dl>
               <Figure
                 label={t("floatUtilization")}
-                value={formatPercent(data.floatUtilization.utilizationPct)}
-                sub={`${formatCurrency(data.floatUtilization.allocated, locale)} / ${formatCurrency(data.floatUtilization.totalFloat, locale)}`}
+                value={formatPercent(floatUtilizationPct)}
+                sub={
+                  floatUtilizationPct === null
+                    ? "—"
+                    : `${formatCurrency(data.floatUtilization.allocated, locale)} / ${formatCurrency(data.floatUtilization.totalFloat, locale)}`
+                }
               />
               <Figure
                 label={t("collateralRatio")}
-                value={formatPercent(data.collateralRatio.ratio * 100)}
-                sub={`${formatCurrency(data.collateralRatio.totalCollateral, locale)} / ${formatCurrency(data.collateralRatio.totalDebt, locale)}`}
+                value={formatPercent(collateralRatioPct)}
+                sub={
+                  collateralRatioPct === null
+                    ? "—"
+                    : `${formatCurrency(data.collateralRatio.totalCollateral, locale)} / ${formatCurrency(data.collateralRatio.totalDebt, locale)}`
+                }
               />
             </div>
           </section>
