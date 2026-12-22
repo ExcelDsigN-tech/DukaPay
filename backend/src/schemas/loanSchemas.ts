@@ -52,7 +52,14 @@ export const submitTxSchema = z.object({
 });
 
 export const depositCollateralSchema = z.object({
-  amount: positiveAmountSchema,
+  amount: z
+    .number()
+    .positive('Amount must be positive')
+    .lt(1e15, 'Amount is too large')
+    .refine(
+      (n) => Number.isInteger(n),
+      'Collateral must be in whole USDC units (no decimal places)',
+    ),
   borrowerPublicKey: stellarAddressSchema,
 });
 
