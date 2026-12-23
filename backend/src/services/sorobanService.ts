@@ -1546,11 +1546,15 @@ class SorobanService {
       fee: BASE_FEE,
       networkPassphrase: this.getNetworkPassphrase(),
     })
-      .addOperation(Operation.invokeContractFunction({
-        contract: this.getLendingPoolContractId(),
-        function: 'get_shares',
-        args: [provider, token].map((address) => nativeToScVal(Address.fromString(address), { type: 'address' })),
-      }))
+      .addOperation(
+        Operation.invokeContractFunction({
+          contract: this.getLendingPoolContractId(),
+          function: 'get_shares',
+          args: [provider, token].map((address) =>
+            nativeToScVal(Address.fromString(address), { type: 'address' }),
+          ),
+        }),
+      )
       .setTimeout(30)
       .build();
     const simulation = await server.simulateTransaction(tx);

@@ -11,7 +11,14 @@ const mockBuildEmergencyWithdrawTx =
   >();
 
 const mockGetShares = jest.fn<() => Promise<bigint>>();
-const mockBuildWithdrawTx = jest.fn<(provider: string, token: string, shares: bigint) => Promise<{ unsignedTxXdr: string; networkPassphrase: string }>>();
+const mockBuildWithdrawTx =
+  jest.fn<
+    (
+      provider: string,
+      token: string,
+      shares: bigint,
+    ) => Promise<{ unsignedTxXdr: string; networkPassphrase: string }>
+  >();
 
 jest.unstable_mockModule('../services/sorobanService.js', () => ({
   sorobanService: {
@@ -35,7 +42,8 @@ jest.unstable_mockModule('../services/cacheService.js', () => ({
   },
 }));
 
-const { emergencyWithdrawFromPool, withdrawFromPool } = await import('../controllers/poolController.js');
+const { emergencyWithdrawFromPool, withdrawFromPool } =
+  await import('../controllers/poolController.js');
 
 const flushAsync = async (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
@@ -127,22 +135,33 @@ for (const [handler, field, builder] of [
       jest.clearAllMocks();
       builder.mockResolvedValue({ unsignedTxXdr: 'xdr', networkPassphrase: 'test' });
     });
-    it.each([4_999_999_999n, 5_000_000_000n, 5_000_000_001n])('checks available shares %s', async (available) => {
-      mockGetShares.mockResolvedValue(available);
-      const req = { body: { depositorPublicKey: 'GUSER', token: 'TOKEN', [field]: 500 }, user: { publicKey: 'GUSER' } } as unknown as Request;
-      const next = jest.fn();
-      handler(req, createMockResponse(), next as unknown as NextFunction);
-      await flushAsync();
-      if (available < 5_000_000_000n) {
-        expect(builder).not.toHaveBeenCalled();
-        expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400, errorCode: 'INSUFFICIENT_BALANCE' }));
-      } else {
-        expect(builder).toHaveBeenCalledWith('GUSER', 'TOKEN', 5_000_000_000n);
-      }
-    });
+    it.each([4_999_999_999n, 5_000_000_000n, 5_000_000_001n])(
+      'checks available shares %s',
+      async (available) => {
+        mockGetShares.mockResolvedValue(available);
+        const req = {
+          body: { depositorPublicKey: 'GUSER', token: 'TOKEN', [field]: 500 },
+          user: { publicKey: 'GUSER' },
+        } as unknown as Request;
+        const next = jest.fn();
+        handler(req, createMockResponse(), next as unknown as NextFunction);
+        await flushAsync();
+        if (available < 5_000_000_000n) {
+          expect(builder).not.toHaveBeenCalled();
+          expect(next).toHaveBeenCalledWith(
+            expect.objectContaining({ statusCode: 400, errorCode: 'INSUFFICIENT_BALANCE' }),
+          );
+        } else {
+          expect(builder).toHaveBeenCalledWith('GUSER', 'TOKEN', 5_000_000_000n);
+        }
+      },
+    );
     it('does not build when the balance read fails', async () => {
       mockGetShares.mockRejectedValue(new Error('RPC unavailable'));
-      const req = { body: { depositorPublicKey: 'GUSER', token: 'TOKEN', [field]: 500 }, user: { publicKey: 'GUSER' } } as unknown as Request;
+      const req = {
+        body: { depositorPublicKey: 'GUSER', token: 'TOKEN', [field]: 500 },
+        user: { publicKey: 'GUSER' },
+      } as unknown as Request;
       const next = jest.fn();
       handler(req, createMockResponse(), next as unknown as NextFunction);
       await flushAsync();

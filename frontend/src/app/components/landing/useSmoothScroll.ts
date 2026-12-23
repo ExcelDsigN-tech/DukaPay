@@ -10,18 +10,18 @@ export function useSmoothScroll() {
     let unmounted = false;
     // Loaded on demand so it stays off the critical path.
     const start = () => {
-    void import("lenis").then(({ default: Lenis }) => {
-      if (unmounted) return;
-      const lenis = new Lenis({
-        autoRaf: true,
-        lerp: 0.08,
-        wheelMultiplier: 0.85,
-        anchors: true,
-        // Dialogs scroll themselves.
-        prevent: (node) => node.closest('dialog, [role="dialog"]') !== null,
+      void import("lenis").then(({ default: Lenis }) => {
+        if (unmounted) return;
+        const lenis = new Lenis({
+          autoRaf: true,
+          lerp: 0.08,
+          wheelMultiplier: 0.85,
+          anchors: true,
+          // Dialogs scroll themselves.
+          prevent: (node) => node.closest('dialog, [role="dialog"]') !== null,
+        });
+        stop = () => lenis.destroy();
       });
-      stop = () => lenis.destroy();
-    });
     };
     window.addEventListener("wheel", start, { once: true, passive: true });
     return () => {

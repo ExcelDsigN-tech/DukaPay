@@ -240,7 +240,11 @@ export const depositToPool = asyncHandler(async (req: Request, res: Response) =>
   });
 });
 
-async function validateWithdrawalShares(provider: string, token: string, requested: bigint): Promise<void> {
+async function validateWithdrawalShares(
+  provider: string,
+  token: string,
+  requested: bigint,
+): Promise<void> {
   const available = await sorobanService.getShares(provider, token);
   if (requested > available) {
     throw AppError.badRequest(
@@ -274,11 +278,7 @@ export const withdrawFromPool = asyncHandler(async (req: Request, res: Response)
 
   const requestedShares = amountToStroops(amount);
   await validateWithdrawalShares(depositorPublicKey, token, requestedShares);
-  const result = await sorobanService.buildWithdrawTx(
-    depositorPublicKey,
-    token,
-    requestedShares,
-  );
+  const result = await sorobanService.buildWithdrawTx(depositorPublicKey, token, requestedShares);
 
   // Invalidate stale pool stats cache now that a withdrawal has been initiated
   await invalidateOnWithdraw(depositorPublicKey);
