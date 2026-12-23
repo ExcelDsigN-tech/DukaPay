@@ -21,20 +21,18 @@ jobs:
       - name: Run npm audit for backend
         working-directory: ./backend
         run: |
-          npm audit --audit-level=high --production
-          if [ $? -ne 0 ]; then
+          npm audit --audit-level=high --omit=dev || {
             echo "High or critical vulnerabilities found in backend dependencies"
             exit 1
-          fi
+          }
 
       - name: Run npm audit for frontend
         working-directory: ./frontend
         run: |
-          npm audit --audit-level=high --production
-          if [ $? -ne 0 ]; then
+          npm audit --audit-level=high --omit=dev || {
             echo "High or critical vulnerabilities found in frontend dependencies"
             exit 1
-          fi
+          }
 
   cargo-audit:
     name: Cargo Audit

@@ -1588,6 +1588,68 @@ class SorobanService {
   }
 
   /**
+   * Reads a depositor's LendingPool share balance for a token.
+   * Returns the raw contract value in stroops as bigint.
+   */
+  async getShares(providerAddress: string, tokenAddress?: string): Promise<bigint> {
+    const server = this.getRpcServer();
+    const token = tokenAddress ?? this.getPoolTokenAddress();
+    const poolId = this.getLendingPoolContractId();
+    const passphrase = this.getNetworkPassphrase();
+    const source = this.getScoreReadSourceKeypair();
+
+    const account = await server.getAccount(source.publicKey());
+    const providerScVal = nativeToScVal(Address.fromString(providerAddress), {
+      type: 'address',
+    });
+    const tokenScVal = nativeToScVal(Address.fromString(token), {
+      type: 'address',
+    });
+
+    const tx = new TransactionBuilder(account, {
+      fee: BASE_FEE,
+      networkPassphrase: passphrase,
+    })
+      .addOperation(
+        Operation.invokeContractFunction({
+          contract: poolId,
+          function: 'get_shares',
+          args: [providerScVal, tokenScVal],
+        }),
+      )
+      .setTimeout(30)
+      .build();
+
+    const simulation = await server.simulateTransaction(tx);
+    if ('error' in simulation) {
+      throw AppError.internal(`Failed to simulate get_shares: ${simulation.error}`);
+    }
+
+    const retval = simulation.result?.retval;
+    if (!retval) {
+      throw AppError.internal('No shares returned by lending pool');
+    }
+
+    const nativeShares = scValToNative(retval);
+    try {
+      const shares =
+        typeof nativeShares === 'bigint'
+          ? nativeShares
+          : typeof nativeShares === 'number' && Number.isSafeInteger(nativeShares)
+            ? BigInt(nativeShares)
+            : typeof nativeShares === 'string'
+              ? BigInt(nativeShares)
+              : null;
+      if (shares === null || shares < 0n) {
+        throw new Error('invalid shares');
+      }
+      return shares;
+    } catch {
+      throw AppError.internal('Invalid on-chain shares returned');
+    }
+  }
+
+  /**
    * Reads the current available liquidity from the pool token.
    * This calls the token's balance function for the lending pool contract.
    */

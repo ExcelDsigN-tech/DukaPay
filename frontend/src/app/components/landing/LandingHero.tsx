@@ -4,7 +4,7 @@ import { ThemeToggle } from "../ui/ThemeToggle";
 import { ConnectButton } from "./ConnectButton";
 import { btnBase, btnPrimary } from "./buttonStyles";
 import { HeroAccent } from "./HeroAccent";
-import { LandingScrollAids } from "./LandingScrollAids";
+import { DeferredLandingScrollAids } from "./DeferredLandingScrollAids";
 import { LandingMobileMenu } from "./LandingMobileMenu";
 import { LandingNavMenu } from "./LandingNavMenu";
 import { ShopFront } from "./ShopFront";
@@ -112,7 +112,7 @@ export function LandingHero() {
         </div>
       </div>
 
-      <LandingScrollAids
+      <DeferredLandingScrollAids
         ctaId={HERO_CTA}
         trackId={HERO_TRACK}
         mobileCta={t("hero.mobileCta")}

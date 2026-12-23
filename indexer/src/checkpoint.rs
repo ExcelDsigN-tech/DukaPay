@@ -7,6 +7,16 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
+#[cfg(feature = "postgres")]
+fn postgres_ledger_to_u32(value: i64, shard: u32, contract: &str) -> Result<u32> {
+    u32::try_from(value).map_err(|_| {
+        anyhow::anyhow!(
+            "invalid checkpoint last_ledger {value} for shard {shard}, contract {contract}: expected a value from 0 to {}",
+            u32::MAX
+        )
+    })
+}
+
 /// Checkpoint store contract. Implemented for a file and for Postgres; the
 /// concrete backend is selected at startup and wrapped in [`AnyCheckpointStore`].
 #[allow(async_fn_in_trait)]
@@ -104,7 +114,8 @@ impl CheckpointStore for PgCheckpointStore {
         .bind(contract)
         .fetch_optional(&self.pool)
         .await?;
-        Ok(row.map(|(l,)| l as u32))
+        row.map(|(ledger,)| postgres_ledger_to_u32(ledger, shard, contract))
+            .transpose()
     }
 
     async fn save(&self, shard: u32, contract: &str, ledger: u32) -> Result<()> {
@@ -158,6 +169,20 @@ impl AnyCheckpointStore {
 mod tests {
     use super::*;
     use tempfile::NamedTempFile;
+
+    #[cfg(feature = "postgres")]
+    #[test]
+    fn postgres_checkpoint_ledger_conversion() {
+        assert_eq!(postgres_ledger_to_u32(1234, 7, "CABC").unwrap(), 1234);
+
+        let negative = postgres_ledger_to_u32(-1, 7, "CABC").unwrap_err();
+        assert!(negative.to_string().contains("shard 7"));
+        assert!(negative.to_string().contains("contract CABC"));
+
+        let overflow = postgres_ledger_to_u32(u32::MAX as i64 + 1, 9, "COVERFLOW").unwrap_err();
+        assert!(overflow.to_string().contains("shard 9"));
+        assert!(overflow.to_string().contains("contract COVERFLOW"));
+    }
 
     // ── Round-trip ────────────────────────────────────────────────────────────
 

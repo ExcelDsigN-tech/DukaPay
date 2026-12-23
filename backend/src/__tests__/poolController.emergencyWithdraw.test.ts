@@ -9,10 +9,12 @@ const mockBuildEmergencyWithdrawTx =
       shares: number,
     ) => Promise<{ unsignedTxXdr: string; networkPassphrase: string }>
   >();
+const mockGetShares = jest.fn<(provider: string, token?: string) => Promise<bigint>>();
 
 jest.unstable_mockModule('../services/sorobanService.js', () => ({
   sorobanService: {
     buildEmergencyWithdrawTx: mockBuildEmergencyWithdrawTx,
+    getShares: mockGetShares,
     getSharePrice: jest.fn(),
   },
 }));
@@ -42,6 +44,7 @@ const createMockResponse = (): Response =>
 describe('emergencyWithdrawFromPool', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetShares.mockResolvedValue(10_000_000_000n);
   });
 
   it('builds an unsigned emergency withdraw transaction', async () => {
@@ -74,6 +77,56 @@ describe('emergencyWithdrawFromPool', () => {
       unsignedTxXdr: 'AAAAAgAAAAtlbWVyZ2VuY3lfd2l0aGRyYXc=',
       networkPassphrase: 'Test SDF Network ; September 2015',
     });
+  });
+
+  it('allows shares equal to the on-chain balance', async () => {
+    mockGetShares.mockResolvedValue(5_000_000_000n);
+    mockBuildEmergencyWithdrawTx.mockResolvedValue({
+      unsignedTxXdr: 'equal',
+      networkPassphrase: 'Test SDF Network ; September 2015',
+    });
+    const req = {
+      body: { depositorPublicKey: 'GDEPOSITOR123', token: 'GTOKEN456', shares: 500 },
+      user: { publicKey: 'GDEPOSITOR123' },
+    } as unknown as Request;
+    const res = createMockResponse();
+    const next = jest.fn<(err?: unknown) => void>();
+
+    emergencyWithdrawFromPool(req, res, next as unknown as NextFunction);
+    await flushAsync();
+
+    expect(mockBuildEmergencyWithdrawTx).toHaveBeenCalled();
+  });
+
+  it('rejects shares above the on-chain balance', async () => {
+    mockGetShares.mockResolvedValue(4_999_999_999n);
+    const req = {
+      body: { depositorPublicKey: 'GDEPOSITOR123', token: 'GTOKEN456', shares: 500 },
+      user: { publicKey: 'GDEPOSITOR123' },
+    } as unknown as Request;
+    const next = jest.fn<(err?: unknown) => void>();
+
+    emergencyWithdrawFromPool(req, createMockResponse(), next as unknown as NextFunction);
+    await flushAsync();
+
+    expect(mockBuildEmergencyWithdrawTx).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 400, errorCode: 'INSUFFICIENT_BALANCE' }),
+    );
+  });
+
+  it('does not build when the share read fails', async () => {
+    mockGetShares.mockRejectedValue(new Error('RPC unavailable'));
+    const req = {
+      body: { depositorPublicKey: 'GDEPOSITOR123', token: 'GTOKEN456', shares: 500 },
+      user: { publicKey: 'GDEPOSITOR123' },
+    } as unknown as Request;
+    const next = jest.fn<(err?: unknown) => void>();
+
+    emergencyWithdrawFromPool(req, createMockResponse(), next as unknown as NextFunction);
+    await flushAsync();
+
+    expect(mockBuildEmergencyWithdrawTx).not.toHaveBeenCalled();
   });
 
   it('rejects when depositorPublicKey does not match JWT', async () => {

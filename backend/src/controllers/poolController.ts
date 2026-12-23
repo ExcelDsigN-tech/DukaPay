@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { query } from '../db/connection.js';
 import { withStellarAndDbTransaction } from '../db/transaction.js';
 import { AppError } from '../errors/AppError.js';
+import { ErrorCode } from '../errors/errorCodes.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sorobanService } from '../services/sorobanService.js';
 import { cacheService } from '../services/cacheService.js';
@@ -11,7 +12,7 @@ import {
   normalizeYieldHistoryDays,
 } from '../services/yieldHistoryService.js';
 import logger from '../utils/logger.js';
-import { amountToStroops, stroopsToAmount } from '../money/decimal.js';
+import { amountToStroops, fromStroops, stroopsToAmount } from '../money/decimal.js';
 import { invalidateOnDeposit, invalidateOnWithdraw } from '../utils/cacheKeys.js';
 import { env } from '../config/env.js';
 
@@ -261,10 +262,19 @@ export const withdrawFromPool = asyncHandler(async (req: Request, res: Response)
     throw AppError.forbidden('depositorPublicKey must match your authenticated wallet');
   }
 
+  const requestedShares = amountToStroops(amount);
+  const availableShares = await sorobanService.getShares(depositorPublicKey, token);
+  if (requestedShares > availableShares) {
+    throw AppError.badRequest(
+      `Requested ${fromStroops(requestedShares)} shares exceeds available ${fromStroops(availableShares)} shares`,
+      ErrorCode.INSUFFICIENT_BALANCE,
+    );
+  }
+
   const result = await sorobanService.buildWithdrawTx(
     depositorPublicKey,
     token,
-    amountToStroops(amount),
+    requestedShares,
   );
 
   // Invalidate stale pool stats cache now that a withdrawal has been initiated
@@ -304,10 +314,19 @@ export const emergencyWithdrawFromPool = asyncHandler(async (req: Request, res: 
     throw AppError.forbidden('depositorPublicKey must match your authenticated wallet');
   }
 
+  const requestedShares = amountToStroops(shares);
+  const availableShares = await sorobanService.getShares(depositorPublicKey, token);
+  if (requestedShares > availableShares) {
+    throw AppError.badRequest(
+      `Requested ${fromStroops(requestedShares)} shares exceeds available ${fromStroops(availableShares)} shares`,
+      ErrorCode.INSUFFICIENT_BALANCE,
+    );
+  }
+
   const result = await sorobanService.buildEmergencyWithdrawTx(
     depositorPublicKey,
     token,
-    amountToStroops(shares),
+    requestedShares,
   );
 
   logger.info('Emergency withdraw transaction built', {
