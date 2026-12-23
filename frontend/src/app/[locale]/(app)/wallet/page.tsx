@@ -9,6 +9,7 @@ import { PaginationControls } from "../../../components/ui/PaginationControls";
 import { Spinner } from "../../../components/global_ui/Spinner";
 import { TransactionsSkeleton } from "../../../components/skeletons/TransactionsSkeleton";
 import { ErrorBoundary } from "../../../components/global_ui/ErrorBoundary";
+import { formatExactAmount } from "../../../utils/amount";
 import { downloadCsv, rowsToCsv } from "../../../utils/csv";
 import {
   useWalletStore,
@@ -212,8 +213,7 @@ function BalancesPanel({ address, horizonUrl }: { address: string; horizonUrl: s
   }
 
   function formatBalance(b: HorizonBalance): string {
-    const num = parseFloat(b.balance);
-    return isNaN(num) ? b.balance : num.toLocaleString(locale, { maximumFractionDigits: 7 });
+    return formatExactAmount(b.balance, locale);
   }
 
   return (
@@ -314,7 +314,7 @@ function HistoryPanel({
   function paymentAmount(p: HorizonPayment): string {
     if (!p.amount) return "—";
     const asset = p.asset_type === "native" ? "XLM" : (p.asset_code ?? "");
-    return `${parseFloat(p.amount).toLocaleString(locale, { maximumFractionDigits: 7 })} ${asset}`;
+    return `${formatExactAmount(p.amount, locale)} ${asset}`;
   }
 
   function exportCsv() {

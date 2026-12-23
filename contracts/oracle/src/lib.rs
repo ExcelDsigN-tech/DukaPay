@@ -486,7 +486,11 @@ impl Oracle {
             }
         }
         let agg_key = DataKey::Aggregate(asset.clone());
-        if let Some(agg) = env.storage().instance().get::<_, AggregateState>(&agg_key) {
+        if let Some(agg) = env
+            .storage()
+            .persistent()
+            .get::<_, AggregateState>(&agg_key)
+        {
             if agg.price > 0 && now.saturating_sub(agg.ts) <= MAX_SOURCE_AGE_SECS {
                 return Some(agg.price);
             }
@@ -561,10 +565,10 @@ impl Oracle {
 
         // Accept and fold into the aggregate + TWAP series.
         let agg_key = DataKey::Aggregate(asset.clone());
-        Self::bump_persistent_ttl(&env, &agg_key);
         env.storage()
-            .instance()
+            .persistent()
             .set(&agg_key, &AggregateState { price, ts: now });
+        Self::bump_persistent_ttl(&env, &agg_key);
         Self::push_aggregate(&env, &asset, now, price);
 
         env.events().publish(
@@ -584,7 +588,7 @@ impl Oracle {
         let agg_key = DataKey::Aggregate(asset.clone());
         let agg: AggregateState = env
             .storage()
-            .instance()
+            .persistent()
             .get(&agg_key)
             .ok_or(OracleError::NotInitialized)?;
         if now.saturating_sub(agg.ts) > MAX_SOURCE_AGE_SECS {
@@ -629,6 +633,7 @@ fn sort_in_place(arr: &mut Vec<i128>) {
 #[cfg(test)]
 mod test {
     use super::*;
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
     use soroban_sdk::testutils::{Address as _, Ledger, LedgerInfo};
     use soroban_sdk::{symbol_short, vec, Env, IntoVal, Val};
 
@@ -797,6 +802,108 @@ mod test {
             get_price_result(&env, &oracle_id, asset.clone()),
             Err(OracleError::StalePrice)
         );
+    }
+
+    // ── InsufficientSources ──────────────────────────────────────────────────
+
+    #[test]
+    fn one_fresh_source_is_insufficient() {
+        let (env, oracle_id, asset) = setup();
+        submit(
+            &env,
+            &oracle_id,
+            symbol_short!("pyth"),
+            asset.clone(),
+            10_000_000,
+        )
+        .unwrap();
+        assert_eq!(
+            get_price_result(&env, &oracle_id, asset),
+            Err(OracleError::InsufficientSources)
+        );
+    }
+
+    #[test]
+    fn two_fresh_sources_return_a_price() {
+        let (env, oracle_id, asset) = setup();
+        for source in [symbol_short!("pyth"), symbol_short!("chain")] {
+            submit(&env, &oracle_id, source, asset.clone(), 10_000_000).unwrap();
+        }
+        assert_eq!(get_price_result(&env, &oracle_id, asset), Ok(10_000_000));
+    }
+
+    #[test]
+    fn price_reverts_to_insufficient_when_one_of_two_sources_goes_stale() {
+        let (env, oracle_id, asset) = setup();
+        for source in [symbol_short!("pyth"), symbol_short!("chain")] {
+            submit(&env, &oracle_id, source, asset.clone(), 10_000_000).unwrap();
+        }
+
+        // Only `chain` keeps reporting, which also keeps the aggregate fresh, so
+        // the failure below cannot be mistaken for `StalePrice`.
+        bump(&env, MAX_SOURCE_AGE_SECS);
+        submit(
+            &env,
+            &oracle_id,
+            symbol_short!("chain"),
+            asset.clone(),
+            10_000_000,
+        )
+        .unwrap();
+
+        // `pyth` is exactly at the age limit and still counts.
+        assert_eq!(
+            get_price_result(&env, &oracle_id, asset.clone()),
+            Ok(10_000_000)
+        );
+
+        bump(&env, 1);
+        assert_eq!(
+            get_price_result(&env, &oracle_id, asset),
+            Err(OracleError::InsufficientSources)
+        );
+    }
+
+    #[test]
+    fn aggregate_outlives_instance_ttl_bumps_in_persistent_storage() {
+        let (env, oracle_id, asset) = setup();
+        // Realistic TTL limits; `setup` zeroes them out.
+        env.ledger().with_mut(|li| {
+            li.min_persistent_entry_ttl = 1_000;
+            li.max_entry_ttl = 3_110_400;
+        });
+        let client = OracleClient::new(&env, &oracle_id);
+        for source in [symbol_short!("pyth"), symbol_short!("chain")] {
+            client.submit_price(&source, &asset, &10_000_000);
+        }
+
+        let agg_key = DataKey::Aggregate(asset.clone());
+        env.as_contract(&oracle_id, || {
+            assert!(!env.storage().instance().has(&agg_key));
+            assert!(env.storage().persistent().has(&agg_key));
+            // Extended on write, well past the 1_000-ledger minimum.
+            assert_eq!(env.storage().persistent().get_ttl(&agg_key), 518_400);
+        });
+
+        // Unrelated activity keeps only the instance alive while the ledger
+        // moves past the minimum TTL an un-extended entry would have had.
+        for _ in 0..5 {
+            env.as_contract(&oracle_id, || {
+                env.storage().instance().extend_ttl(1_000, 1_000);
+            });
+            env.ledger().with_mut(|li| li.sequence_number += 500);
+            assert!(!client.is_paused());
+        }
+
+        env.as_contract(&oracle_id, || {
+            assert!(env.storage().instance().get_ttl() <= 1_000);
+            // Bumping the instance does not touch the aggregate's own TTL.
+            assert_eq!(
+                env.storage().persistent().get_ttl(&agg_key),
+                518_400 - 2_500
+            );
+        });
+        assert_eq!(client.get_price(&asset), 10_000_000);
     }
 
     #[test]

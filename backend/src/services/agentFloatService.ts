@@ -5,6 +5,7 @@ import logger from '../utils/logger.js';
 import { sorobanService } from './sorobanService.js';
 import { toStroops } from '../money/decimal.js';
 import { env } from '../config/env.js';
+import { assertCircuitBreakerClosed } from '../middleware/pauseGuard.js';
 import { reconcileAgentFloatTransfer } from './agentFloatReconciliation.js';
 
 export interface InitiateTransferInput {
@@ -288,6 +289,10 @@ export class AgentFloatService {
     unsignedTxXdr?: string;
   }> {
     const { transferId, approver, userRole } = input;
+
+    // Block value-moving work while the circuit breaker is tripped, before the
+    // approval changes any state or an on-chain transaction is built.
+    assertCircuitBreakerClosed();
 
     // Lock the transfer row for the duration of the read-decide-write
     // sequence below, so a concurrent approval can't act on the same stale
@@ -607,6 +612,7 @@ export class AgentFloatService {
       throw AppError.internal('AGENT_VAULT_CONTRACT_ID is not configured');
     }
 
+    assertCircuitBreakerClosed();
     const result = await sorobanService.buildTransferToAgentTx(
       transfer.from_agent,
       transfer.to_agent,
