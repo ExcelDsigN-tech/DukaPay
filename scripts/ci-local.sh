@@ -162,6 +162,7 @@ guards() {
   step guards "i18n parity";         node scripts/check-i18n-parity.mjs
   step guards "i18n keys";           node scripts/check-i18n-keys.mjs
   step guards "asset sizes";         node scripts/check-asset-sizes.mjs
+  step guards "license checker";     node --test scripts/check-licenses.test.mjs
 }
 
 contracts() {

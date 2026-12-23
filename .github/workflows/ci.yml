@@ -560,6 +560,8 @@ jobs:
         run: node scripts/check-i18n-keys.mjs
       - name: Check public asset sizes
         run: node scripts/check-asset-sizes.mjs
+      - name: Test the license checker
+        run: node --test scripts/check-licenses.test.mjs
       - name: How to fix
         if: failure()
         run: |
