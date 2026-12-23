@@ -418,9 +418,18 @@ export class ScoresResource {
     return this.http.get(`/score/${address}`);
   }
 
-  history(address: string): Promise<ScoreHistory> {
+  /** Credit score history for a wallet from `GET /score/{address}/history`. */
+  getScoreHistory(address: string): Promise<ScoreHistory> {
     validateStellarAddress(address, 'address');
     return this.http.get(`/score/${address}/history`);
+  }
+
+  /**
+   * @deprecated Use `getScoreHistory()`. Kept because published SDK consumers
+   * may still call the older name.
+   */
+  history(address: string): Promise<ScoreHistory> {
+    return this.getScoreHistory(address);
   }
 
   nft(address: string): Promise<ScoreNFT> {
