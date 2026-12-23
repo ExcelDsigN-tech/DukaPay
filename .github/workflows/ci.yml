@@ -535,7 +535,9 @@ jobs:
         run: node scripts/check-prod-flags.mjs
       - name: Check existing migrations are unchanged
         if: github.event_name == 'pull_request'
-        run: node scripts/check-migrations-immutable.mjs origin/${{ github.base_ref }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/check-migrations-immutable.mjs "origin/$BASE_REF"
       - name: How to fix
         if: failure()
         run: |
