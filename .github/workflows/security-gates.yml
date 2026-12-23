@@ -117,11 +117,10 @@ jobs:
 
   npm-audit:
     name: npm audit
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    # Blocking on pull requests; scheduled runs stay non-blocking and feed the
-    # weekly report.
-    continue-on-error: ${{ github.event_name != 'pull_request' }}
+    # Blocking on pull requests and pushes to main; scheduled runs stay
+    # non-blocking and feed the weekly report.
+    continue-on-error: ${{ github.event_name == 'schedule' }}
     strategy:
       fail-fast: false
       matrix:
@@ -140,11 +139,10 @@ jobs:
 
   cargo-audit:
     name: cargo audit
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    # Blocking on pull requests; scheduled runs stay non-blocking and feed the
-    # weekly report.
-    continue-on-error: ${{ github.event_name != 'pull_request' }}
+    # Blocking on pull requests and pushes to main; scheduled runs stay
+    # non-blocking and feed the weekly report.
+    continue-on-error: ${{ github.event_name == 'schedule' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master; toolchain pinned below to match contracts/rust-toolchain.toml
