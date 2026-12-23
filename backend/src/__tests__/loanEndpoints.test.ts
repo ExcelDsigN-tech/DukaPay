@@ -130,7 +130,7 @@ const bearer = (publicKey: string) => ({
 const bearerWithScopes = (publicKey: string, scopes: string[]) => ({
   Authorization: `Bearer ${jwt.sign(
     { publicKey, role: 'borrower', scopes },
-    process.env.JWT_SECRET!,
+    process.env.JWT_SECRET!, // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- test-only secret set at the top of this file
     { algorithm: 'HS256', expiresIn: '1h' },
   )}`,
 });
@@ -745,6 +745,22 @@ describe('POST /api/loans/:loanId/build-release-collateral', () => {
       .send({ borrowerPublicKey: TEST_BORROWER });
 
     expect(response.status).toBe(403);
+  });
+
+  it('returns 403 and does not build the transaction when borrowerPublicKey is another wallet', async () => {
+    const otherBorrower = Keypair.random().publicKey();
+    mockedQuery.mockResolvedValueOnce({
+      rows: [{ address: TEST_BORROWER }],
+    });
+
+    const response = await request(app)
+      .post('/api/loans/1/build-release-collateral')
+      .set(bearer(TEST_BORROWER))
+      .send({ borrowerPublicKey: otherBorrower });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('BORROWER_MISMATCH');
+    expect(mockBuildReleaseCollateralTx).not.toHaveBeenCalled();
   });
 });
 

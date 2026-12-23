@@ -76,7 +76,7 @@ const { default: app } = await import('../app.js');
 const bearer = (publicKey: string) => ({
   Authorization: `Bearer ${jwt.sign(
     { publicKey, role: 'borrower', scopes: ['write:remittances'] },
-    process.env.JWT_SECRET!,
+    process.env.JWT_SECRET!, // nosemgrep: javascript.jsonwebtoken.security.jwt-hardcode.hardcoded-jwt-secret -- test-only secret set at the top of this file
     { algorithm: 'HS256', expiresIn: '1h' },
   )}`,
 });

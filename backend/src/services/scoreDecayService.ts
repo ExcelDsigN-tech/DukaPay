@@ -5,6 +5,8 @@ import { env } from '../config/env.js';
 
 export const MIN_SCORE = 300;
 export const MAX_SCORE = 850;
+/** Score a borrower without a `scores` row starts from. */
+export const NEW_BORROWER_BASE_SCORE = 500;
 
 // Configurable half-life per event type (days)
 // Default: 30 days for repayment-type events, 90 days for default-type events

@@ -86,6 +86,12 @@ impl AuditAnchor {
     pub fn get_root(env: Env, epoch: u64) -> Option<BytesN<32>> {
         env.storage().persistent().get(&DataKey::Root(epoch))
     }
+
+    /// Number of leaves anchored with the root of `epoch`, or `None` when the
+    /// epoch has not been anchored.
+    pub fn get_leaf_count(env: Env, epoch: u64) -> Option<u32> {
+        env.storage().persistent().get(&DataKey::LeafCount(epoch))
+    }
 }
 
 #[cfg(test)]
@@ -121,6 +127,21 @@ mod test {
     fn get_root_returns_none_for_unanchored_epoch() {
         let (_env, client, _owner) = setup();
         assert_eq!(client.get_root(&99), None);
+    }
+
+    #[test]
+    fn get_leaf_count_returns_count_for_anchored_epoch() {
+        let (env, client, _owner) = setup();
+        client.anchor(&1, &BytesN::from_array(&env, &[7; 32]), &3);
+        client.anchor(&2, &BytesN::from_array(&env, &[8; 32]), &12);
+        assert_eq!(client.get_leaf_count(&1), Some(3));
+        assert_eq!(client.get_leaf_count(&2), Some(12));
+    }
+
+    #[test]
+    fn get_leaf_count_returns_none_for_unanchored_epoch() {
+        let (_env, client, _owner) = setup();
+        assert_eq!(client.get_leaf_count(&99), None);
     }
 
     #[test]

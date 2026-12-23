@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { query } from '../db/connection.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { parseNonNegativeInt } from '../utils/queryHelpers.js';
 import { AppError } from '../errors/AppError.js';
 import { cacheService } from '../services/cacheService.js';
 import { sorobanService } from '../services/sorobanService.js';
@@ -78,8 +79,8 @@ export const listUsers = asyncHandler(async (req: Request, res: Response) => {
   if (search !== undefined && search.length > 100) {
     throw AppError.validation('Search query must be at most 100 characters', 'search');
   }
-  const limit = Math.min(Number(req.query.limit ?? 50), 200);
-  const offset = Number(req.query.offset ?? 0);
+  const limit = Math.min(parseNonNegativeInt(req, 'limit', 50), 200);
+  const offset = parseNonNegativeInt(req, 'offset', 0);
 
   const params: unknown[] = [];
   const conditions: string[] = [];

@@ -432,6 +432,23 @@ export function getCurrentPauseState(): PauseState {
 }
 
 /**
+ * Guard for value-moving operations that must check the circuit breaker
+ * before they build or submit an on-chain call. Uses the same synced pause
+ * state as `pauseGuard`, and rejects with the standard breaker message when
+ * contract operations are paused.
+ */
+export function assertCircuitBreakerClosed(): void {
+  if (globalPauseState.isPaused) {
+    logger.warn('Circuit breaker tripped; blocking value-moving operation', {
+      reason: globalPauseState.reason,
+      source: globalPauseState.source,
+      contracts: globalPauseState.contracts,
+    });
+    throw AppError.serviceUnavailable('Circuit breaker tripped');
+  }
+}
+
+/**
  * Health summary of the pause guard for `/health/deep`. `ok` while the state is
  * being read from the database; any fallback is `degraded` because the enforced
  * state may be stale; `unknown` before the first load.
