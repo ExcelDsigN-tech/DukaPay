@@ -1538,6 +1538,33 @@ class SorobanService {
     }
   }
 
+  /** Read the provider's token-specific LP shares in stroops. */
+  async getShares(provider: string, token: string): Promise<bigint> {
+    const server = this.getRpcServer();
+    const account = await server.getAccount(this.getScoreReadSourceKeypair().publicKey());
+    const tx = new TransactionBuilder(account, {
+      fee: BASE_FEE,
+      networkPassphrase: this.getNetworkPassphrase(),
+    })
+      .addOperation(Operation.invokeContractFunction({
+        contract: this.getLendingPoolContractId(),
+        function: 'get_shares',
+        args: [provider, token].map((address) => nativeToScVal(Address.fromString(address), { type: 'address' })),
+      }))
+      .setTimeout(30)
+      .build();
+    const simulation = await server.simulateTransaction(tx);
+    if ('error' in simulation) {
+      throw AppError.internal(`Failed to simulate get_shares: ${simulation.error}`);
+    }
+    const retval = simulation.result?.retval;
+    const shares = retval ? scValToNative(retval) : undefined;
+    if (typeof shares !== 'bigint' || shares < 0n) {
+      throw AppError.internal('Invalid on-chain share balance returned');
+    }
+    return shares;
+  }
+
   /**
    * Reads the current LP share price from the LendingPool contract.
    * Returns the on-chain value scaled by SHARE_PRICE_SCALE (1_000_000 = 1.0).

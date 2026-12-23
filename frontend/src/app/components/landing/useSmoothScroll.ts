@@ -9,6 +9,7 @@ export function useSmoothScroll() {
     let stop: (() => void) | undefined;
     let unmounted = false;
     // Loaded on demand so it stays off the critical path.
+    const start = () => {
     void import("lenis").then(({ default: Lenis }) => {
       if (unmounted) return;
       const lenis = new Lenis({
@@ -21,7 +22,10 @@ export function useSmoothScroll() {
       });
       stop = () => lenis.destroy();
     });
+    };
+    window.addEventListener("wheel", start, { once: true, passive: true });
     return () => {
+      window.removeEventListener("wheel", start);
       unmounted = true;
       stop?.();
     };

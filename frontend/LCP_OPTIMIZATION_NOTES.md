@@ -24,3 +24,7 @@ Reduce initial JS bundle size on home page:
 
 Profile hero paint timing on PR branch with lighthouse-ci workflow_dispatch.
 Target: LCP ≤ 2500ms with no CSP budget changes.
+
+## Follow-up (#1077)
+
+Defer Lenis download and initialization until the first wheel interaction, and reduce the network diagram's prefetch margin to avoid competing with hero paint. The server-rendered heading, CSP and budget remain unchanged. Lighthouse measurements and workflow dispatch are pending; no improvement is claimed without measurement.
