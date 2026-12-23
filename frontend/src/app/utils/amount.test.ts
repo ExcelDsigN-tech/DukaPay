@@ -1,4 +1,5 @@
 import {
+  formatExactAmount,
   getAssetDecimals,
   getPrecisionError,
   hasInvalidPrecision,
@@ -31,6 +32,29 @@ describe("amount utils", () => {
     it("returns null when precision exceeds decimals", () => {
       expect(toStroops("1.234", 2)).toBeNull();
       expect(toStroops("0.00000001", 7)).toBeNull();
+    });
+  });
+
+  describe("formatExactAmount", () => {
+    it("keeps every digit of amounts a float would misround", () => {
+      expect(formatExactAmount("12345678901.1234567")).toBe("12,345,678,901.1234567");
+      // Largest amount Stellar can hold (int64 max stroops).
+      expect(formatExactAmount("922337203685.4775807")).toBe("922,337,203,685.4775807");
+    });
+
+    it("uses the locale's separators", () => {
+      expect(formatExactAmount("12345678901.1234567", "es")).toBe("12.345.678.901,1234567");
+    });
+
+    it("drops trailing zeros and keeps the smallest unit", () => {
+      expect(formatExactAmount("100.0000000")).toBe("100");
+      expect(formatExactAmount("1234.5000000")).toBe("1,234.5");
+      expect(formatExactAmount("0.0000001")).toBe("0.0000001");
+    });
+
+    it("falls back to the raw string for invalid input", () => {
+      expect(formatExactAmount("not-a-number")).toBe("not-a-number");
+      expect(formatExactAmount("")).toBe("");
     });
   });
 

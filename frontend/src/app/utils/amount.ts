@@ -109,6 +109,23 @@ export function fromStroops(value: bigint, decimals = STROOP_DECIMALS): string {
   return `${negative ? "-" : ""}${whole.toString()}.${fraction}`;
 }
 
+/**
+ * Format an exact decimal string (e.g. a Horizon balance) with locale grouping
+ * and up to 7 fraction digits, never converting it to a float. Input that is
+ * not a valid amount is returned unchanged.
+ */
+export function formatExactAmount(value: string, locale = "en-US"): string {
+  const stroops = toStroops(value);
+  if (stroops === null) {
+    return value;
+  }
+
+  // Intl.NumberFormat reads decimal strings exactly, unlike a `number`.
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: STROOP_DECIMALS }).format(
+    fromStroops(stroops) as Intl.StringNumericLiteral,
+  );
+}
+
 export function buildAmountHelperText(
   value: string,
   asset = "XLM",

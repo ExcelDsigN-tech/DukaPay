@@ -53,3 +53,16 @@ helpers that extend TTL for:
 
 This keeps long-lived protocol state renewable while preserving the correct storage class for each
 key.
+
+## Oracle Storage Tiers
+
+> Added 2026-12-23 for #1069. Covers `contracts/oracle` only; the audit date and commit at the top
+> still apply to the contracts listed in the summary.
+
+| Key | Tier | Notes |
+|---|---|---|
+| `Admin`, `PendingAdmin`, `AdminProposedAt`, `Paused`, `CircuitBreaker`, `Sources`, `SourceAddress(source)` | `instance` | Contract-wide configuration, bounded in size |
+| `Aggregate(asset)` | `persistent` | Last accepted price. TTL extended on every `submit_price`. Moved from `instance`, which grew with every asset and was loaded on every call |
+| `TwapSeries(asset)` | `persistent` | At most 120 samples. TTL extended on every `submit_price` |
+| `Sample(asset, source)` | `persistent` | TTL extended on every `submit_price` from that source |
+| `SourceList(asset)` | `persistent` | TTL extended only when a new source first submits for the asset |
