@@ -67,11 +67,12 @@ jobs:
           toolchain: stable
 
       - name: Install cargo-cyclonedx
-        run: cargo install cargo-cyclonedx
+        run: cargo install cargo-cyclonedx --version 0.5.10 --locked
 
       - name: Generate SBOM for contracts
         working-directory: ./contracts
-        run: cargo cyclonedx --format json --output-cdx
+        # Writes one bom.json per contract crate.
+        run: cargo cyclonedx --format json --override-filename bom
 
       - name: Upload SBOM artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -80,7 +81,7 @@ jobs:
           path: |
             backend/sbom-backend.json
             frontend/sbom-frontend.json
-            contracts/bom.json
+            contracts/*/bom.json
 
   lockfile-integrity:
     name: Lockfile Integrity Check
