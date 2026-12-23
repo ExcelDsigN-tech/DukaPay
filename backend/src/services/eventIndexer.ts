@@ -14,6 +14,7 @@ import { pubsubService } from './pubsubService.js';
 import { notificationService, type NotificationType } from './notificationService.js';
 import { sorobanService } from './sorobanService.js';
 import { updateUserScoresBulk } from './scoresService.js';
+import { NEW_BORROWER_BASE_SCORE } from './scoreDecayService.js';
 import { AppError } from '../errors/AppError.js';
 import { recordIndexerLedgers } from '../middleware/metrics.js';
 import { setPauseState } from '../middleware/pauseGuard.js';
@@ -23,10 +24,6 @@ import { reconcileAgentFloatTransfer } from './agentFloatReconciliation.js';
 import { cacheService } from './cacheService.js';
 import { CacheKeys } from '../utils/cacheKeys.js';
 import { PUBLIC_SOLVENCY_REFRESH_EVENTS } from '../utils/solvencyEvents.js';
-
-// Score a borrower without a scores row starts from the same baseline used by
-// updateUserScoresBulk's insert path.
-const NEW_BORROWER_BASE_SCORE = 500;
 
 const EVENT_TYPE_ALIASES: Record<string, WebhookEventType> = {
   Mint: 'NFTMinted',
