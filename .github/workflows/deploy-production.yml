@@ -29,8 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate confirmation input
+        env:
+          CONFIRM_MAINNET: ${{ inputs.confirm_mainnet }}
         run: |
-          if [ "${{ inputs.confirm_mainnet }}" != "deploy-mainnet" ]; then
+          if [ "$CONFIRM_MAINNET" != "deploy-mainnet" ]; then
             echo "::error::You must type 'deploy-mainnet' to confirm mainnet deployment"
             exit 1
           fi
