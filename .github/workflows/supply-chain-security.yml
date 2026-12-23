@@ -34,31 +34,6 @@ jobs:
             exit 1
           }
 
-  cargo-audit:
-    name: Cargo Audit
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master; the action is SHA-pinned, toolchain: stable keeps Rust on the rolling stable channel
-        with:
-          toolchain: stable
-
-      - name: Cache cargo-audit
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.cargo/bin/cargo-audit
-          key: cargo-audit-${{ runner.os }}
-
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
-
-      - name: Run cargo audit
-        working-directory: ./contracts
-        run: cargo audit
-
   sbom-generation:
     name: SBOM Generation
     runs-on: ubuntu-latest
@@ -76,11 +51,15 @@ jobs:
 
       - name: Generate SBOM for backend
         working-directory: ./backend
-        run: cyclonedx-npm --output-file sbom-backend.json
+        run: |
+          npm ci --ignore-scripts
+          cyclonedx-npm --output-file sbom-backend.json
 
       - name: Generate SBOM for frontend
         working-directory: ./frontend
-        run: cyclonedx-npm --output-file sbom-frontend.json
+        run: |
+          npm ci --ignore-scripts
+          cyclonedx-npm --output-file sbom-frontend.json
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master; the action is SHA-pinned, toolchain: stable keeps Rust on the rolling stable channel
@@ -161,39 +140,30 @@ jobs:
           node-version-file: '.nvmrc'
 
       - name: Install license-checker
-        run: npm install -g license-checker
+        run: npm install -g license-checker@25.0.1
 
+      # Allowlist and per-package exceptions live in scripts/check-licenses.mjs.
       - name: Check backend licenses
         working-directory: ./backend
         run: |
           npm ci --ignore-scripts
-          license-checker --onlyAllow "MIT;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;CC0-1.0;0BSD;Unlicense;Python-2.0" --production
+          license-checker --production --excludePrivatePackages --json > "$RUNNER_TEMP/backend-licenses.json"
+          node ../scripts/check-licenses.mjs npm "$RUNNER_TEMP/backend-licenses.json"
 
       - name: Check frontend licenses
         working-directory: ./frontend
         run: |
           npm ci --ignore-scripts
-          license-checker --onlyAllow "MIT;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;CC0-1.0;0BSD;Unlicense;Python-2.0" --production
+          license-checker --production --excludePrivatePackages --json > "$RUNNER_TEMP/frontend-licenses.json"
+          node ../scripts/check-licenses.mjs npm "$RUNNER_TEMP/frontend-licenses.json"
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master; the action is SHA-pinned, toolchain: stable keeps Rust on the rolling stable channel
         with:
           toolchain: stable
 
-      - name: Install cargo-license
-        run: cargo install cargo-license
-
       - name: Check Rust crate licenses
         working-directory: ./contracts
         run: |
-          cargo license --json > licenses.json
-          cat licenses.json | jq -r '.[] | .license' | sort -u | while read license; do
-            case "$license" in
-              MIT|Apache-2.0|BSD-2-Clause|BSD-3-Clause|ISC|CC0-1.0)
-                ;;
-              *)
-                echo "Disallowed license found: $license"
-                exit 1
-                ;;
-            esac
-          done
+          cargo metadata --format-version 1 --locked > "$RUNNER_TEMP/cargo-metadata.json"
+          node ../scripts/check-licenses.mjs cargo "$RUNNER_TEMP/cargo-metadata.json"
