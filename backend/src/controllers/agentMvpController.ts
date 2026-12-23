@@ -8,6 +8,7 @@ import { CacheKeys } from '../utils/cacheKeys.js';
 import { AppError } from '../errors/AppError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { assertCircuitBreakerClosed } from '../middleware/pauseGuard.js';
 import { query } from '../db/connection.js';
 import { env } from '../config/env.js';
 import {
@@ -57,6 +58,9 @@ function requireOperator(req: Request): string {
 
 function translateVaultError(error: unknown): unknown {
   const message = error instanceof Error ? error.message : String(error);
+  if (/CircuitBreakerTripped|Error\(Contract, #14\)/.test(message)) {
+    return AppError.serviceUnavailable('Circuit breaker tripped');
+  }
   if (/SolvencyViolated|Error\(Contract, #8\)/.test(message)) {
     return AppError.withCode(ErrorCode.SOLVENCY_VIOLATED);
   }
@@ -126,6 +130,7 @@ export const buildAgentVaultAction = (
       source = agent;
     }
     let result: Awaited<ReturnType<typeof sorobanService.buildAgentVaultTx>>;
+    assertCircuitBreakerClosed();
     try {
       result = await sorobanService.buildAgentVaultTx(
         source,

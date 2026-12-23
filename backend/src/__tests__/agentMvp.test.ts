@@ -103,6 +103,7 @@ const { default: agentRoutes } = await import('../routes/agentRoutes.js');
 const { errorHandler } = await import('../middleware/errorHandler.js');
 const { generateJwtToken } = await import('../services/authService.js');
 const { sorobanService } = await import('../services/sorobanService.js');
+const { setPauseState } = await import('../middleware/pauseGuard.js');
 
 function buildApp() {
   const app = express();
@@ -225,6 +226,46 @@ describe('POST /api/agents/vault', () => {
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('SOLVENCY_VIOLATED');
     spy.mockRestore();
+  });
+
+  describe('circuit breaker', () => {
+    afterEach(async () => {
+      await setPauseState(false, [], 'test reset');
+    });
+
+    it('blocks collateral actions with "Circuit breaker tripped" when the breaker is tripped', async () => {
+      await setPauseState(true, [], 'test breaker');
+      const spy = jest.spyOn(sorobanService, 'buildAgentVaultTx');
+
+      const res = await vaultAction(AGENT, 'withdraw-collateral');
+
+      expect(res.status).toBe(503);
+      expect(res.body.message).toBe('Circuit breaker tripped');
+      expect(res.body.error.message).toBe('Circuit breaker tripped');
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    });
+
+    it('allows collateral actions when the breaker is not tripped', async () => {
+      await setPauseState(false, [], 'test reset');
+
+      const res = await vaultAction(AGENT, 'deposit-collateral');
+
+      expect(res.status).toBe(200);
+    });
+
+    it('maps an on-chain CircuitBreakerTripped error to the breaker message', async () => {
+      await setPauseState(false, [], 'test reset');
+      const spy = jest
+        .spyOn(sorobanService, 'buildAgentVaultTx')
+        .mockRejectedValueOnce(new Error('HostError: CircuitBreakerTripped'));
+
+      const res = await vaultAction(AGENT, 'deposit-collateral');
+
+      expect(res.status).toBe(503);
+      expect(res.body.error.message).toBe('Circuit breaker tripped');
+      spy.mockRestore();
+    });
   });
 });
 

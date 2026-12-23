@@ -598,6 +598,13 @@ export class WebhookService {
 
     logger.withContext().info(`Processing ${claimed.length} pending webhook retries`);
 
+    // Lease guard (#1058): never start a request that could run past the
+    // claim lease. If it did, another worker could claim and send the same
+    // delivery while this one is still in flight. Deliveries we do not send
+    // are handed back below so they are claimable again immediately.
+    const leaseDeadline = leaseUntil.getTime();
+    const deferredIds: number[] = [];
+
     for (const row of claimed) {
       const delivery = row as unknown as {
         id: number;
@@ -613,6 +620,11 @@ export class WebhookService {
       // deliveries at the retry ceiling, but guard here too so a delivery
       // at MAX_RETRY_ATTEMPTS is never re-sent even if it slips through.
       if (delivery.attempt_count >= MAX_RETRY_ATTEMPTS) {
+        continue;
+      }
+
+      if (Date.now() + getWebhookRequestTimeoutMs() > leaseDeadline) {
+        deferredIds.push(delivery.id);
         continue;
       }
 
@@ -642,7 +654,35 @@ export class WebhookService {
       }
     }
 
+    if (deferredIds.length > 0) {
+      await WebhookService.releaseClaimedDeliveries(deferredIds, leaseUntil);
+    }
+
     return claimed.length;
+  }
+
+  // Makes claimed deliveries whose lease this run could not use due again now.
+  // The `next_retry_at = leaseUntil` guard only touches rows still held by
+  // this run's lease, never one another worker has already re-claimed.
+  private static async releaseClaimedDeliveries(
+    deliveryIds: number[],
+    leaseUntil: Date,
+  ): Promise<void> {
+    try {
+      await query(
+        `UPDATE webhook_deliveries
+         SET next_retry_at = $1, updated_at = $1
+         WHERE id = ANY($2::int[])
+           AND delivered_at IS NULL
+           AND next_retry_at = $3`,
+        [new Date(), deliveryIds, leaseUntil],
+      );
+    } catch (error) {
+      logger.withContext().error('Failed to release webhook retry claims', {
+        deliveryIds,
+        error,
+      });
+    }
   }
 
   // Counts a delivery that failed before it could be sent (for example, its

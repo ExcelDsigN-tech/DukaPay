@@ -746,6 +746,22 @@ describe('POST /api/loans/:loanId/build-release-collateral', () => {
 
     expect(response.status).toBe(403);
   });
+
+  it('returns 403 and does not build the transaction when borrowerPublicKey is another wallet', async () => {
+    const otherBorrower = Keypair.random().publicKey();
+    mockedQuery.mockResolvedValueOnce({
+      rows: [{ address: TEST_BORROWER }],
+    });
+
+    const response = await request(app)
+      .post('/api/loans/1/build-release-collateral')
+      .set(bearer(TEST_BORROWER))
+      .send({ borrowerPublicKey: otherBorrower });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('BORROWER_MISMATCH');
+    expect(mockBuildReleaseCollateralTx).not.toHaveBeenCalled();
+  });
 });
 
 // ---------------------------------------------------------------------------
