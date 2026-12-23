@@ -64,7 +64,7 @@ export function HeroNetwork() {
           if (!cancelled) stop = startHeroNetwork(stage, logEl, labels.current);
         });
       },
-      { rootMargin: "800px 0px" },
+      { rootMargin: "100px 0px" },
     );
     near.observe(stage);
 

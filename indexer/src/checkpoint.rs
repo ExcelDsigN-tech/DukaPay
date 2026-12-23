@@ -95,6 +95,13 @@ impl PgCheckpointStore {
 }
 
 #[cfg(feature = "postgres")]
+fn checked_ledger(ledger: i64, shard: u32, contract: &str) -> Result<u32> {
+    u32::try_from(ledger).map_err(|_| {
+        anyhow::anyhow!("Invalid checkpoint ledger {ledger} for shard {shard}, contract {contract}")
+    })
+}
+
+#[cfg(feature = "postgres")]
 impl CheckpointStore for PgCheckpointStore {
     async fn load(&self, shard: u32, contract: &str) -> Result<Option<u32>> {
         let row: Option<(i64,)> = sqlx::query_as(
@@ -104,7 +111,8 @@ impl CheckpointStore for PgCheckpointStore {
         .bind(contract)
         .fetch_optional(&self.pool)
         .await?;
-        Ok(row.map(|(l,)| l as u32))
+        row.map(|(ledger,)| checked_ledger(ledger, shard, contract))
+            .transpose()
     }
 
     async fn save(&self, shard: u32, contract: &str, ledger: u32) -> Result<()> {
@@ -158,6 +166,21 @@ impl AnyCheckpointStore {
 mod tests {
     use super::*;
     use tempfile::NamedTempFile;
+
+    #[cfg(feature = "postgres")]
+    #[test]
+    fn checked_ledger_rejects_out_of_range_values() {
+        assert_eq!(checked_ledger(123, 7, "CABC").unwrap(), 123);
+        assert_eq!(
+            checked_ledger(i64::from(u32::MAX), 7, "CABC").unwrap(),
+            u32::MAX
+        );
+        for ledger in [-1, i64::from(u32::MAX) + 1] {
+            let message = checked_ledger(ledger, 7, "CABC").unwrap_err().to_string();
+            assert!(message.contains("shard 7"));
+            assert!(message.contains("CABC"));
+        }
+    }
 
     // ── Round-trip ────────────────────────────────────────────────────────────
 

@@ -6,7 +6,17 @@ const mockBuildEmergencyWithdrawTx =
     (
       providerPublicKey: string,
       tokenAddress: string,
-      shares: number,
+      shares: bigint,
+    ) => Promise<{ unsignedTxXdr: string; networkPassphrase: string }>
+  >();
+
+const mockGetShares = jest.fn<() => Promise<bigint>>();
+const mockBuildWithdrawTx =
+  jest.fn<
+    (
+      provider: string,
+      token: string,
+      shares: bigint,
     ) => Promise<{ unsignedTxXdr: string; networkPassphrase: string }>
   >();
 
@@ -14,6 +24,8 @@ jest.unstable_mockModule('../services/sorobanService.js', () => ({
   sorobanService: {
     buildEmergencyWithdrawTx: mockBuildEmergencyWithdrawTx,
     getSharePrice: jest.fn(),
+    getShares: mockGetShares,
+    buildWithdrawTx: mockBuildWithdrawTx,
   },
 }));
 
@@ -25,11 +37,13 @@ jest.unstable_mockModule('../db/connection.js', () => ({
 jest.unstable_mockModule('../services/cacheService.js', () => ({
   cacheService: {
     get: jest.fn<(...args: unknown[]) => Promise<null>>().mockResolvedValue(null),
+    delete: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
     set: jest.fn<(...args: unknown[]) => Promise<void>>().mockResolvedValue(undefined),
   },
 }));
 
-const { emergencyWithdrawFromPool } = await import('../controllers/poolController.js');
+const { emergencyWithdrawFromPool, withdrawFromPool } =
+  await import('../controllers/poolController.js');
 
 const flushAsync = async (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
@@ -42,6 +56,7 @@ const createMockResponse = (): Response =>
 describe('emergencyWithdrawFromPool', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetShares.mockResolvedValue(5_000_000_000n);
   });
 
   it('builds an unsigned emergency withdraw transaction', async () => {
@@ -110,3 +125,48 @@ describe('emergencyWithdrawFromPool', () => {
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ statusCode: 400 }));
   });
 });
+
+for (const [handler, field, builder] of [
+  [withdrawFromPool, 'amount', mockBuildWithdrawTx],
+  [emergencyWithdrawFromPool, 'shares', mockBuildEmergencyWithdrawTx],
+] as const) {
+  describe(`${field} share validation`, () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+      builder.mockResolvedValue({ unsignedTxXdr: 'xdr', networkPassphrase: 'test' });
+    });
+    it.each([4_999_999_999n, 5_000_000_000n, 5_000_000_001n])(
+      'checks available shares %s',
+      async (available) => {
+        mockGetShares.mockResolvedValue(available);
+        const req = {
+          body: { depositorPublicKey: 'GUSER', token: 'TOKEN', [field]: 500 },
+          user: { publicKey: 'GUSER' },
+        } as unknown as Request;
+        const next = jest.fn();
+        handler(req, createMockResponse(), next as unknown as NextFunction);
+        await flushAsync();
+        if (available < 5_000_000_000n) {
+          expect(builder).not.toHaveBeenCalled();
+          expect(next).toHaveBeenCalledWith(
+            expect.objectContaining({ statusCode: 400, errorCode: 'INSUFFICIENT_BALANCE' }),
+          );
+        } else {
+          expect(builder).toHaveBeenCalledWith('GUSER', 'TOKEN', 5_000_000_000n);
+        }
+      },
+    );
+    it('does not build when the balance read fails', async () => {
+      mockGetShares.mockRejectedValue(new Error('RPC unavailable'));
+      const req = {
+        body: { depositorPublicKey: 'GUSER', token: 'TOKEN', [field]: 500 },
+        user: { publicKey: 'GUSER' },
+      } as unknown as Request;
+      const next = jest.fn();
+      handler(req, createMockResponse(), next as unknown as NextFunction);
+      await flushAsync();
+      expect(builder).not.toHaveBeenCalled();
+      expect(next).toHaveBeenCalled();
+    });
+  });
+}

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { query } from '../db/connection.js';
 import { withStellarAndDbTransaction } from '../db/transaction.js';
 import { AppError } from '../errors/AppError.js';
+import { ErrorCode } from '../errors/errorCodes.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sorobanService } from '../services/sorobanService.js';
 import { cacheService } from '../services/cacheService.js';
@@ -239,6 +240,20 @@ export const depositToPool = asyncHandler(async (req: Request, res: Response) =>
   });
 });
 
+async function validateWithdrawalShares(
+  provider: string,
+  token: string,
+  requested: bigint,
+): Promise<void> {
+  const available = await sorobanService.getShares(provider, token);
+  if (requested > available) {
+    throw AppError.badRequest(
+      `Requested shares (${requested} stroops) exceed available shares (${available} stroops)`,
+      ErrorCode.INSUFFICIENT_BALANCE,
+    );
+  }
+}
+
 /**
  * POST /api/pool/build-withdraw
  * Build an unsigned LendingPool withdraw transaction.
@@ -261,11 +276,9 @@ export const withdrawFromPool = asyncHandler(async (req: Request, res: Response)
     throw AppError.forbidden('depositorPublicKey must match your authenticated wallet');
   }
 
-  const result = await sorobanService.buildWithdrawTx(
-    depositorPublicKey,
-    token,
-    amountToStroops(amount),
-  );
+  const requestedShares = amountToStroops(amount);
+  await validateWithdrawalShares(depositorPublicKey, token, requestedShares);
+  const result = await sorobanService.buildWithdrawTx(depositorPublicKey, token, requestedShares);
 
   // Invalidate stale pool stats cache now that a withdrawal has been initiated
   await invalidateOnWithdraw(depositorPublicKey);
@@ -304,10 +317,12 @@ export const emergencyWithdrawFromPool = asyncHandler(async (req: Request, res: 
     throw AppError.forbidden('depositorPublicKey must match your authenticated wallet');
   }
 
+  const requestedShares = amountToStroops(shares);
+  await validateWithdrawalShares(depositorPublicKey, token, requestedShares);
   const result = await sorobanService.buildEmergencyWithdrawTx(
     depositorPublicKey,
     token,
-    amountToStroops(shares),
+    requestedShares,
   );
 
   logger.info('Emergency withdraw transaction built', {
