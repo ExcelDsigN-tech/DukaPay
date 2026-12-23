@@ -372,6 +372,107 @@ describe('WebhookRetryProcessor', () => {
     });
   });
 
+  describe('lease timeout guard (#1058)', () => {
+    it('stops sending when the lease cannot cover the next request and releases the rest', async () => {
+      // Align with the claim's new Date() clock, not a spy an earlier test left.
+      let nowMs = new Date().getTime();
+      const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => nowMs);
+      try {
+        const fetchMock = jest.fn(async () => {
+          // Simulate a slow send that uses up the whole lease.
+          nowMs += 10 * 60 * 1000;
+          return { ok: true, status: 200 };
+        }) as unknown as jest.MockedFunction<typeof fetch>;
+        global.fetch = fetchMock as unknown as typeof fetch;
+
+        mockQuery
+          .mockResolvedValueOnce({
+            rows: [1, 2, 3].map((id) => deliveryRow({ id, attempt_count: 1 })),
+          })
+          .mockResolvedValueOnce({ rows: [], rowCount: 1 })
+          .mockResolvedValueOnce({ rows: [], rowCount: 1 });
+
+        await WebhookService.processRetries();
+
+        const claimCall = mockQuery.mock.calls.find((call) =>
+          (call[0] as string).includes('SKIP LOCKED'),
+        ) as [string, unknown[]];
+        const leaseUntil = claimCall[1][3] as Date;
+
+        // Only the first delivery was sent; the other two were handed back.
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const releaseCall = mockQuery.mock.calls.find((call) =>
+          (call[0] as string).includes('ANY($2::int[])'),
+        ) as [string, unknown[]] | undefined;
+        expect(releaseCall).toBeDefined();
+        expect(releaseCall![0]).toContain('next_retry_at = $3');
+        expect(releaseCall![1]).toEqual([expect.any(Date), [2, 3], leaseUntil]);
+      } finally {
+        nowSpy.mockRestore();
+      }
+    });
+
+    it('defers every claimed delivery when no time is left in the lease', async () => {
+      const pastLease = new Date().getTime() + 4 * 60 * 1000;
+      const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => pastLease);
+      try {
+        const fetchMock = jest.fn(async () => ({
+          ok: true,
+          status: 200,
+        })) as unknown as jest.MockedFunction<typeof fetch>;
+        global.fetch = fetchMock as unknown as typeof fetch;
+
+        mockQuery
+          .mockResolvedValueOnce({
+            rows: [1, 2].map((id) => deliveryRow({ id, attempt_count: 1 })),
+          })
+          .mockResolvedValueOnce({ rows: [], rowCount: 1 });
+
+        await WebhookService.processRetries();
+
+        const claimCall = mockQuery.mock.calls.find((call) =>
+          (call[0] as string).includes('SKIP LOCKED'),
+        ) as [string, unknown[]];
+        const leaseUntil = claimCall[1][3] as Date;
+        expect(fetchMock).not.toHaveBeenCalled();
+        const releaseCall = mockQuery.mock.calls.find((call) =>
+          (call[0] as string).includes('ANY($2::int[])'),
+        ) as [string, unknown[]] | undefined;
+        expect(releaseCall![1]).toEqual([expect.any(Date), [1, 2], leaseUntil]);
+      } finally {
+        nowSpy.mockRestore();
+      }
+    });
+
+    it('does not let a concurrent worker claim an active lease', async () => {
+      const fetchMock = jest.fn(async () => ({
+        ok: true,
+        status: 200,
+      })) as unknown as jest.MockedFunction<typeof fetch>;
+      global.fetch = fetchMock as unknown as typeof fetch;
+
+      mockQuery
+        .mockResolvedValueOnce({ rows: [deliveryRow({ id: 1, attempt_count: 1 })] }) // worker A claim
+        .mockResolvedValueOnce({ rows: [] }) // worker B claim: row held by active lease
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }); // worker A result update
+
+      await Promise.all([WebhookService.processRetries(), WebhookService.processRetries()]);
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const claims = mockQuery.mock.calls.filter((call) =>
+        (call[0] as string).includes('SKIP LOCKED'),
+      ) as [string, unknown[]][];
+      expect(claims).toHaveLength(2);
+      for (const [sql, params] of claims) {
+        // Rows whose lease expired become due again; active leases are locked.
+        expect(sql).toContain('next_retry_at <= $1');
+        expect(sql).toContain('FOR UPDATE SKIP LOCKED');
+        const [claimedAt, , , leaseUntil] = params as [Date, number, number, Date];
+        expect(leaseUntil.getTime()).toBeGreaterThan(claimedAt.getTime());
+      }
+    });
+  });
+
   describe('retryWebhookDelivery edge cases', () => {
     it('handles network timeout errors gracefully', async () => {
       const fetchMock = jest.fn(async () => {
