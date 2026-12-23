@@ -81,11 +81,21 @@
     ]
   },
   "overrides": {
-    "axios": "1.20.0",
+    "axios": "1.21.0",
     "toml": "5.0.1",
     "browserslist": "4.28.9",
     "zod": "4.6.7",
     "jsdom": "31.3.0",
-    "@types/jsdom": "30.0.0"
+    "@types/jsdom": "30.0.0",
+    "glob": "14.0.9",
+    "test-exclude": {
+      "minimatch": "11.0.22"
+    },
+    "@stellar/freighter-api": {
+      "semver": "7.8.6"
+    },
+    "@serwist/next": {
+      "semver": "7.8.6"
+    }
   }
 }
