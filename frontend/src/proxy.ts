@@ -37,11 +37,12 @@ export default function proxy(request: NextRequest) {
   const isDev = process.env.NODE_ENV !== "production";
   const apiUrl = NEXT_PUBLIC_API_URL;
 
-  // 3. Construct CSP
+  // 3. Construct CSP. In dev, Next's dev tools overlay injects <style> tags without the nonce,
+  // and browsers ignore 'unsafe-inline' when a nonce is present, so dev drops the style nonce.
   const cspHeader = `
     default-src 'self';
     script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""};
-    style-src 'self' 'nonce-${nonce}';
+    style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`};
     img-src 'self' data: https:;
     font-src 'self' https: data:;
     connect-src 'self' https: ${apiUrl};
